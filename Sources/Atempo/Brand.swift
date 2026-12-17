@@ -1,21 +1,10 @@
 import SwiftUI
 import AppKit
 import AVFoundation
+import CoreImage
 import AtempoCore
 
-enum AtempoTheme {
-    static let paper = Color(red: 0.063, green: 0.059, blue: 0.055)
-    static let surface = Color(red: 0.110, green: 0.106, blue: 0.094)
-    static let ink = Color(red: 0.957, green: 0.941, blue: 0.910)
-    static let muted = Color(red: 0.745, green: 0.722, blue: 0.682)
-    static let accent = Color(red: 0.886, green: 0.835, blue: 0.753)
-    static let onAccent = paper
-    static let line = Color(red: 0.265, green: 0.254, blue: 0.235)
-    static let focus = Color(red: 0.67, green: 0.78, blue: 0.70)
-    static let violet = Color(red: 0.75, green: 0.70, blue: 0.79)
-    static let amber = Color(red: 0.82, green: 0.63, blue: 0.46)
-    static let pink = Color(red: 0.83, green: 0.62, blue: 0.64)
-    static let cyan = Color(red: 0.59, green: 0.73, blue: 0.78)
+extension AtempoTheme {
     static func heading(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .serif) }
     static let dataPalette = [accent, focus, violet, amber, pink, cyan]
     static func categoryColor(_ name: String) -> Color {
@@ -74,14 +63,22 @@ struct AtempoMark: View {
 
 /// Decode the artwork once. The timer can update without rebuilding its background.
 struct QuietLandscape: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     private static let breeze = Bundle.main.url(forResource: "OliveBreeze", withExtension: "mp4")
     private static let illustration = Bundle.main.url(forResource: "Olive", withExtension: "webp")
         .flatMap { NSImage(contentsOf: $0) }
+    private static let daylight: NSImage? = {
+        guard let image = illustration, let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let ink = OliveInk.render(CIImage(cgImage: cg))
+        guard let rendered = OliveInk.context.createCGImage(ink, from: ink.extent) else { return nil }
+        return NSImage(cgImage: rendered, size: image.size)
+    }()
+
     var body: some View {
         GeometryReader { geometry in
-            if let image = Self.illustration {
+            if let image = scheme == .light ? Self.daylight : Self.illustration {
                 Image(nsImage: image).resizable().scaledToFit()
                     .overlay {
                         if !reduceMotion, let url = Self.breeze {
@@ -89,7 +86,8 @@ struct QuietLandscape: View {
                             GeometryReader { art in
                                 let x = art.size.width / 1860
                                 let y = art.size.height / 845
-                                OliveBreeze(url: url, active: scenePhase == .active)
+                                OliveBreeze(url: url, active: scenePhase == .active, light: scheme == .light)
+                                    .id(scheme)
                                     .frame(width: 1040 * x, height: 416 * y)
                                     .mask(edgeFade(.horizontal, inset: 0.02))
                                     .mask(edgeFade(.vertical, inset: 0.05))
@@ -116,22 +114,44 @@ struct QuietLandscape: View {
     }
 }
 
+// Match the still and the moving canopy before the movie reaches its separate AVPlayerLayer.
+enum OliveInk {
+    static let context = CIContext()
+    static func render(_ image: CIImage) -> CIImage {
+        // Map the original luminance to warm ink on the same paper as the timer.
+        let luma = CIVector(x: -0.24, y: -0.81, z: -0.08, w: 0)
+        return image.applyingFilter("CILinearToSRGBToneCurve")
+            .applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": luma, "inputGVector": luma, "inputBVector": luma,
+                "inputBiasVector": CIVector(x: 1.04, y: 1.028, z: 1.001, w: 0)
+            ])
+            .applyingFilter("CISRGBToneCurveToLinear")
+    }
+}
+
 private struct OliveBreeze: NSViewRepresentable {
     let url: URL
     let active: Bool
+    let light: Bool
 
     final class Coordinator {
         let player = AVQueuePlayer()
         let loop: AVPlayerLooper
 
-        init(url: URL) {
-            loop = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
+        init(url: URL, light: Bool) {
+            let item = AVPlayerItem(url: url)
+            if light {
+                item.videoComposition = AVVideoComposition(asset: item.asset) { request in
+                    request.finish(with: OliveInk.render(request.sourceImage), context: OliveInk.context)
+                }
+            }
+            loop = AVPlayerLooper(player: player, templateItem: item)
             player.isMuted = true
             player.preventsDisplaySleepDuringVideoPlayback = false
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(url: url) }
+    func makeCoordinator() -> Coordinator { Coordinator(url: url, light: light) }
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()

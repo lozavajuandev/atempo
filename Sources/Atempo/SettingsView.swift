@@ -42,6 +42,13 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var appearanceSettings: some View {
+        Section("Theme") {
+            Picker("Appearance", selection: preference(\.appearance)) {
+                ForEach(Appearance.allCases, id: \.self) { mode in
+                    Text(mode.rawValue.capitalized).tag(mode)
+                }
+            }.pickerStyle(.segmented)
+        }
         Section("Menu bar") {
             Toggle("Show Atempo in the Dock", isOn: preference(\.showInDock))
             Text("With the Dock icon hidden, open Atempo from the sunrise in the menu bar.")

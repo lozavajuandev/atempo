@@ -12,7 +12,6 @@ import AppKit
         return true
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.appearance = NSAppearance(named: .darkAqua)
         let model = AppModel.shared
         DesktopPresentation.shared.apply(model)
         DesktopPresentation.shared.syncWidget(model)
@@ -38,7 +37,7 @@ import AppKit
         Window("Atempo", id: "dashboard") {
             DashboardView().environmentObject(model)
                 .background(DashboardWindowRegistration(onAttach: delegate.registerDashboard))
-                .tint(AtempoTheme.accent).preferredColorScheme(.dark)
+                .tint(AtempoTheme.accent).preferredColorScheme(model.preferences.appearance.scheme)
                 .frame(minWidth: 850, minHeight: 620)
         }
         .defaultSize(width: 1080, height: 760)
@@ -53,7 +52,7 @@ import AppKit
         }
         MenuBarExtra {
             MenuBarView().environmentObject(model)
-                .tint(AtempoTheme.accent).preferredColorScheme(.dark)
+                .tint(AtempoTheme.accent).preferredColorScheme(model.preferences.appearance.scheme)
         } label: {
             HStack(spacing: 5) {
                 Image(nsImage: AtempoMark.menuImage).renderingMode(.template)

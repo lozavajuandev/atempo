@@ -12,7 +12,7 @@ extension AppModel {
         let duration = timer.session?.plannedDuration ?? preferences.timerConfiguration.duration(for: timer.nextKind)
         return TimerDisplay(title: timerTitle, duration: duration, remaining: seconds,
                             deadline: timer.phase == .running ? Date().addingTimeInterval(seconds) : nil,
-                            paused: timer.phase == .paused)
+                            paused: timer.phase == .paused, appearance: preferences.appearance)
     }
 }
 
@@ -22,6 +22,7 @@ extension AppModel {
     private var lastState: TimerDisplay?
 
     func apply(_ model: AppModel) {
+        NSApp.appearance = model.preferences.appearance.native
         let policy: NSApplication.ActivationPolicy = model.preferences.showInDock ? .regular : .accessory
         if NSApp.activationPolicy() != policy, !NSApp.setActivationPolicy(policy) {
             model.errorMessage = "Could not change Dock visibility. Try restarting Atempo."
@@ -36,6 +37,7 @@ extension AppModel {
         let window = panel ?? NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                                       backing: .buffered, defer: false)
         let frame = NSSize(width: wide ? 338 : 158, height: 158)
+        window.appearance = model.preferences.appearance.native
         window.title = "Atempo timer"
         window.hasShadow = false
         window.isOpaque = false

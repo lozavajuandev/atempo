@@ -2,6 +2,8 @@
 
 ## Visual identity — 2026-12-17
 
+- [x] System, Light and Dark themes. Checked a running preview through all three appearances with its desktop panel. Verified the light timer, mountain, menu, settings, olive and widget artwork using fictional data. Older preferences default to System. WidgetKit sync still requires a shared signing team.
+
 - [x] Add a menu-bar-only option and small and medium desktop timers. Verified activation policy changes, 158 × 158 and 338 × 158 panels and removal in a synthetic preview. All 52 tests passed. Both the app and embedded widget built for Apple silicon and Intel.
 - [ ] Verify WidgetKit gallery installation, countdown, pauses, reloads and timeline budgets with both targets signed by the same Apple team. The local ad hoc builds have no shared App Group.
 

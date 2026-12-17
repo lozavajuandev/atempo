@@ -9,6 +9,7 @@ struct TimerDisplay: Codable, Equatable {
     let remaining: TimeInterval
     let deadline: Date?
     let paused: Bool
+    var appearance: Appearance? = nil // Earlier snapshots follow the system.
 
     static var file: URL? {
         guard let task = SecTaskCreateFromSelf(nil),
@@ -27,7 +28,8 @@ struct TimerDisplay: Codable, Equatable {
     }
 
     func matches(_ other: Self) -> Bool {
-        guard title == other.title, duration == other.duration, paused == other.paused else { return false }
+        guard title == other.title, duration == other.duration, paused == other.paused,
+              appearance == other.appearance else { return false }
         if let deadline, let end = other.deadline { return abs(deadline.timeIntervalSince(end)) < 1 }
         return deadline == other.deadline && remaining == other.remaining
     }
@@ -65,7 +67,7 @@ struct TimerWidgetFace: View {
             }
             if !wide { Spacer(minLength: 0) }
         }
-        .foregroundStyle(Color(red: 0.96, green: 0.94, blue: 0.91))
+        .foregroundStyle(AtempoTheme.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(15)
         .background(alignment: .bottomTrailing) {
@@ -74,7 +76,7 @@ struct TimerWidgetFace: View {
                 let height = min(proxy.size.height * (wide ? 0.82 : 0.51), width * 0.57)
                 let x = AscentTrail.start + (AscentTrail.summit - AscentTrail.start) * progress
                 ZStack {
-                    Image(decorative: MountainLandscape.image, scale: 2).resizable()
+                    MountainBackdrop()
                     Hiker(elapsed: 0, walking: false, x: x, terrainSize: CGSize(width: width, height: height))
                         .frame(width: height * 0.19, height: height * 0.228)
                         .position(x: width * x, y: height * (AscentTrail.altitudeY(x) - 0.095))

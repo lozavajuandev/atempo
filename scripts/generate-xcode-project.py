@@ -23,7 +23,7 @@ def source_group(target):
         refs.append(ref)
         builds.append(obj(relative + 'build', f'isa = PBXBuildFile; fileRef = {ref};'))
     if target == 'AtempoWidgets':
-        for name in ['WidgetFace', 'MountainArt']:
+        for name in ['Appearance', 'WidgetFace', 'MountainArt']:
             ref = uid(f'Sources/Atempo/{name}.swift')
             builds.append(obj(name + 'widgetbuild', f'isa = PBXBuildFile; fileRef = {ref};'))
     group = obj(target + 'group', 'isa = PBXGroup; children = (' + ','.join(refs) + f'); name = {target}; sourceTree = "<group>";')

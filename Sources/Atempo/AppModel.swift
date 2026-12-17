@@ -208,7 +208,8 @@ import UserNotifications
         if !preview {
             do { try updated.save() } catch { errorMessage = "Settings could not be saved. \(error.localizedDescription)"; return false }
         }
-        let presentationChanged = preferences.showInDock != updated.showInDock ||
+        let presentationChanged = preferences.appearance != updated.appearance ||
+            preferences.showInDock != updated.showInDock ||
             preferences.desktopWidget != updated.desktopWidget
         preferences = updated
         if presentationChanged { DesktopPresentation.shared.apply(self) }

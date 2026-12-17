@@ -21,7 +21,7 @@ struct AscentView: View {
             let h = min(geometry.size.height, w * 0.56)
             let animate = visible && timer.phase == .running && !reduceMotion && (compact || phase == .active)
             ZStack {
-                Image(decorative: MountainLandscape.image, scale: 2).resizable()
+                MountainBackdrop()
                 TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !animate)) { _ in
                     let now = ProcessInfo.processInfo.systemUptime
                     let progress = AscentTrail.progress(timer, at: now)

@@ -26,6 +26,6 @@ WIDGET="$APP/Contents/PlugIns/AtempoWidgets.appex/Contents"
 mkdir -p "$WIDGET/MacOS"
 cp Resources/WidgetInfo.plist "$WIDGET/Info.plist"
 xcrun swiftc -target "$(uname -m)-apple-macosx14.0" -parse-as-library -application-extension -O -D WIDGET_EXTENSION \
-    Sources/Atempo/{MountainArt,WidgetFace}.swift Sources/AtempoWidgets/AtempoWidgets.swift -o "$WIDGET/MacOS/AtempoWidgets"
+    Sources/Atempo/{Appearance,MountainArt,WidgetFace}.swift Sources/AtempoWidgets/AtempoWidgets.swift -o "$WIDGET/MacOS/AtempoWidgets"
 "$ROOT/scripts/sign-app.sh" "$APP"
 printf 'Built %s\n' "$APP"

@@ -29,6 +29,11 @@ final class AscentTests: XCTestCase {
         var later = TimerDisplay(title: "Focus", duration: 60, remaining: 30,
                                  deadline: active.deadline, paused: false)
         XCTAssertTrue(active.matches(later))
+        later.appearance = .light
+        XCTAssertFalse(active.matches(later))
+        let themed = try JSONEncoder().encode(later)
+        XCTAssertEqual(try JSONDecoder().decode(TimerDisplay.self, from: themed).appearance, .light)
+        XCTAssertNil(try JSONDecoder().decode(TimerDisplay.self, from: JSONEncoder().encode(active)).appearance)
         XCTAssertEqual(active.progress(at: start.addingTimeInterval(15)), 0.25)
         XCTAssertEqual(active.seconds(at: start.addingTimeInterval(90)), 0)
         later = TimerDisplay(title: "Focus", duration: 60, remaining: 30, deadline: nil, paused: true)

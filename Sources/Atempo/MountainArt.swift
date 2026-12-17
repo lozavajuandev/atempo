@@ -87,6 +87,13 @@ enum MountainLandscape {
     }()
 }
 
+struct MountainBackdrop: View {
+    var body: some View {
+        Image(decorative: MountainLandscape.image, scale: 2)
+            .renderingMode(.template).resizable().foregroundStyle(AtempoTheme.rock)
+    }
+}
+
 /// Side view in body-height units. The feet sample the same slope as the trail.
 struct Hiker: View {
     let elapsed: TimeInterval
@@ -104,9 +111,9 @@ struct Hiker: View {
             let step = walking ? sin(phase) : 0.0
             let hip = CGPoint(x: -2, y: walking ? -44 - 2.5 * step * step : -47)
             let shoulder = CGPoint(x: walking ? 6 : 2, y: hip.y - 31)
-            let light = Color(red: 0.957, green: 0.941, blue: 0.910)
-            let shade = Color(red: 0.886, green: 0.835, blue: 0.753)
-            let dark = Color(red: 0.23, green: 0.20, blue: 0.17)
+            let light = AtempoTheme.ink
+            let shade = AtempoTheme.accent
+            let dark = AtempoTheme.backpack
             func line(_ a: CGPoint, _ b: CGPoint, _ width: CGFloat, _ color: Color) {
                 var path = Path()
                 path.move(to: a)

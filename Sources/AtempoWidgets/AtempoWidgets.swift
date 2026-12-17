@@ -44,10 +44,12 @@ struct TimerProvider: TimelineProvider {
 
 struct TimerWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var systemScheme
     var entry: TimerEntry
     var body: some View {
         TimerWidgetFace(state: entry.state, date: entry.date, wide: family == .systemMedium, liveCountdown: true)
-            .containerBackground(for: .widget) { Color(red: 0.063, green: 0.059, blue: 0.055) }
+            .containerBackground(for: .widget) { AtempoTheme.paper }
+            .environment(\.colorScheme, entry.state?.appearance?.scheme ?? systemScheme)
     }
 }
 

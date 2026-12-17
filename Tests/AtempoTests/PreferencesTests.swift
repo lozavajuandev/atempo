@@ -7,6 +7,7 @@ final class PreferencesTests: XCTestCase {
         let data = Data("{\"timer\":{\"focus\":3000,\"shortBreak\":600,\"longBreak\":1200},\"idleMinutes\":9,\"soundEnabled\":true,\"trackingEnabled\":true,\"onboardingCompleted\":true,\"enabledBrowsers\":[\"com.apple.Safari\"],\"rules\":[]}".utf8)
         let settings = try JSONDecoder().decode(Preferences.self, from: data)
         XCTAssertEqual(settings.schemaVersion, 2)
+        XCTAssertEqual(settings.appearance, .system)
         XCTAssertTrue(settings.showInDock)
         XCTAssertEqual(settings.desktopWidget, .off)
         XCTAssertEqual(settings.timer.focus, 3000); XCTAssertEqual(settings.timer.shortBreak, 600)
@@ -20,6 +21,18 @@ final class PreferencesTests: XCTestCase {
         let migrated = try JSONDecoder().decode(Preferences.self, from: JSONSerialization.data(withJSONObject: withRules))
         XCTAssertEqual(migrated.rules, [rule])
     }
+    func testThemeRoundTripAndSystemOverride() throws {
+        for mode in Appearance.allCases {
+            var settings = Preferences()
+            settings.appearance = mode
+            let copy = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(settings))
+            XCTAssertEqual(copy.appearance, mode)
+        }
+        XCTAssertNil(Appearance.system.scheme)
+        XCTAssertEqual(Appearance.light.scheme, .light)
+        XCTAssertEqual(Appearance.dark.scheme, .dark)
+    }
+
     func testMenuOnlyAndDesktopTimerRoundTrip() throws {
         var settings = Preferences()
         settings.showInDock = false

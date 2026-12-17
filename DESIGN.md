@@ -54,7 +54,7 @@ Keep the time on the left and the mountain on the right. The hiker follows elaps
 
 During breaks, the dashboard shows the local olive illustration with a silent foliage loop. Keep the original still with Reduce Motion or unavailable playback. Omit the olive from the compact menu and let the menu size itself to fit the timer and profile controls.
 
-Use one ivory primary action, human-readable sentence case and a visible check for profile selection. Four small dots and an explicit count describe the current cycle. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
+Use one high-contrast primary action, human-readable sentence case and a visible check for profile selection. Four small dots and an explicit count describe the current cycle. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
 
 ## Review
 
@@ -64,4 +64,4 @@ Separate activity with fine rules and generous space. Screen time uses sand, act
 
 The sidebar starts at 200pt. The window supports 850 × 620 and larger. Keep keyboard access, VoiceOver labels, inline error recovery and sample-data labeling. Preserve native settings forms, permission prompts, confirmation dialogs and the Atempo sunrise as a monochrome menu bar template.
 
-The application stays dark without changing the appearance of other apps. The website uses the same warm dark palette and a light paper section to explore the sample day.
+Both the app and website follow the system by default. Each also offers an independent Light or Dark override. Dark uses the palette above. Light uses warm paper (#F7F4ED), dark ink (#25221D), brown accents (#705330) and stronger colors for chart marks and text. The mountain and the olive use dark strokes on light paper, including the moving canopy. Preserve the colors of photographs and app icons. The system menu bar icon remains a template in both modes.

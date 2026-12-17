@@ -5,6 +5,7 @@ struct Preferences: Codable {
     var schemaVersion = 2
     var timer = TimerConfiguration()
     var idleMinutes = 5
+    var appearance = Appearance.system
     var showInDock = true
     var desktopWidget = DesktopWidgetSize.off
     var soundEnabled = false
@@ -20,7 +21,7 @@ struct Preferences: Codable {
     init() {}
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
-        case profiles, selectedProfileID, showInDock, desktopWidget
+        case profiles, selectedProfileID, showInDock, desktopWidget, appearance
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -30,6 +31,7 @@ struct Preferences: Codable {
         }
         timer = try values.decodeIfPresent(TimerConfiguration.self, forKey: .timer) ?? TimerConfiguration()
         idleMinutes = try values.decodeIfPresent(Int.self, forKey: .idleMinutes) ?? 5
+        appearance = try values.decodeIfPresent(Appearance.self, forKey: .appearance) ?? .system
         showInDock = try values.decodeIfPresent(Bool.self, forKey: .showInDock) ?? true
         desktopWidget = try values.decodeIfPresent(DesktopWidgetSize.self, forKey: .desktopWidget) ?? .off
         soundEnabled = try values.decodeIfPresent(Bool.self, forKey: .soundEnabled) ?? false

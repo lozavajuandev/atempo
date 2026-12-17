@@ -15,7 +15,7 @@ URLs are read transiently inside the browser adapter. Scheme filtering and hostn
 
 ## Timer widgets
 
-The desktop timer reads the running app’s state in memory. In builds signed with a shared App Group, Atempo also replaces a single local `timer.json` snapshot when the timer changes. The WidgetKit extension reads the interval type, duration, remaining time, pause status and expected end time. It receives no profile names, app or site activity, or history. Preview mode and ad hoc builds do not write this file. A visible widget can show the timer to anyone looking at the desktop.
+The desktop timer reads the running app’s state in memory. In builds signed with a shared App Group, Atempo also replaces a single local `timer.json` snapshot when the timer changes. The WidgetKit extension reads the interval type, duration, remaining time, pause status, expected end time and the selected appearance. It receives no profile names, app or site activity, or history. Preview mode and ad hoc builds do not write this file. A visible widget can show the timer to anyone looking at the desktop.
 
 ## Permissions
 
