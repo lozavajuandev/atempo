@@ -3,7 +3,7 @@ import AppKit
 import AtempoCore
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case focus = "Focus", tracking = "Tracking", apps = "Apps & sites", data = "Data"
+    case focus = "Focus", appearance = "Appearance", tracking = "Tracking", apps = "Apps & sites", data = "Data"
     var id: String { rawValue }
 }
 
@@ -22,6 +22,7 @@ struct SettingsView: View {
             Form {
                 switch model.settingsPane {
                 case .focus: focusSettings
+                case .appearance: appearanceSettings
                 case .tracking: trackingSettings
                 case .apps: AppRulesView()
                 case .data: dataSettings
@@ -37,6 +38,23 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This cannot be undone. The current timer ends; sessions overlapping the selected dates are removed as a whole. Export first to keep a copy.")
+        }
+    }
+
+    @ViewBuilder private var appearanceSettings: some View {
+        Section("Menu bar") {
+            Toggle("Show Atempo in the Dock", isOn: preference(\.showInDock))
+            Text("With the Dock icon hidden, open Atempo from the sunrise in the menu bar.")
+                .font(.caption).foregroundStyle(AtempoTheme.muted)
+        }
+        Section("Desktop widget") {
+            Picker("Timer size", selection: preference(\.desktopWidget)) {
+                ForEach(DesktopWidgetSize.allCases, id: \.self) { size in
+                    Text(size.rawValue.capitalized).tag(size)
+                }
+            }.pickerStyle(.segmented)
+            Text("Drag the timer on your desktop to move it. It stays visible on the desktop while Atempo is open.")
+                .font(.caption).foregroundStyle(AtempoTheme.muted)
         }
     }
 
@@ -115,7 +133,7 @@ struct SettingsView: View {
         Section { Text("Atempo 0.1.0 · GPL-3.0 · macOS 14+").font(.caption).foregroundStyle(AtempoTheme.muted) }
     }
 
-    private func preference(_ path: WritableKeyPath<Preferences, Bool>) -> Binding<Bool> {
+    private func preference<Value>(_ path: WritableKeyPath<Preferences, Value>) -> Binding<Value> {
         Binding(get: { model.preferences[keyPath: path] }, set: { value in model.changePreferences { $0[keyPath: path] = value } })
     }
     private func durationStepper(_ label: String, keyPath: WritableKeyPath<TimerConfiguration, TimeInterval>, range: ClosedRange<Int>) -> some View {

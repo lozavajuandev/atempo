@@ -1,0 +1,88 @@
+import SwiftUI
+import Security
+
+/// Shared with WidgetKit. No activity, identifiers, profile names, or history.
+struct TimerDisplay: Codable, Equatable {
+    static let widgetKind = "org.atempo.timer"
+    let title: String
+    let duration: TimeInterval
+    let remaining: TimeInterval
+    let deadline: Date?
+    let paused: Bool
+
+    static var file: URL? {
+        guard let task = SecTaskCreateFromSelf(nil),
+              let groups = SecTaskCopyValueForEntitlement(task, "com.apple.security.application-groups" as CFString, nil) as? [String],
+              let group = groups.first(where: { $0.hasSuffix(".org.atempo.shared") }) else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
+            .appendingPathComponent("timer.json")
+    }
+
+    func seconds(at date: Date) -> TimeInterval {
+        max(0, min(duration, deadline?.timeIntervalSince(date) ?? remaining))
+    }
+
+    func progress(at date: Date) -> Double {
+        1 - seconds(at: date) / max(1, duration)
+    }
+
+    func matches(_ other: Self) -> Bool {
+        guard title == other.title, duration == other.duration, paused == other.paused else { return false }
+        if let deadline, let end = other.deadline { return abs(deadline.timeIntervalSince(end)) < 1 }
+        return deadline == other.deadline && remaining == other.remaining
+    }
+}
+
+struct TimerWidgetFace: View {
+    let state: TimerDisplay?
+    let date: Date
+    let wide: Bool
+    var liveCountdown = false
+
+    var body: some View {
+        let seconds = state?.seconds(at: date) ?? 0
+        let progress = state?.progress(at: date) ?? 0
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(state?.title ?? "Atempo").font(.system(size: 17, design: .serif))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 2)
+                if state?.paused == true { Image(systemName: "pause.fill").font(.caption2) }
+            }
+            if let state {
+                Group {
+                    if liveCountdown, let end = state.deadline, end > date {
+                        Text(timerInterval: date...end, countsDown: true)
+                    } else {
+                        let s = Int(ceil(seconds))
+                        Text(String(format: "%02d:%02d", s / 60, s % 60))
+                    }
+                }
+                .font(.system(size: wide ? 36 : 29, weight: .light)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.65)
+            } else {
+                Text("Open timer").font(.caption)
+            }
+            if !wide { Spacer(minLength: 0) }
+        }
+        .foregroundStyle(Color(red: 0.96, green: 0.94, blue: 0.91))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(15)
+        .background(alignment: .bottomTrailing) {
+            GeometryReader { proxy in
+                let width = proxy.size.width * (wide ? 0.58 : 0.95)
+                let height = min(proxy.size.height * (wide ? 0.82 : 0.51), width * 0.57)
+                let x = AscentTrail.start + (AscentTrail.summit - AscentTrail.start) * progress
+                ZStack {
+                    Image(decorative: MountainLandscape.image, scale: 2).resizable()
+                    Hiker(elapsed: 0, walking: false, x: x, terrainSize: CGSize(width: width, height: height))
+                        .frame(width: height * 0.19, height: height * 0.228)
+                        .position(x: width * x, y: height * (AscentTrail.altitudeY(x) - 0.095))
+                }
+                .frame(width: width, height: height)
+                .position(x: proxy.size.width - width / 2, y: proxy.size.height - height / 2 - 6)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}

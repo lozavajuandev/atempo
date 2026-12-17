@@ -33,7 +33,8 @@ Quit the existing app before switching between preview and normal mode. Launch t
 - Configurable focus, short break, and long break intervals; manual starts; pause/resume; completion notifications.
 - Local focus profiles: create/edit/duplicate/delete in Settings and select beside the timer. Each session keeps the profile name and durations used at its start.
 - Menu bar timer and full Today/Reports/Settings window.
-- Atempo sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. Settings is grouped into Focus, Tracking, Apps & sites, and Data.
+- Atempo sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. In **Settings → Appearance** you can hide the Dock icon and reopen the window from the menu bar.
+- Choose **Small** or **Medium** under **Desktop widget** to keep the timer on your desktop while Atempo runs. Drag it to move it. Choose **Off** to remove it. In preview mode these changes last only until you quit.
 - Foreground app time with idle, sleep, and inactive-session exclusion.
 - Optional Safari, Chrome, and Dia hostname tracking through Automation permission.
 - App/site categories and exclusions, daily/weekly/monthly reports, hourly distribution, period comparisons, active focus minutes, and profile totals.
@@ -59,7 +60,9 @@ History is stored in `~/Library/Application Support/Atempo/history.store` and it
 ./scripts/package-release.sh
 ```
 
-For a public release, provide `ATEMPO_SIGN_IDENTITY` with a Developer ID Application certificate. With `ATEMPO_NOTARY_PROFILE` set to an existing notarytool keychain profile, the packaging script submits the zip and staples the app. Credentials are never stored in this repository. Signing/notarization is unperformed until those credentials exist.
+The app includes a WidgetKit extension for the macOS widget gallery. Live gallery updates require signing both targets with the same team and the `<TeamID>.org.atempo.shared` App Group. Local ad hoc builds omit the group and can only show an “Open timer” prompt in the gallery. The built-in desktop timer works independently. The preview never writes a shared snapshot.
+
+For a public release, provide `ATEMPO_SIGN_IDENTITY` with a Developer ID Application certificate and `ATEMPO_TEAM_ID` with its ten-character team identifier. With `ATEMPO_NOTARY_PROFILE` set to an existing notarytool keychain profile, the packaging script submits the zip and staples the app. Credentials are never stored in this repository. Signing/notarization is unperformed until those credentials exist.
 
 Run `./scripts/build-universal.sh` for an Apple silicon + Intel app at `dist/Atempo-universal.app`. Set `ATEMPO_UNIVERSAL=1` when running `scripts/package-release.sh` to package that build. Default Swift package builds target the current machine's architecture. CI artifacts are development builds, not notarized releases.
 

@@ -2,6 +2,9 @@
 
 ## Visual identity — 2026-12-17
 
+- [x] Add a menu-bar-only option and small and medium desktop timers. Verified activation policy changes, 158 × 158 and 338 × 158 panels and removal in a synthetic preview. All 52 tests passed. Both the app and embedded widget built for Apple silicon and Intel.
+- [ ] Verify WidgetKit gallery installation, countdown, pauses, reloads and timeline budgets with both targets signed by the same Apple team. The local ad hoc builds have no shared App Group.
+
 - [x] Use the Atempo sunrise in the menu and show a mountain ascent during focus. A constrained SwiftUI host reproduced a 190pt panel for 333pt of content. The panel now requests its full height. A synthetic eight-second session reached the summit and held there for the next break. Verified all 50 tests and local builds on two Macs, plus arm64 and x86_64 in the universal app. Verify the live menu with different display scales.
 
 - [x] Animate only the olive canopy and keep the original artwork as a fallback. Verified playback, loop rollover, inactive pause and player teardown in a local SwiftUI host. Both app bundles contain the same clip. All 47 tests passed and the universal build contains arm64 and x86_64.

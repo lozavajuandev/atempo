@@ -8,11 +8,17 @@ import AppKit
         window.isReleasedWhenClosed = false
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { dashboardWindow?.makeKeyAndOrderFront(nil) }
+        dashboardWindow?.makeKeyAndOrderFront(nil)
         return true
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.appearance = NSAppearance(named: .darkAqua)
+        let model = AppModel.shared
+        DesktopPresentation.shared.apply(model)
+        DesktopPresentation.shared.syncWidget(model)
+        if !model.preferences.showInDock && !model.showOnboarding && !model.storageFailed {
+            DispatchQueue.main.async { self.dashboardWindow?.orderOut(nil) }
+        }
         // Updating a bundle in place can leave a stale Dock icon. Set it from the current asset.
         if let url = Bundle.main.url(forResource: "AtempoIcon", withExtension: "icns"),
            let icon = NSImage(contentsOf: url) {

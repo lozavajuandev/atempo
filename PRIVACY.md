@@ -13,6 +13,10 @@ Atempo runs locally. No account, analytics SDK, remote API, crash uploader, or t
 
 URLs are read transiently inside the browser adapter. Scheme filtering and hostname extraction happen before the result reaches the tracker; paths, queries, fragments, credentials, page/window titles, and content are not persisted or logged. Atempo does not take screenshots or capture key contents. Core Graphics is used for time since input, not to inspect input events.
 
+## Timer widgets
+
+The desktop timer reads the running app’s state in memory. In builds signed with a shared App Group, Atempo also replaces a single local `timer.json` snapshot when the timer changes. The WidgetKit extension reads the interval type, duration, remaining time, pause status and expected end time. It receives no profile names, app or site activity, or history. Preview mode and ad hoc builds do not write this file. A visible widget can show the timer to anyone looking at the desktop.
+
 ## Permissions
 
 Foreground app tracking uses AppKit workspace events. Website tracking uses a per-browser macOS Automation grant and can be disabled. Notification permission is optional. Launch at login uses Apple's ServiceManagement API. No Screen Recording, Full Disk Access, or Accessibility permission is requested by v1.

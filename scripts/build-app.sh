@@ -22,10 +22,10 @@ fi
 cp "$ROOT/Resources/Olive.webp" "$APP/Contents/Resources/Olive.webp"
 cp "$ROOT/Resources/OliveBreeze.mp4" "$APP/Contents/Resources/OliveBreeze.mp4"
 cp "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE"
-if [ -n "${ATEMPO_SIGN_IDENTITY:-}" ]; then
-    codesign --force --options runtime --timestamp --entitlements "$ROOT/Resources/Atempo.entitlements" --sign "$ATEMPO_SIGN_IDENTITY" "$APP"
-else
-    codesign --force --sign - --entitlements "$ROOT/Resources/Atempo.entitlements" "$APP"
-fi
-codesign --verify --strict "$APP"
+WIDGET="$APP/Contents/PlugIns/AtempoWidgets.appex/Contents"
+mkdir -p "$WIDGET/MacOS"
+cp Resources/WidgetInfo.plist "$WIDGET/Info.plist"
+xcrun swiftc -target "$(uname -m)-apple-macosx14.0" -parse-as-library -application-extension -O -D WIDGET_EXTENSION \
+    Sources/Atempo/{MountainArt,WidgetFace}.swift Sources/AtempoWidgets/AtempoWidgets.swift -o "$WIDGET/MacOS/AtempoWidgets"
+"$ROOT/scripts/sign-app.sh" "$APP"
 printf 'Built %s\n' "$APP"

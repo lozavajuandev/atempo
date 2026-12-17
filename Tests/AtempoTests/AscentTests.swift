@@ -23,6 +23,21 @@ final class AscentTests: XCTestCase {
         XCTAssertEqual(AscentTrail.progress(timer, at: 300), 0)
     }
 
+    func testWidgetTimeAndSnapshotBoundaries() throws {
+        let active = TimerDisplay(title: "Focus", duration: 60, remaining: 60,
+                                  deadline: start.addingTimeInterval(60), paused: false)
+        var later = TimerDisplay(title: "Focus", duration: 60, remaining: 30,
+                                 deadline: active.deadline, paused: false)
+        XCTAssertTrue(active.matches(later))
+        XCTAssertEqual(active.progress(at: start.addingTimeInterval(15)), 0.25)
+        XCTAssertEqual(active.seconds(at: start.addingTimeInterval(90)), 0)
+        later = TimerDisplay(title: "Focus", duration: 60, remaining: 30, deadline: nil, paused: true)
+        XCTAssertFalse(active.matches(later))
+        XCTAssertEqual(later.progress(at: start.addingTimeInterval(90)), 0.5)
+        let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(active)) as? [String: Any])
+        XCTAssertEqual(Set(fields.keys), ["title", "duration", "remaining", "deadline", "paused"])
+    }
+
     func testWalkerAlwaysClimbsAndFitsInView() {
         var previous = 1.0
         for n in 0...1000 {

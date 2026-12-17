@@ -208,7 +208,11 @@ import UserNotifications
         if !preview {
             do { try updated.save() } catch { errorMessage = "Settings could not be saved. \(error.localizedDescription)"; return false }
         }
+        let presentationChanged = preferences.showInDock != updated.showInDock ||
+            preferences.desktopWidget != updated.desktopWidget
         preferences = updated
+        if presentationChanged { DesktopPresentation.shared.apply(self) }
+        DesktopPresentation.shared.syncWidget(self)
         refreshAnalytics()
         if !preview {
             sampleActivity()
@@ -263,6 +267,7 @@ import UserNotifications
         updateForeground()
     }
     func checkpoint(finished: FocusSession? = nil, finalize: Bool = false) {
+        DesktopPresentation.shared.syncWidget(self)
         if preview { refreshAnalytics(); return }
         guard !preview, let store, !collectionFailed else { return }
         var staged = monitor
@@ -311,6 +316,7 @@ import UserNotifications
                 startPlatformServices()
             }
             collectionFailed = false
+            DesktopPresentation.shared.apply(self)
             checkpoint()
             guard !collectionFailed else { return }
             errorMessage = nil; updateForeground()
@@ -360,6 +366,7 @@ import UserNotifications
         do {
             try store.deleteHistory(in: range)
             timer = PomodoroEngine(); monitor.reset(); reloadHistory(); sampleActivity()
+            DesktopPresentation.shared.syncWidget(self)
         } catch { failStorage(error) }
     }
     func shutdown() { if !preview { monitor.stop(at: Date(), monotonic: monotonic); pause(); checkpoint(finalize: true) } }
