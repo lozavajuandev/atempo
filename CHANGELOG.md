@@ -5,6 +5,9 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 ## [Unreleased]
 
 ### Added
+
+- Optional key-based sign-in and manual encrypted seven-day snapshots. Shared totals merge overlapping intervals across devices. Local app tracking and local report definitions remain unchanged.
+- Free iPhone prototype with a guided breath, timer, individual Screen Time authorization, scheduled shields and a private daily usage report. Requires signing and on-device validation.
 - 2026-12-17: Atempo follows the system appearance by default. Choose Light or Dark in Settings → Appearance to change the dashboard, reports, menu panel and timers. The moving olive and mountain adapt to the chosen palette.
 - 2026-12-17: Settings → Appearance now controls Dock visibility and a draggable desktop timer in two sizes. A WidgetKit extension shares the mountain artwork and uses a local timer snapshot when signed with an App Group.
 - 2026-12-17: A hiker now climbs with active focus time on the dashboard and in the menu. Pauses hold the position and Reduce Motion disables the walking cycle. The menu uses the Atempo sunrise and sizes to its controls so profile buttons stay clear of the timer.

@@ -1,6 +1,16 @@
 # Privacy
 
-Atempo runs locally. No account, analytics SDK, remote API, crash uploader, or telemetry is included.
+Atempo works offline without an account. There is no telemetry, crash uploader or analytics SDK.
+
+## Optional accounts in development
+
+Sign-in contacts the chosen server only on request. Your key stays on the client. Keep a copy in a password manager, as the app forgets it at sign-out or quit. Anyone with the key can access or delete your shared time. A random installation ID persists locally. The relay receives a derived bearer credential and stores its hash. It can observe request metadata, device pseudonyms, ciphertext sizes and update times.
+
+Only **Sync last 7 days** replaces this device’s snapshot. That snapshot contains encrypted start and end times for eligible computer activity and running focus intervals. With your key, another device can recover your schedule. App names, sites, categories, profile labels and Apple Screen Time reports are excluded. **Refresh** downloads the latest shared copies to memory. There is no automatic upload.
+
+Deleting local history, signing out or changing exclusions does not erase previous uploads. Resync, remove this device’s shared copy, or delete the whole account under **Manage shared data**. Snapshots remain on the server until one of those actions. Backups and previously downloaded copies are outside this control. See the [server protocol and limitations](Sync/README.md).
+
+The [iPhone prototype](Mobile/README.md) keeps its timer history in local preferences, pruning older sessions on save. Its Screen Time report runs in a separate extension. Blocking selections stay in memory and system settings enforce an active shield. Only Atempo focus intervals can be shared from iPhone.
 
 ## What is stored
 

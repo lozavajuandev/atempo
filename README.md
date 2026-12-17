@@ -1,12 +1,16 @@
 # Atempo
 
-Atempo is an open-source alternative to Rize for personal time tracking on Mac. See where your day went with automatic foreground app tracking, optional website breakdowns and focus sessions. Your history stays on your Mac. No account, telemetry or backend. Independent of Rize.
+Atempo is an open-source alternative to Rize for personal time tracking on Mac. See where your day went with automatic foreground app tracking, optional website breakdowns and focus sessions. App and site details stay on your Mac. No account is required. There is no telemetry. Independent of Rize.
 
 **Development preview.** Build from source to try it. The macOS interface is in English. There is no notarized download yet.
 
 [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Español](#en-español)
 
 **Requires macOS 14+ and Xcode 15+ to build. Licensed under GPL-3.0.**
+
+## New in development
+
+Try [optional accounts](Sync/README.md) under **Settings → Data** to manually combine encrypted activity and focus intervals across devices. This requires a self-hosted development server. The [free iPhone prototype](Mobile/README.md) adds a breathing pause and voluntary Screen Time blocking. These experiments are outside the published Mac download.
 
 ## Build and run
 
@@ -51,7 +55,7 @@ Reports compare completed calendar periods in full. For the current period, comp
 
 ## Privacy and storage
 
-See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, and timer sessions are persisted. There is no networking or telemetry. Private browsing is not automatically excluded across browsers; pause tracking for private activity.
+See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, and timer sessions are persisted. The optional account connects only when you request it. Private browsing is not automatically excluded across browsers; pause tracking for private activity.
 
 History is stored in `~/Library/Application Support/Atempo/history.store` and its SQLite companion files. Preferences are in the `org.atempo.Atempo` defaults domain. Early development installations reuse `Application Support/FocusApp` and import the previous preferences to preserve history. Do not manually remove storage while the app is running. Export first if you want a backup. A database failure stops collection and exposes a retry action; it does not silently create an empty replacement.
 
@@ -73,7 +77,7 @@ Run `./scripts/package-source.sh` from a Git checkout to create `dist/Atempo-sou
 
 ## En español
 
-Atempo es una alternativa de código abierto a Rize para uso personal en Mac. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La interfaz de macOS está en inglés.
+Atempo es una alternativa de código abierto a Rize para uso personal en Mac. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La interfaz de macOS está en inglés. La versión de desarrollo incorpora una [cuenta opcional](Sync/README.md) y un [prototipo gratuito para iPhone](Mobile/README.md).
 
 Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior y Xcode 15 o posterior. Ejecuta `./scripts/test.sh`, luego `./scripts/build-app.sh` y por último `open dist/Atempo.app --args --preview`. La vista previa usa datos ficticios. Cierra Atempo y vuelve a abrir la app sin argumentos para elegir entre usar solo el temporizador o activar el registro. Pausa el registro para navegar en privado, ya que la app no siempre reconoce las ventanas privadas.
 
@@ -85,4 +89,4 @@ Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior
 - [RESEARCH.md](RESEARCH.md), [ROADMAP.md](ROADMAP.md): Spanish competitive research and proposed improvement plan; future features are not implemented yet.
 - [BACKLOG.md](BACKLOG.md), [CHANGELOG.md](CHANGELOG.md): work status and release notes.
 
-Manual release checks are intentionally tracked separately from automated evidence. This v1 does not include blocking, cloud sync, AI classification, or imported Apple Screen Time history.
+Manual release checks are intentionally tracked separately from automated evidence. Mac tracking remains local by default. There is no hosted sync service, Mac blocking, AI classification or imported Apple Screen Time history.

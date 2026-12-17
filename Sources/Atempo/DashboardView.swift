@@ -56,7 +56,7 @@ struct DashboardView: View {
                         Text(model.preferences.trackingEnabled ? "Tracking enabled" : "Tracking paused").font(.caption)
                     }.foregroundStyle(AtempoTheme.muted)
                     if model.preview { Text("Sample data preview").font(.caption).foregroundStyle(AtempoTheme.amber) }
-                    Text("Local to this Mac").font(.caption).foregroundStyle(AtempoTheme.muted)
+                    Text("App details stay local").font(.caption).foregroundStyle(AtempoTheme.muted)
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             }
         } detail: {

@@ -23,6 +23,7 @@ import UserNotifications
     @Published private(set) var analytics: AnalyticsReport?
     @Published var notificationStatus = "Not enabled"
     @Published var loginEnabled = false
+    let devices = AccountSession()
     let preview: Bool
     private var store: HistoryStore?
     private var monitor = ActivityMonitor()
@@ -58,6 +59,14 @@ import UserNotifications
     var liveSessions: [FocusSession] {
         let current = timer.snapshot(at: now, monotonic: monotonic).session
         return sessions.filter { $0.id != current?.id } + (current.map { [$0] } ?? [])
+    }
+    func sharedSnapshot(in range: DateInterval) throws -> DeviceMetrics {
+        guard !preview, let store, !storageFailed else { throw CocoaError(.fileReadUnknown) }
+        let captured = try store.activity(in: range) + monitor.intervals
+        let current = timer.snapshot(at: now, monotonic: monotonic).session
+        let saved = try store.sessions(in: [range]).filter { $0.id != current?.id }
+        return DeviceMetrics(activity: captured, sessions: saved + (current.map { [$0] } ?? []),
+                             rules: preferences.rules, range: range)
     }
     func report(in range: DateInterval) -> MetricsReport {
         MetricsAggregator.report(activity: liveActivity, sessions: liveSessions, rules: preferences.rules, range: range)

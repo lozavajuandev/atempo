@@ -22,6 +22,7 @@ struct ReportsView: View {
                     Button("Retry storage") { model.retryStorage() }
                 }
                 if let analytics = model.analytics { report(analytics) }
+                SharedTotals(session: model.devices)
             }.padding(32)
         }
     }

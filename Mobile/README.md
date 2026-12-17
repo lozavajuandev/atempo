@@ -1,0 +1,27 @@
+# Atempo móvil · iPhone primero
+
+El objetivo es que cualquier persona pueda medir su tiempo, elegir distracciones y hacer una pausa sin pagar ni crear una cuenta. Una sesión puede transcurrir lejos de la pantalla. El éxito se mide por el tiempo que la persona decidió proteger. No hay rachas, anuncios, clasificaciones ni penalizaciones.
+
+## Prototipo para iOS 17+
+
+Abre `AtempoMobile.xcodeproj` y selecciona el esquema Atempo. El proyecto generado está incluido. Tras cambiar archivos o destinos, regénéralo desde esta carpeta con `xcodegen generate`. El cliente y los informes de sesiones reutilizan Swift y AtempoCore. Para verificar tipos desde la raíz usa `./scripts/check-mobile.sh`. Para comprobar el empaquetado sin firma usa el SDK de dispositivo.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
+  -project Mobile/AtempoMobile.xcodeproj -scheme Atempo \
+  -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+1. Elige 20, 25, 45 o 60 minutos. Antes de comenzar puedes cancelar o seguir una respiración guiada de ocho segundos, cuatro al inhalar y cuatro al exhalar. Salir de la pantalla durante esa preparación cancela el inicio.
+2. Sin permiso de Tiempo en pantalla puedes usar el temporizador. Con autorización individual, el selector nativo permite escoger apps, categorías y sitios. La selección queda en memoria. El bloqueo se aplica después de la respiración y solo si el sistema acepta el horario. Terminar antes retira las restricciones de Atempo. La extensión FocusMonitor limpia la configuración al finalizar el intervalo aunque la app esté cerrada. iOS controla la ejecución y hay que comprobar el momento real del desbloqueo en un dispositivo.
+3. El informe UsageReport muestra el total diario filtrado para iPhone dentro de la extensión. No envía información al servidor. Las sesiones propias se conservan localmente y se recortan al guardar. La cuenta [opcional](../Sync/README.md) solo comparte los intervalos de concentración de Atempo en el iPhone.
+4. Para probar en un iPhone, configura un equipo de Apple y tres identificadores de paquete disponibles con Family Controls, firma la app y sus dos extensiones e instala en un dispositivo. Para distribuirla, el titular del equipo solicita a Apple la [autorización de distribución para cada destino](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
+
+## Pruebas pendientes y siguiente entrega gratuita
+
+- Validar con y sin permiso, revocación, apps imprescindibles, reinicio, cierre forzado, medianoche, viaje, cambio de horario y final anticipado. Revisar VoiceOver, texto grande, modo oscuro, movimiento reducido y el acceso a la propia app si se selecciona una categoría amplia. No presentar el bloqueo como inviolable.
+- Añadir desglose local por aplicación, límites diarios elegidos por la persona, horarios recurrentes y una salida de emergencia clara. Medir con usuarios si les ayuda una pausa breve antes de abrir una distracción. Ofrecer también inicio directo, sin guía.
+- Antes de publicar, diseñar el icono y los textos en ambos idiomas, revisar la licencia y las condiciones de distribución, firmar los destinos y probar una versión interna. La sincronización requiere un servidor de confianza accesible por HTTPS.
+- En Android, comenzar por temporizador, respiración y el mismo contrato de cuenta. Solicitar permiso de [acceso al uso](https://developer.android.com/reference/android/app/usage/UsageStatsManager) únicamente al activar el informe local. Evaluar por separado el bloqueo voluntario, las excepciones y los requisitos de [Google Play](https://support.google.com/googleplay/android-developer/answer/18977446?hl=en). El acceso a estadísticas por sí solo no bloquea apps. No hay cliente Android todavía.
+
+Apple documenta la [autorización individual](https://developer.apple.com/videos/play/wwdc2022/110336/), el [aislamiento del informe](https://developer.apple.com/documentation/deviceactivity/deviceactivityreport) y las [restricciones regionales de FamilyActivityData](https://developer.apple.com/documentation/familycontrols/familyactivitydata). El diseño internacional evita depender de la exportación de datos de Tiempo en pantalla.

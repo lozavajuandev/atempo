@@ -1,5 +1,12 @@
 # Backlog
 
+## Accounts and mobile — 2026-12-17
+
+- [x] Optional key-based accounts, encrypted manual sync and rolling seven-day totals. All 58 tests and Mac builds passed on both Macs. A separate synthetic run over SSH produced 35 minutes from two overlapping 25-minute intervals on both devices. The test account was deleted and both server tables verified empty. Reviewed Settings in light and dark with sample data.
+- [x] iPhone prototype and two Screen Time extensions. Device SDK checks passed on both Macs. Unsigned generic iOS build verified both embedded extensions. No simulator or physical iPhone run.
+- [ ] [Mobile validation](Mobile/README.md) on a signed iPhone, Family Controls distribution approval, local app breakdown, voluntary limits, accessibility review and Android discovery.
+- [ ] [Account hardening](Sync/README.md), device revocation, recovery, retention, abuse controls, security review and HTTPS hosting before any public deployment.
+
 ## Visual identity — 2026-12-17
 
 - [x] System, Light and Dark themes. Checked a running preview through all three appearances with its desktop panel. Verified the light timer, mountain, menu, settings, olive and widget artwork using fictional data. Older preferences default to System. WidgetKit sync still requires a shared signing team.

@@ -121,9 +121,10 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var dataSettings: some View {
+        AccountSection(session: model.devices, capture: model.sharedSnapshot).disabled(model.preview)
         Section("Local history") {
             Label("Stored on this Mac", systemImage: "internaldrive")
-            Text("No account, cloud sync, or telemetry. History stays in Application Support/Atempo until you delete it.")
+            Text("App and site history stays on this Mac. Deleting local history leaves previously shared snapshots in your account.")
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
             Button("Export CSV…") { model.exportHistory() }.disabled(model.storageFailed)
         }
@@ -157,7 +158,7 @@ struct OnboardingView: View {
             Text("Welcome to Atempo").font(AtempoTheme.heading(35)).tracking(-0.5)
             Text("Choose how you’d like to spend your time. You can change this later in Settings.").font(.title3).foregroundStyle(AtempoTheme.muted)
             VStack(alignment: .leading, spacing: 16) {
-                Label("Your activity stays on this Mac", systemImage: "lock")
+                Label("App names and websites stay on this Mac", systemImage: "lock")
                 Label("Idle time and time away are excluded", systemImage: "moon")
                 Label("Website tracking is optional, per browser", systemImage: "globe")
             }

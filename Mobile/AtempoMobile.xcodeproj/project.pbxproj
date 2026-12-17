@@ -1,0 +1,708 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		09B5CF476EC526F10D8F3B6D /* DeviceMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */; };
+		34CFF3726F58BBC00E185A85 /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */; };
+		3EDB2A615F81AF9ED7F1A6B7 /* Metrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F75D96601F8FEC1C9C15360 /* Metrics.swift */; };
+		4AD53C3601651D15FB89001A /* FocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */; };
+		4FD8F4755ECE76CE9C5663D0 /* Activity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E3143298CB8B27792928659 /* Activity.swift */; };
+		71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C46967686829EA6167EFF81 /* AtempoMobile.swift */; };
+		8C0B60C49A9B60DBEC8DF545 /* FocusMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A336FEB95A9AAD762354C53B /* FocusMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8EF6BC16148F4840F396EABD /* UsageReport.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9D110EED08EEE466841F21A0 /* libAtempoCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C95F2245995E32861E4628BB /* libAtempoCore.a */; };
+		A8AAC27BB5CD5D2A74A5649E /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB6972FF488EAEA51E060D5 /* AccountView.swift */; };
+		B0ADCF4BF76FECFEA72E8548 /* FocusProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D22356F949CA17D2AEA545 /* FocusProfile.swift */; };
+		B2CF2005813679B38201C554 /* UsageReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D0E2686AC533325DA1C299 /* UsageReport.swift */; };
+		D8267F31826A5F967B6C992E /* DeviceAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9999A86490459C25BB5B7563 /* DeviceAccount.swift */; };
+		E5635ABCC227A7902AD04753 /* FocusWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD246129A79BE51C67C5289 /* FocusWindow.swift */; };
+		FA137FBB501C2999DEA6B5D8 /* Pomodoro.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96D6E790C93FA74BC8385A7 /* Pomodoro.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		294892FF1EE953886C05010A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 37619CCBFCB961C8BD4A97C1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2B2A5CCF7AED5EB184683A16;
+			remoteInfo = UsageReport;
+		};
+		294A92505D58815EB2E840BE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 37619CCBFCB961C8BD4A97C1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 377ECF6756674DACE09C81F5;
+			remoteInfo = FocusMonitor;
+		};
+		55971322D7EA3160661A9E10 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 37619CCBFCB961C8BD4A97C1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A689F46F8B57ADF2242EC921;
+			remoteInfo = AtempoCore;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		94310C88150AFF46F3BBEC15 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8C0B60C49A9B60DBEC8DF545 /* FocusMonitor.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DC77A04432C309FA8AD5F423 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				8EF6BC16148F4840F396EABD /* UsageReport.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0F75D96601F8FEC1C9C15360 /* Metrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Metrics.swift; sourceTree = "<group>"; };
+		2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusMonitor.swift; sourceTree = "<group>"; };
+		3B099AAA6A1FF57B569A2C25 /* Atempo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Atempo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8C46967686829EA6167EFF81 /* AtempoMobile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtempoMobile.swift; sourceTree = "<group>"; };
+		9999A86490459C25BB5B7563 /* DeviceAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceAccount.swift; sourceTree = "<group>"; };
+		99DC36E3DC20FCD33677CEE8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9E3143298CB8B27792928659 /* Activity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activity.swift; sourceTree = "<group>"; };
+		A336FEB95A9AAD762354C53B /* FocusMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FocusMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A6D22356F949CA17D2AEA545 /* FocusProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusProfile.swift; sourceTree = "<group>"; };
+		A7D0E2686AC533325DA1C299 /* UsageReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageReport.swift; sourceTree = "<group>"; };
+		B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analytics.swift; sourceTree = "<group>"; };
+		B88D37CF6F47637362238556 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		BFB6972FF488EAEA51E060D5 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
+		C95F2245995E32861E4628BB /* libAtempoCore.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libAtempoCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = UsageReport.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D96D6E790C93FA74BC8385A7 /* Pomodoro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pomodoro.swift; sourceTree = "<group>"; };
+		EAD246129A79BE51C67C5289 /* FocusWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusWindow.swift; sourceTree = "<group>"; };
+		F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceMetrics.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		57E99FE4FF57A5BD9F9594FB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9D110EED08EEE466841F21A0 /* libAtempoCore.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1322BD34302AA14E9F879320 /* AtempoCore */ = {
+			isa = PBXGroup;
+			children = (
+				9E3143298CB8B27792928659 /* Activity.swift */,
+				B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */,
+				F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */,
+				A6D22356F949CA17D2AEA545 /* FocusProfile.swift */,
+				EAD246129A79BE51C67C5289 /* FocusWindow.swift */,
+				0F75D96601F8FEC1C9C15360 /* Metrics.swift */,
+				D96D6E790C93FA74BC8385A7 /* Pomodoro.swift */,
+			);
+			path = AtempoCore;
+			sourceTree = "<group>";
+		};
+		20EE877B3C7C8360AF594B64 /* Atempo */ = {
+			isa = PBXGroup;
+			children = (
+				BFB6972FF488EAEA51E060D5 /* AccountView.swift */,
+				9999A86490459C25BB5B7563 /* DeviceAccount.swift */,
+			);
+			path = Atempo;
+			sourceTree = "<group>";
+		};
+		22EDF8E07D95067A509FCC1D /* focusapp */ = {
+			isa = PBXGroup;
+			children = (
+				CEECFF980F2E0E09410731DC /* Sources */,
+			);
+			name = focusapp;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		26DAF2FA2B5D7FC8EEC68426 /* Monitor */ = {
+			isa = PBXGroup;
+			children = (
+				2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */,
+				B88D37CF6F47637362238556 /* Info.plist */,
+			);
+			path = Monitor;
+			sourceTree = "<group>";
+		};
+		2A45BC3E80548EB57F198E8A /* Report */ = {
+			isa = PBXGroup;
+			children = (
+				99DC36E3DC20FCD33677CEE8 /* Info.plist */,
+				A7D0E2686AC533325DA1C299 /* UsageReport.swift */,
+			);
+			path = Report;
+			sourceTree = "<group>";
+		};
+		3CA44DEA55FBA177315D5567 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3B099AAA6A1FF57B569A2C25 /* Atempo.app */,
+				A336FEB95A9AAD762354C53B /* FocusMonitor.appex */,
+				C95F2245995E32861E4628BB /* libAtempoCore.a */,
+				CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		73EF3BBFAB4EFB3085922094 = {
+			isa = PBXGroup;
+			children = (
+				8C31C6FAA762AE7623278AB4 /* App */,
+				22EDF8E07D95067A509FCC1D /* focusapp */,
+				26DAF2FA2B5D7FC8EEC68426 /* Monitor */,
+				2A45BC3E80548EB57F198E8A /* Report */,
+				3CA44DEA55FBA177315D5567 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8C31C6FAA762AE7623278AB4 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				8C46967686829EA6167EFF81 /* AtempoMobile.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		CEECFF980F2E0E09410731DC /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				20EE877B3C7C8360AF594B64 /* Atempo */,
+				1322BD34302AA14E9F879320 /* AtempoCore */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2B2A5CCF7AED5EB184683A16 /* UsageReport */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FCAB583D23EE440211AAF2C1 /* Build configuration list for PBXNativeTarget "UsageReport" */;
+			buildPhases = (
+				D42E053C473BC10F0878FDBC /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = UsageReport;
+			packageProductDependencies = (
+			);
+			productName = UsageReport;
+			productReference = CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
+		377ECF6756674DACE09C81F5 /* FocusMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ED692FACD8F2397FA4B40B64 /* Build configuration list for PBXNativeTarget "FocusMonitor" */;
+			buildPhases = (
+				B786F510546A986BB269C9D3 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FocusMonitor;
+			packageProductDependencies = (
+			);
+			productName = FocusMonitor;
+			productReference = A336FEB95A9AAD762354C53B /* FocusMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		4B78969D25E97B8CF3AF9D3C /* Atempo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD8B9919FE38504407D56344 /* Build configuration list for PBXNativeTarget "Atempo" */;
+			buildPhases = (
+				C18461FDCC9906915170B559 /* Sources */,
+				57E99FE4FF57A5BD9F9594FB /* Frameworks */,
+				94310C88150AFF46F3BBEC15 /* Embed Foundation Extensions */,
+				DC77A04432C309FA8AD5F423 /* Embed ExtensionKit Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D14FFEF471CA9D3102FB8CF3 /* PBXTargetDependency */,
+				73975B35ED5E5095A5F999F6 /* PBXTargetDependency */,
+				D3517F179F1843A511CB37F8 /* PBXTargetDependency */,
+			);
+			name = Atempo;
+			packageProductDependencies = (
+			);
+			productName = Atempo;
+			productReference = 3B099AAA6A1FF57B569A2C25 /* Atempo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A689F46F8B57ADF2242EC921 /* AtempoCore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 274F3AF6F91683E7D4C08132 /* Build configuration list for PBXNativeTarget "AtempoCore" */;
+			buildPhases = (
+				D0C2C5B5845A7764E1463F51 /* Sources */,
+				C3CEAF22591A2D4052379665 /* Copy Swift Objective-C Interface Header */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AtempoCore;
+			packageProductDependencies = (
+			);
+			productName = AtempoCore;
+			productReference = C95F2245995E32861E4628BB /* libAtempoCore.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		37619CCBFCB961C8BD4A97C1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = E9FE7157D29BA044CD4CD83B /* Build configuration list for PBXProject "AtempoMobile" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 73EF3BBFAB4EFB3085922094;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 3CA44DEA55FBA177315D5567 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A689F46F8B57ADF2242EC921 /* AtempoCore */,
+				4B78969D25E97B8CF3AF9D3C /* Atempo */,
+				377ECF6756674DACE09C81F5 /* FocusMonitor */,
+				2B2A5CCF7AED5EB184683A16 /* UsageReport */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		C3CEAF22591A2D4052379665 /* Copy Swift Objective-C Interface Header */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(DERIVED_SOURCES_DIR)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
+			);
+			name = "Copy Swift Objective-C Interface Header";
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/include/$(PRODUCT_MODULE_NAME)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "ditto \"${SCRIPT_INPUT_FILE_0}\" \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B786F510546A986BB269C9D3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4AD53C3601651D15FB89001A /* FocusMonitor.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C18461FDCC9906915170B559 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A8AAC27BB5CD5D2A74A5649E /* AccountView.swift in Sources */,
+				71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */,
+				D8267F31826A5F967B6C992E /* DeviceAccount.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0C2C5B5845A7764E1463F51 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4FD8F4755ECE76CE9C5663D0 /* Activity.swift in Sources */,
+				34CFF3726F58BBC00E185A85 /* Analytics.swift in Sources */,
+				09B5CF476EC526F10D8F3B6D /* DeviceMetrics.swift in Sources */,
+				B0ADCF4BF76FECFEA72E8548 /* FocusProfile.swift in Sources */,
+				E5635ABCC227A7902AD04753 /* FocusWindow.swift in Sources */,
+				3EDB2A615F81AF9ED7F1A6B7 /* Metrics.swift in Sources */,
+				FA137FBB501C2999DEA6B5D8 /* Pomodoro.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D42E053C473BC10F0878FDBC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2CF2005813679B38201C554 /* UsageReport.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		73975B35ED5E5095A5F999F6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 377ECF6756674DACE09C81F5 /* FocusMonitor */;
+			targetProxy = 294A92505D58815EB2E840BE /* PBXContainerItemProxy */;
+		};
+		D14FFEF471CA9D3102FB8CF3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A689F46F8B57ADF2242EC921 /* AtempoCore */;
+			targetProxy = 55971322D7EA3160661A9E10 /* PBXContainerItemProxy */;
+		};
+		D3517F179F1843A511CB37F8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2B2A5CCF7AED5EB184683A16 /* UsageReport */;
+			targetProxy = 294892FF1EE953886C05010A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		188BD699D35B8B1D5A12A405 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Family.entitlements;
+				INFOPLIST_FILE = Report/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.mobile.report;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		24AA93E9BC1E850BD79639DA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		2ED556EC422A58DA1BC9CD82 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		625B0E97AE4CADC41AE15072 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7FEBE85899E3F5583F0DD39F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A7B777D561216DB797C68D8B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Family.entitlements;
+				INFOPLIST_FILE = Monitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.mobile.monitor;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B827C8B2524B9D9273DB855B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Family.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.mobile;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		CA9EAB295FA98AE5AAABA765 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Family.entitlements;
+				INFOPLIST_FILE = Monitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.mobile.monitor;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		EB7DDBAD1E64E7B7C1D7C4CB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Family.entitlements;
+				INFOPLIST_FILE = Report/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.mobile.report;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		EDFB978EB07E6C57A7F266A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Family.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.mobile;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		274F3AF6F91683E7D4C08132 /* Build configuration list for PBXNativeTarget "AtempoCore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				625B0E97AE4CADC41AE15072 /* Debug */,
+				2ED556EC422A58DA1BC9CD82 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DD8B9919FE38504407D56344 /* Build configuration list for PBXNativeTarget "Atempo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B827C8B2524B9D9273DB855B /* Debug */,
+				EDFB978EB07E6C57A7F266A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E9FE7157D29BA044CD4CD83B /* Build configuration list for PBXProject "AtempoMobile" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				24AA93E9BC1E850BD79639DA /* Debug */,
+				7FEBE85899E3F5583F0DD39F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		ED692FACD8F2397FA4B40B64 /* Build configuration list for PBXNativeTarget "FocusMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7B777D561216DB797C68D8B /* Debug */,
+				CA9EAB295FA98AE5AAABA765 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FCAB583D23EE440211AAF2C1 /* Build configuration list for PBXNativeTarget "UsageReport" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EB7DDBAD1E64E7B7C1D7C4CB /* Debug */,
+				188BD699D35B8B1D5A12A405 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 37619CCBFCB961C8BD4A97C1 /* Project object */;
+}
