@@ -1,0 +1,24 @@
+.DS_Store
+.build/
+build/
+dist/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.dmg
+*.zip
+*.log
+.impeccable/review/
+# Private local history, exports and release credentials
+*.store
+*.store-*
+*.sqlite
+*.sqlite-*
+focus-activity-*.csv
+focus-sessions-*.csv
+.env
+.env.*
+*.p12
+*.p8
+*.mobileprovision

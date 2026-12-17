@@ -1,0 +1,51 @@
+import Foundation
+import AtempoCore
+
+struct Preferences: Codable {
+    var schemaVersion = 2
+    var timer = TimerConfiguration()
+    var idleMinutes = 5
+    var soundEnabled = false
+    var trackingEnabled = false
+    var onboardingCompleted = false
+    var enabledBrowsers: Set<String> = []
+    var rules: [TrackingRule] = []
+    var profiles: [FocusProfile] = []
+    var selectedProfileID: UUID?
+    var selectedProfile: FocusProfile? { profiles.first { $0.id == selectedProfileID } }
+    var timerConfiguration: TimerConfiguration { selectedProfile?.timer ?? timer }
+    static let key = "Atempo.preferences.v1"
+    init() {}
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
+        case profiles, selectedProfileID
+    }
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try values.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
+        guard (1...2).contains(version) else {
+            throw DecodingError.dataCorruptedError(forKey: .schemaVersion, in: values, debugDescription: "Unsupported settings version \(version).")
+        }
+        timer = try values.decodeIfPresent(TimerConfiguration.self, forKey: .timer) ?? TimerConfiguration()
+        idleMinutes = try values.decodeIfPresent(Int.self, forKey: .idleMinutes) ?? 5
+        soundEnabled = try values.decodeIfPresent(Bool.self, forKey: .soundEnabled) ?? false
+        trackingEnabled = try values.decodeIfPresent(Bool.self, forKey: .trackingEnabled) ?? false
+        onboardingCompleted = try values.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? false
+        enabledBrowsers = try values.decodeIfPresent(Set<String>.self, forKey: .enabledBrowsers) ?? []
+        rules = try values.decodeIfPresent([TrackingRule].self, forKey: .rules) ?? []
+        profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []
+        selectedProfileID = try values.decodeIfPresent(UUID.self, forKey: .selectedProfileID)
+        guard timer.focus.isFinite, timer.focus > 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
+              timer.longBreak.isFinite, timer.longBreak > 0, (1...30).contains(idleMinutes),
+              profiles.allSatisfy(\.isValid), Set(profiles.map(\.id)).count == profiles.count,
+              selectedProfileID == nil || selectedProfile != nil else {
+            throw DecodingError.dataCorruptedError(forKey: .profiles, in: values, debugDescription: "Invalid focus profiles. Existing settings were not replaced.")
+        }
+    }
+    static func load() throws -> Preferences {
+        let legacy = UserDefaults.standard.persistentDomain(forName: "org.focusapp.FocusApp")?["FocusApp.preferences.v1"] as? Data
+        guard let data = UserDefaults.standard.data(forKey: key) ?? legacy else { return Preferences() }
+        return try JSONDecoder().decode(Preferences.self, from: data)
+    }
+    func save() throws { UserDefaults.standard.set(try JSONEncoder().encode(self), forKey: Self.key) }
+}

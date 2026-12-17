@@ -1,0 +1,84 @@
+# Atempo
+
+Atempo is an open-source alternative to Rize for personal time tracking on Mac. See where your day went with automatic foreground app tracking, optional website breakdowns and focus sessions. Your history stays on your Mac. No account, telemetry or backend. Independent of Rize.
+
+**Development preview.** Build from source to try it. The macOS interface is in English. There is no notarized download yet.
+
+[Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Español](#en-español)
+
+**Requires macOS 14+ and Xcode 15+ to build. Licensed under GPL-3.0.**
+
+## Build and run
+
+```sh
+./scripts/test.sh
+./scripts/build-app.sh
+open dist/Atempo.app
+```
+
+The script uses `/Applications/Xcode.app/Contents/Developer` by default, without changing `xcode-select`. Override `DEVELOPER_DIR` if Xcode is elsewhere. Builds and module caches stay under `build/`. The resulting app uses an ad hoc signature for local development.
+
+Open `Atempo.xcodeproj` and select the shared **Atempo** scheme for Xcode debugging. The Xcode app links AtempoCore as a native static library using the same sources as the Swift package. Tests run through `scripts/test.sh` or the Swift package's test schemes. Run `python3 scripts/generate-xcode-project.py` after adding Swift files to refresh target membership.
+
+To explore with clearly labeled sample data and no activity collection:
+
+```sh
+open dist/Atempo.app --args --preview
+```
+
+Quit the existing app before switching between preview and normal mode. Launch the bundled app, rather than its raw executable, for notifications and macOS permission identity.
+
+## Features
+
+- Configurable focus, short break, and long break intervals; manual starts; pause/resume; completion notifications.
+- Local focus profiles: create/edit/duplicate/delete in Settings and select beside the timer. Each session keeps the profile name and durations used at its start.
+- Menu bar timer and full Today/Reports/Settings window.
+- Permanent alarm-clock menu icon, one-click profile selection, and direct menu-panel navigation. Settings is grouped into Focus, Tracking, Apps & sites, and Data.
+- Foreground app time with idle, sleep, and inactive-session exclusion.
+- Optional Safari, Chrome, and Dia hostname tracking through Automation permission.
+- App/site categories and exclusions, daily/weekly/monthly reports, hourly distribution, period comparisons, active focus minutes, and profile totals.
+- Real local app icons, colored category charts, and searchable inline app rules. Use Add app to choose an installed application without entering its bundle ID.
+- Local SwiftData history, 15-second recovery checkpoints, CSV export, date-range/all-history deletion.
+- Optional launch at login.
+
+Start with app tracking or use the timer alone. Enable website tracking in Settings, bring that browser to the foreground, and grant Automation access. Denied/unavailable browsers retain app-level tracking. On permission changes, use Retry; check System Settings → Privacy & Security → Automation if needed.
+
+**Active focus time** means tracked active time overlapping a running focus timer. Timer elapsed duration includes periods before the idle threshold is recognized and activity you have excluded; the two measurements can differ. Website totals are a breakdown of browser time. Categories reflect current rules, including when viewing history.
+
+Reports compare completed calendar periods in full. For the current period, comparisons use the same elapsed duration in each period, capped by the shorter period; the date ranges are displayed. Missing capture is not evidence of inactivity. Profile totals distinguish timer time from measured active focus, and sessions created before profiles appear as **No profile**. Session CSV keeps its existing columns and appends `profile_id` and `profile_name`.
+
+## Privacy and storage
+
+See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, and timer sessions are persisted. There is no networking or telemetry. Private browsing is not automatically excluded across browsers; pause tracking for private activity.
+
+History is stored in `~/Library/Application Support/Atempo/history.store` and its SQLite companion files. Preferences are in the `org.atempo.Atempo` defaults domain. Early development installations reuse `Application Support/FocusApp` and import the previous preferences to preserve history. Do not manually remove storage while the app is running. Export first if you want a backup. A database failure stops collection and exposes a retry action; it does not silently create an empty replacement.
+
+## Release packaging
+
+```sh
+./scripts/package-release.sh
+```
+
+For a public release, provide `ATEMPO_SIGN_IDENTITY` with a Developer ID Application certificate. With `ATEMPO_NOTARY_PROFILE` set to an existing notarytool keychain profile, the packaging script submits the zip and staples the app. Credentials are never stored in this repository. Signing/notarization is unperformed until those credentials exist.
+
+Run `./scripts/build-universal.sh` for an Apple silicon + Intel app at `dist/Atempo-universal.app`. Set `ATEMPO_UNIVERSAL=1` when running `scripts/package-release.sh` to package that build. Default Swift package builds target the current machine's architecture. CI artifacts are development builds, not notarized releases.
+
+## Source distribution
+
+Run `./scripts/package-source.sh` from a Git checkout to create `dist/Atempo-source.zip` from HEAD. The archive includes the native app, tests, build scripts and license. It can build the Mac app without Git. The bilingual Astro landing page lives in a separate repository, `atempo-landing`, and can use this ZIP as its optional source download.
+
+## En español
+
+Atempo es una alternativa de código abierto a Rize para uso personal en Mac. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La interfaz de macOS está en inglés.
+
+Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior y Xcode 15 o posterior. Ejecuta `./scripts/test.sh`, luego `./scripts/build-app.sh` y por último `open dist/Atempo.app --args --preview`. La vista previa usa datos ficticios. Cierra Atempo y vuelve a abrir la app sin argumentos para elegir entre usar solo el temporizador o activar el registro. Pausa el registro para navegar en privado, ya que la app no siempre reconoce las ventanas privadas.
+
+## Repository workflow
+
+- [AGENTS.md](AGENTS.md): implementation rules.
+- [agent-harness](agent-harness/README.md): development workflow and acceptance checklist.
+- [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md): agreed behavior and native interface.
+- [RESEARCH.md](RESEARCH.md), [ROADMAP.md](ROADMAP.md): Spanish competitive research and proposed improvement plan; future features are not implemented yet.
+- [BACKLOG.md](BACKLOG.md), [CHANGELOG.md](CHANGELOG.md): work status and release notes.
+
+Manual release checks are intentionally tracked separately from automated evidence. This v1 does not include blocking, cloud sync, AI classification, or imported Apple Screen Time history.

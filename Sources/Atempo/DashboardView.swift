@@ -1,0 +1,310 @@
+import SwiftUI
+import AtempoCore
+
+enum Destination: String, CaseIterable, Identifiable {
+    case today = "Today", reports = "Reports", settings = "Settings"
+    var id: String { rawValue }
+    var icon: String { switch self { case .today: return "sun.max"; case .reports: return "chart.bar.xaxis"; case .settings: return "gearshape" } }
+}
+
+struct DashboardView: View {
+    @FocusState private var focusedDestination: Destination?
+    @EnvironmentObject private var model: AppModel
+    var body: some View {
+        NavigationSplitView {
+            VStack(spacing: 4) {
+                ForEach(Destination.allCases) { item in
+                    let selected = (model.destination ?? .today) == item
+                    Button { model.destination = item } label: {
+                        Label(item.rawValue, systemImage: item.icon)
+                            .font(.system(size: 13, weight: selected ? .medium : .regular))
+                            .foregroundStyle(selected ? AtempoTheme.ink : AtempoTheme.muted)
+                            .padding(.horizontal, 12).padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(selected ? AtempoTheme.line.opacity(0.56) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: 6))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .focused($focusedDestination, equals: item)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+                Spacer()
+            }
+            .onMoveCommand { direction in
+                guard direction == .up || direction == .down else { return }
+                let choices = Destination.allCases
+                let index = choices.firstIndex(of: focusedDestination ?? model.destination ?? .today) ?? 0
+                let next = min(choices.count - 1, max(0, index + (direction == .down ? 1 : -1)))
+                focusedDestination = choices[next]
+                model.destination = choices[next]
+            }
+            .padding(.horizontal, 12)
+            .background(AtempoTheme.paper)
+            .safeAreaInset(edge: .top) {
+                HStack(spacing: 9) {
+                    AtempoMark().foregroundStyle(AtempoTheme.accent).frame(width: 32, height: 22)
+                    Text("Atempo").font(AtempoTheme.heading(24)).tracking(-0.6)
+                }.foregroundStyle(AtempoTheme.ink).padding(.top, 18).padding(.bottom, 24)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
+            }
+            .navigationSplitViewColumnWidth(min: 175, ideal: 200, max: 240)
+            .safeAreaInset(edge: .bottom) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 7) {
+                        Circle().fill(model.preferences.trackingEnabled ? AtempoTheme.accent : AtempoTheme.muted).frame(width: 5, height: 5)
+                        Text(model.preferences.trackingEnabled ? "Tracking enabled" : "Tracking paused").font(.caption)
+                    }.foregroundStyle(AtempoTheme.muted)
+                    if model.preview { Text("Sample data preview").font(.caption).foregroundStyle(AtempoTheme.amber) }
+                    Text("Local to this Mac").font(.caption).foregroundStyle(AtempoTheme.muted)
+                }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } detail: {
+            Group {
+                switch model.destination ?? .today {
+                case .today: TodayView()
+                case .reports: ReportsView()
+                case .settings: SettingsView()
+                }
+            }
+            .background(AtempoTheme.paper)
+            .foregroundStyle(AtempoTheme.ink)
+            .navigationTitle((model.destination ?? .today).rawValue)
+            .toolbar {
+                ToolbarItem {
+                    Button {
+                        model.changePreferences { $0.trackingEnabled.toggle() }
+                    } label: {
+                        Label(model.preferences.trackingEnabled ? "Pause tracking" : "Resume tracking",
+                            systemImage: model.preferences.trackingEnabled ? "pause.circle" : "play.circle")
+                    }.help(model.trackingStatus)
+                    .disabled(model.preview)
+                }
+            }
+        }
+        .sheet(isPresented: $model.showOnboarding) { OnboardingView().environmentObject(model) }
+        .alert("Atempo needs attention", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+            if model.storageFailed { Button("Retry storage") { model.retryStorage() } }
+            Button("Dismiss", role: .cancel) { model.errorMessage = nil }
+        } message: { Text(model.errorMessage ?? "") }
+    }
+}
+
+struct TimerView: View {
+    @EnvironmentObject private var model: AppModel
+    var compact = false
+    var cycleProgress: Int { model.timer.nextKind == .longBreak || model.timer.session?.kind == .longBreak ? 4 : model.timer.completedFocusCount % 4 }
+    private var rhythm: TimerConfiguration {
+        model.timer.session?.profile?.timer ?? model.preferences.timerConfiguration
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 12 : 20) {
+            VStack(alignment: .leading, spacing: compact ? 10 : 16) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(model.timerTitle).font(AtempoTheme.heading(compact ? 21 : 29))
+                    Text(model.timer.phase == .running ? "In progress" : model.timer.phase == .paused ? "Paused" : "Ready")
+                        .font(.caption).foregroundStyle(AtempoTheme.muted)
+                }
+                Text(model.timerLabel)
+                    .font(.system(size: compact ? 52 : 80, weight: .light)).monospacedDigit().tracking(-2)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .accessibilityLabel("\(model.timerTitle), \(Int(ceil(model.remaining / 60))) minutes remaining")
+                HStack(spacing: 16) {
+                    if model.timer.phase == .ready {
+                        Button { model.start() } label: {
+                            Label("Start \(model.timerTitle.lowercased())", systemImage: "play.fill")
+                        }.buttonStyle(BrandedActionStyle())
+                        if model.timer.nextKind != .focus { Button("Focus instead") { model.startFocus() }.buttonStyle(.borderless) }
+                    } else {
+                        if model.timer.phase == .running {
+                            Button("Pause") { model.pause() }.buttonStyle(BrandedActionStyle())
+                        } else {
+                            Button("Resume") { model.resume() }.buttonStyle(BrandedActionStyle())
+                        }
+                        Button("End early") { model.end() }.buttonStyle(.borderless)
+                    }
+                }
+                if !compact {
+                    Text("\(rhythm.focus.minutes) min focus · \(rhythm.shortBreak.minutes) min break")
+                        .font(.subheadline).foregroundStyle(AtempoTheme.muted)
+                }
+            }
+            .padding(compact ? 0 : 24)
+            .frame(maxWidth: .infinity, minHeight: compact ? 0 : 250, alignment: .leading)
+            .background { if !compact { QuietLandscape() } }
+            if model.timer.phase == .ready {
+                ProfileSelectionView(compact: compact)
+            } else {
+                HStack {
+                    Text(model.timer.session?.profile?.name ?? "Custom timer").lineLimit(1)
+                    Spacer()
+                    Text("\(model.timer.elapsed(at: model.monotonic).durationLabel) elapsed").monospacedDigit()
+                }.font(.subheadline).foregroundStyle(AtempoTheme.muted)
+                ProgressView(value: 1 - model.remaining / max(model.timer.session?.plannedDuration ?? 1, 1))
+                    .accessibilityLabel("Session progress")
+            }
+            if !compact {
+                HStack(spacing: 9) {
+                    ForEach(0..<4) { index in
+                        Circle().fill(index < cycleProgress ? AtempoTheme.accent : AtempoTheme.line)
+                            .frame(width: 7, height: 7).accessibilityHidden(true)
+                    }
+                    Text("\(cycleProgress) of 4 sessions")
+                    Spacer()
+                    Text("\(rhythm.longBreak.minutes) min break after four")
+                }.font(.caption).foregroundStyle(AtempoTheme.muted)
+            }
+        }.foregroundStyle(AtempoTheme.ink)
+    }
+}
+
+struct TodayView: View {
+    @EnvironmentObject private var model: AppModel
+    var timeline: [ActivityInterval] {
+        let range = MetricsAggregator.day(containing: model.now)
+        return model.liveActivity.filter { $0.span.end > range.start && $0.span.start < range.end &&
+            !RuleResolver.isExcluded($0.identity, rules: model.preferences.rules) }.sorted { $0.span.start > $1.span.start }
+    }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 21) {
+                TimerView()
+                Divider()
+                MetricSummary(report: model.today)
+                Divider()
+                if model.storageFailed {
+                    HStack { Label("Storage unavailable. Tracking stopped.", systemImage: "exclamationmark.triangle")
+                        Spacer(); Button("Retry") { model.retryStorage() } }.foregroundStyle(.orange)
+                }
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Activity").font(AtempoTheme.heading(25))
+                    Text(model.now, format: .dateTime.month(.abbreviated).day())
+                        .font(.caption).foregroundStyle(AtempoTheme.muted)
+                    Spacer()
+                    Text(model.trackingStatus).font(.caption).foregroundStyle(AtempoTheme.muted)
+                        .lineLimit(1).truncationMode(.middle).help(model.trackingStatus)
+                }
+                if timeline.isEmpty {
+                    ContentUnavailableView("Your day starts here", systemImage: "clock", description:
+                        Text("Enable tracking to see active app and website time. Idle time and breaks away from your Mac are excluded."))
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(timeline.prefix(100)) { item in
+                            HStack(alignment: .top, spacing: 16) {
+                                Text(item.span.start, style: .time).monospacedDigit().font(.caption).foregroundStyle(AtempoTheme.muted).frame(width: 75, alignment: .leading)
+                                AppIdentityView(bundleID: item.identity.bundleID, name: item.identity.appName, iconOnly: true)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(item.identity.domain ?? item.identity.appName).font(.body.weight(.medium))
+                                    Text("\(item.identity.appName) · \(RuleResolver.category(for: item.identity, rules: model.preferences.rules).rawValue)")
+                                        .font(.caption).foregroundStyle(AtempoTheme.muted)
+                                }
+                                Spacer()
+                                Text(item.span.duration.durationLabel).monospacedDigit().foregroundStyle(AtempoTheme.muted)
+                            }.padding(.vertical, 12)
+                            Divider()
+                        }
+                    }
+                    if timeline.count > 100 { Text("Showing the latest 100 intervals. Export CSV for full history.").font(.caption).foregroundStyle(AtempoTheme.muted) }
+                }
+            }.padding(32)
+        }
+    }
+}
+
+struct MetricSummary: View {
+    var report: MetricsReport
+    var comparisonCurrent: MetricsReport? = nil
+    var previous: MetricsReport? = nil
+    var body: some View {
+        HStack(alignment: .top, spacing: 24) {
+            metric("Screen time", report.screenSeconds.durationLabel, color: AtempoTheme.accent,
+                delta: difference(comparisonCurrent?.screenSeconds, previous?.screenSeconds))
+            metric("Active focus", report.focusSeconds.durationLabel, color: AtempoTheme.focus,
+                delta: difference(comparisonCurrent?.focusSeconds, previous?.focusSeconds))
+            metric("Pomodoros", String(report.completedPomodoros), color: AtempoTheme.violet,
+                delta: previous.map { "Previously \($0.completedPomodoros)" })
+        }
+    }
+    private func difference(_ current: TimeInterval?, _ previous: TimeInterval?) -> String? {
+        guard let current, let previous else { return nil }
+        guard previous > 0 else { return "No prior recorded time" }
+        return "\(current >= previous ? "+" : "−")\(abs(current - previous).durationLabel) vs previous"
+    }
+    private func metric(_ title: String, _ value: String, color: Color, delta: String?) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.subheadline).foregroundStyle(AtempoTheme.muted)
+            Text(value).font(.system(size: 29, weight: .light)).monospacedDigit().foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.75)
+            if let delta { Text(delta).font(.caption).foregroundStyle(AtempoTheme.muted) }
+        }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+    }
+}
+
+enum UsageKind { case apps, websites, categories }
+struct UsageList: View {
+    var title: String
+    var rows: [UsageRow]
+    var kind: UsageKind
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(AtempoTheme.heading(21))
+            if rows.isEmpty { Text("No \(title.lowercased()) recorded.").font(.subheadline).foregroundStyle(AtempoTheme.muted) }
+            ForEach(rows.prefix(12)) { row in
+                HStack {
+                    if kind == .apps { AppIdentityView(bundleID: row.id, name: row.name) }
+                    else {
+                        Circle().fill(color(row)).frame(width: 8, height: 8).accessibilityHidden(true)
+                        Text(row.name).lineLimit(1).help(row.name)
+                    }
+                    Spacer(minLength: 8)
+                    Text(row.seconds.durationLabel).monospacedDigit().foregroundStyle(AtempoTheme.muted)
+                }
+                GeometryReader { geometry in
+                    Rectangle().fill(color(row)).frame(width: geometry.size.width * min(1, row.seconds / max(rows.first?.seconds ?? 1, 1)))
+                }.frame(height: 2).accessibilityHidden(true)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private func color(_ row: UsageRow) -> Color {
+        kind == .categories ? AtempoTheme.categoryColor(row.name) : AtempoTheme.dataColor(row.id)
+    }
+}
+
+struct MenuBarView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TimerView(compact: true)
+            Divider()
+            Text("Today: \(model.today.focusSeconds.durationLabel) active focus · \(model.today.completedPomodoros) Pomodoros").font(.caption)
+                .foregroundStyle(AtempoTheme.muted)
+            HStack(spacing: 16) {
+                Button("Today") { open(.today) }
+                Button("Reports") { open(.reports) }
+                Button("Settings") { open(.settings) }
+                Spacer()
+                Button { NSApplication.shared.terminate(nil) } label: { Image(systemName: "power") }
+                    .help("Quit Atempo").accessibilityLabel("Quit Atempo")
+            }.buttonStyle(.borderless)
+            Button(model.preferences.trackingEnabled ? "Pause tracking" : "Resume tracking") {
+                model.changePreferences { $0.trackingEnabled.toggle() }
+            }.buttonStyle(.borderless).disabled(model.preview)
+        }.padding(20).frame(width: 350).background(AtempoTheme.paper).foregroundStyle(AtempoTheme.ink)
+    }
+    private func open(_ destination: Destination) {
+        model.destination = destination
+        openWindow(id: "dashboard"); NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+}
+
+extension TimeInterval {
+    var minutes: Int { Int(self / 60) }
+    var durationLabel: String {
+        let seconds = max(0, Int(self)), minutes = seconds / 60
+        if minutes >= 60 { return "\(minutes / 60)h \(minutes % 60)m" }
+        if minutes > 0 { return "\(minutes)m" }
+        return "\(seconds)s"
+    }
+}

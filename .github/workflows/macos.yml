@@ -1,0 +1,26 @@
+name: macOS
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test core and macOS adapters
+        run: ./scripts/test.sh
+      - name: Build and package app
+        run: ./scripts/package-release.sh
+      - name: Upload local build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Atempo-macOS
+          path: dist/Atempo.zip
+      - name: Package GPL source
+        run: ./scripts/package-source.sh
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: Atempo-source
+          path: dist/Atempo-source.zip
+          if-no-files-found: error

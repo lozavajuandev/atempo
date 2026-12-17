@@ -1,0 +1,396 @@
+import AppKit
+import Combine
+import CoreGraphics
+import AtempoCore
+import ServiceManagement
+import UserNotifications
+
+@MainActor final class AppModel: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+    static let shared = AppModel()
+    @Published var preferences = Preferences()
+    @Published private(set) var timer = PomodoroEngine()
+    @Published private(set) var activity: [ActivityInterval] = []
+    @Published private(set) var sessions: [FocusSession] = []
+    @Published private(set) var browserStatus: [String: String] = [:]
+    @Published private(set) var trackingStatus = "Tracking paused"
+    @Published private(set) var now = Date()
+    @Published var errorMessage: String?
+    @Published var showOnboarding = false
+    @Published var destination: Destination? = .today
+    @Published var settingsPane: SettingsPane = .focus
+    @Published var reportDate = Date() { didSet { reloadHistory() } }
+    @Published var reportPeriod: ReportPeriod = .week { didSet { reloadHistory() } }
+    @Published private(set) var analytics: AnalyticsReport?
+    @Published var notificationStatus = "Not enabled"
+    @Published var loginEnabled = false
+    let preview: Bool
+    private var store: HistoryStore?
+    private var monitor = ActivityMonitor()
+    private let browsers = BrowserActivityProvider()
+    private var heartbeat: Timer?
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var isSessionActive = true
+    private var isSleeping = false
+    private var foreground: ActivityIdentity?
+    private var capture = BrowserCapture()
+    private var queryInFlight = false
+    private var deniedBrowsers: Set<String> = []
+    private var lastBrowserQuery = Date.distantPast
+    private var lastCheckpoint = Date()
+    private var collectionFailed = false
+    private var pendingSessions: [FocusSession] = []
+    private var preferencesLoaded = false
+    private var needsRecovery = true
+    var storageFailed: Bool { collectionFailed }
+
+    var monotonic: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    var timerTitle: String { (timer.session?.kind ?? timer.nextKind).title }
+    var remaining: TimeInterval { timer.remaining(at: monotonic, configuration: preferences.timerConfiguration) }
+    var timerLabel: String {
+        let seconds = Int(ceil(remaining))
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+    var menuLabel: String { timer.phase == .ready ? "Atempo" : timerLabel }
+    var reportRange: DateInterval {
+        ReportWindow(period: reportPeriod, containing: reportDate, now: now).period
+    }
+    var liveActivity: [ActivityInterval] { ActivityInterval.coalesced(activity + monitor.intervals) }
+    var liveSessions: [FocusSession] {
+        let current = timer.snapshot(at: now, monotonic: monotonic).session
+        return sessions.filter { $0.id != current?.id } + (current.map { [$0] } ?? [])
+    }
+    func report(in range: DateInterval) -> MetricsReport {
+        MetricsAggregator.report(activity: liveActivity, sessions: liveSessions, rules: preferences.rules, range: range)
+    }
+    var today: MetricsReport { report(in: MetricsAggregator.day(containing: now)) }
+    var report: MetricsReport { report(in: reportRange) }
+    var knownApps: [ApplicationChoice] {
+        var values: [String: ApplicationChoice] = [:]
+        for item in liveActivity {
+            values[item.identity.bundleID.lowercased()] = ApplicationChoice(id: item.identity.bundleID, name: item.identity.appName)
+        }
+        for rule in preferences.rules where rule.kind == .app && values[rule.value] == nil {
+            values[rule.value] = ApplicationChoice(id: rule.value, name: rule.value)
+        }
+        return values.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+    func showSettings(_ pane: SettingsPane = .focus) { settingsPane = pane; destination = .settings }
+    @discardableResult func setRule(kind: TrackingRule.Kind, value: String, category: ActivityCategory, excluded: Bool) -> Bool {
+        let rule = TrackingRule(kind: kind, value: value, category: category, excluded: excluded)
+        return changePreferences { settings in
+            settings.rules.removeAll { $0.kind == kind && $0.value == rule.value }
+            settings.rules.append(rule)
+        }
+    }
+
+    override init() {
+        preview = ProcessInfo.processInfo.arguments.contains("--preview")
+        super.init()
+        do {
+            if !preview { preferences = try Preferences.load() }
+            preferencesLoaded = true
+            store = try HistoryStore(inMemory: preview)
+            let idle = Self.idleSeconds()
+            let cutoff = idle >= Double(preferences.idleMinutes * 60) ? Date().addingTimeInterval(-idle) : nil
+            timer = PomodoroEngine(snapshot: try store?.recover(idleCutoff: cutoff))
+            needsRecovery = false
+            showOnboarding = !preferences.onboardingCompleted && !preview
+            if preview { loadPreview(); refreshAnalytics() }
+            else {
+                reloadHistory()
+                startPlatformServices()
+            }
+        } catch { failStorage(error) }
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.pulse() }
+        }
+    }
+    private func startPlatformServices() {
+        loginEnabled = SMAppService.mainApp.status == .enabled
+        installObservers()
+        updateForeground()
+        UNUserNotificationCenter.current().delegate = self
+        updateNotificationStatus()
+    }
+    private func installObservers() {
+        let center = NSWorkspace.shared.notificationCenter
+        observe(center, NSWorkspace.didActivateApplicationNotification) { $0.updateForeground() }
+        observe(center, NSWorkspace.willSleepNotification) { model in model.suspend(sleep: true) }
+        observe(center, NSWorkspace.screensDidSleepNotification) { model in model.suspend(sleep: true) }
+        observe(center, NSWorkspace.didWakeNotification) { $0.wake() }
+        observe(center, NSWorkspace.screensDidWakeNotification) { $0.wake() }
+        observe(center, NSWorkspace.sessionDidResignActiveNotification) { model in model.isSessionActive = false; model.suspend(sleep: false) }
+        observe(center, NSWorkspace.sessionDidBecomeActiveNotification) { model in model.isSessionActive = true; model.wake() }
+    }
+    private func observe(_ center: NotificationCenter, _ name: Notification.Name, action: @escaping @MainActor (AppModel) -> Void) {
+        workspaceObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in if let self { action(self) } }
+        })
+    }
+    private func updateForeground() {
+        guard !preview else { return }
+        let app = NSWorkspace.shared.frontmostApplication
+        let next = app.flatMap { app in app.bundleIdentifier.map { ActivityIdentity(bundleID: $0, appName: app.localizedName ?? $0) } }
+        foreground = next
+        sampleActivity()
+    }
+    private func pulse() {
+        now = Date()
+        if let finished = timer.tick(at: now, monotonic: monotonic) { complete(finished) }
+        if preview { return }
+        sampleActivity()
+        queryBrowserIfNeeded()
+        if now.timeIntervalSince(lastCheckpoint) >= 15 { checkpoint() }
+        objectWillChange.send()
+    }
+    private static func idleSeconds() -> TimeInterval {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: UInt32.max)!)
+    }
+    private func sampleActivity() {
+        guard !preview else { return }
+        let active = !isSleeping && isSessionActive && !collectionFailed
+        let available = preferences.trackingEnabled && active
+        let idle = Self.idleSeconds()
+        let previous = capture.browser
+        capture.update(foreground: foreground, preferences: preferences,
+                       active: active && idle < Double(preferences.idleMinutes * 60))
+        if capture.browser != previous { lastBrowserQuery = .distantPast }
+        var identity = foreground
+        identity?.domain = capture.domain
+        if let item = identity, RuleResolver.isExcluded(item, rules: preferences.rules) { identity = nil }
+        monitor.sample(identity: identity, at: Date(), monotonic: monotonic, idleSeconds: idle,
+            idleThreshold: Double(preferences.idleMinutes * 60), available: available)
+        trackingStatus = collectionFailed ? "Tracking stopped — storage error" : !preferences.trackingEnabled ? "Tracking paused" :
+            isSleeping || !isSessionActive ? "Tracking paused — Mac inactive" : idle >= Double(preferences.idleMinutes * 60) ? "Idle — time excluded" :
+            identity == nil ? "Excluded activity" : "Tracking \(identity?.domain ?? identity?.appName ?? "activity")"
+    }
+    private func queryBrowserIfNeeded() {
+        guard !queryInFlight, now.timeIntervalSince(lastBrowserQuery) >= 2,
+              let browser = capture.browser, !deniedBrowsers.contains(browser.rawValue) else { return }
+        let id = browser.rawValue
+        let generation = capture.generation
+        queryInFlight = true; lastBrowserQuery = now
+        browsers.query(browser) { [weak self] result in
+            Task { @MainActor in
+                guard let self else { return }
+                self.queryInFlight = false
+                // Recheck the active app and idle state even if the next heartbeat has not fired.
+                self.updateForeground()
+                guard self.capture.accept(result.domain, generation: generation) else { return }
+                self.browserStatus[id] = result.status
+                if result.denied { self.deniedBrowsers.insert(id) }
+                self.sampleActivity()
+            }
+        }
+    }
+    func enableBrowser(_ browser: SupportedBrowser, enabled: Bool) {
+        guard changePreferences({ p in
+            if enabled { p.enabledBrowsers.insert(browser.rawValue) } else { p.enabledBrowsers.remove(browser.rawValue) }
+        }) else { return }
+        deniedBrowsers.remove(browser.rawValue)
+        browserStatus[browser.rawValue] = enabled ? "Waiting for browser to be foreground" : "Disabled — app time only"
+        lastBrowserQuery = .distantPast
+        queryBrowserIfNeeded()
+    }
+    func retryBrowser(_ browser: SupportedBrowser) {
+        deniedBrowsers.remove(browser.rawValue); lastBrowserQuery = .distantPast
+        browserStatus[browser.rawValue] = "Open \(browser.name) to retry"
+        queryBrowserIfNeeded()
+    }
+    @discardableResult func changePreferences(_ change: (inout Preferences) -> Void) -> Bool {
+        guard preferencesLoaded else {
+            errorMessage = "Settings could not be read. Retry storage before changing settings; the existing file has been preserved."
+            return false
+        }
+        if !preview { sampleActivity(); checkpoint() }
+        var updated = preferences
+        change(&updated)
+        if !preview {
+            do { try updated.save() } catch { errorMessage = "Settings could not be saved. \(error.localizedDescription)"; return false }
+        }
+        preferences = updated
+        refreshAnalytics()
+        if !preview {
+            sampleActivity()
+        }
+        return true
+    }
+    func finishOnboarding() {
+        if changePreferences({ $0.onboardingCompleted = true; $0.trackingEnabled = true }) { showOnboarding = false }
+    }
+    func start() { timer.start(configuration: preferences.timerConfiguration, at: Date(), monotonic: monotonic, profile: preferences.selectedProfile); checkpoint() }
+    func startFocus() { timer.start(kind: .focus, configuration: preferences.timerConfiguration, at: Date(), monotonic: monotonic, profile: preferences.selectedProfile); checkpoint() }
+    @discardableResult func saveProfile(_ profile: FocusProfile) -> Bool {
+        var value = profile
+        value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value.isValid else { errorMessage = "Use a profile name of 1–40 characters and valid timer durations."; return false }
+        return changePreferences { settings in
+            if let index = settings.profiles.firstIndex(where: { $0.id == value.id }) { settings.profiles[index] = value }
+            else { settings.profiles.append(value) }
+        }
+    }
+    func deleteProfile(_ id: UUID) {
+        changePreferences { settings in
+            settings.profiles.removeAll { $0.id == id }
+            if settings.selectedProfileID == id { settings.selectedProfileID = nil }
+        }
+    }
+    func pause() {
+        if let finished = timer.pause(at: Date(), monotonic: monotonic) { complete(finished) }
+        else { checkpoint() }
+    }
+    func resume() { timer.resume(at: Date(), monotonic: monotonic); checkpoint() }
+    func end() { if let finished = timer.end(at: Date(), monotonic: monotonic) { complete(finished) } }
+    private func complete(_ session: FocusSession) {
+        sessions.removeAll { $0.id == session.id }; sessions.append(session)
+        pendingSessions.append(session)
+        checkpoint(finished: session)
+        guard session.completed, !preview else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "\(session.kind.title) complete"
+        content.body = "Ready for \(timer.nextKind.title.lowercased())? Start it when you're ready."
+        if preferences.soundEnabled { content.sound = .default }
+        let request = UNNotificationRequest(identifier: session.id.uuidString, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { _ in /* Denied notifications do not prevent the timer from working. */ }
+    }
+    private func suspend(sleep: Bool) {
+        monitor.stop(at: Date(), monotonic: monotonic)
+        if sleep { isSleeping = true }
+        pause(); checkpoint(finalize: true); capture.invalidate()
+    }
+    private func wake() {
+        isSleeping = false; capture.invalidate()
+        updateForeground()
+    }
+    func checkpoint(finished: FocusSession? = nil, finalize: Bool = false) {
+        if preview { refreshAnalytics(); return }
+        guard !preview, let store, !collectionFailed else { return }
+        var staged = monitor
+        let final = staged.drain(before: finalize ? .distantFuture : Date().addingTimeInterval(-Double(preferences.idleMinutes * 60)))
+        do {
+            try store.checkpoint(final: final, provisional: staged.intervals,
+                snapshot: timer.snapshot(at: Date(), monotonic: monotonic), finished: pendingSessions)
+            monitor = staged; pendingSessions.removeAll(); lastCheckpoint = Date(); reloadHistory()
+        } catch { failStorage(error) }
+    }
+    func reloadHistory() {
+        if preview { refreshAnalytics(); return }
+        guard let store, !collectionFailed else { return }
+        let today = MetricsAggregator.day(containing: Date())
+        let window = ReportWindow(period: reportPeriod, containing: reportDate, now: now)
+        let ranges = MetricsAggregator.union([today, window.current, window.previous].map { TimeSpan(start: $0.start, end: $0.end) })
+            .map { DateInterval(start: $0.start, end: $0.end) }
+        do {
+            activity = try ranges.flatMap { try store.activity(in: $0) }.reduce(into: [UUID: ActivityInterval]()) { $0[$1.id] = $1 }.values.sorted { $0.span.start < $1.span.start }
+            sessions = try store.sessions(in: ranges)
+            refreshAnalytics()
+        }
+        catch { failStorage(error) }
+    }
+    private func refreshAnalytics() {
+        analytics = AnalyticsAggregator.report(activity: liveActivity, sessions: liveSessions, rules: preferences.rules,
+            window: ReportWindow(period: reportPeriod, containing: reportDate, now: now))
+    }
+    private func failStorage(_ error: Error) {
+        collectionFailed = true
+        capture.invalidate()
+        monitor.stop(at: Date(), monotonic: monotonic)
+        trackingStatus = "Tracking stopped — storage error"
+        errorMessage = "Local history is unavailable. Tracking has stopped to protect your data. \(error.localizedDescription)"
+    }
+    func retryStorage() {
+        do {
+            if !preferencesLoaded { preferences = try Preferences.load(); preferencesLoaded = true }
+            if store == nil { store = try HistoryStore() }
+            if needsRecovery {
+                let idle = Self.idleSeconds()
+                let cutoff = idle >= Double(preferences.idleMinutes * 60) ? Date().addingTimeInterval(-idle) : nil
+                timer = PomodoroEngine(snapshot: try store?.recover(idleCutoff: cutoff))
+                needsRecovery = false
+                showOnboarding = !preferences.onboardingCompleted
+                startPlatformServices()
+            }
+            collectionFailed = false
+            checkpoint()
+            guard !collectionFailed else { return }
+            errorMessage = nil; updateForeground()
+        } catch { failStorage(error) }
+    }
+    func requestNotifications() {
+        guard !preview else { return }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { [weak self] _, error in
+            Task { @MainActor in
+                if let error { self?.errorMessage = "Notifications could not be enabled. \(error.localizedDescription)" }
+                self?.updateNotificationStatus()
+            }
+        }
+    }
+    private func updateNotificationStatus() {
+        UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+            Task { @MainActor in self?.notificationStatus = settings.authorizationStatus == .authorized ? "Enabled" :
+                settings.authorizationStatus == .denied ? "Denied — enable in System Settings" : "Not enabled" }
+        }
+    }
+    func setLaunchAtLogin(_ enabled: Bool) {
+        guard !preview else { return }
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginEnabled = SMAppService.mainApp.status == .enabled
+            if SMAppService.mainApp.status == .requiresApproval { errorMessage = "Approve Atempo in System Settings → General → Login Items." }
+        } catch { errorMessage = "Launch at login could not be changed. \(error.localizedDescription)" }
+    }
+    func exportHistory() {
+        let panel = NSOpenPanel(); panel.canChooseFiles = false; panel.canChooseDirectories = true
+        panel.canCreateDirectories = true; panel.prompt = "Export here"; panel.message = "Choose a folder for activity and session CSV files."
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        do {
+            checkpoint()
+            guard let store, !collectionFailed else { throw CocoaError(.fileReadUnknown) }
+            let activity = preview ? liveActivity : try store.activity(includeProvisional: true)
+            let sessions = preview ? liveSessions : try store.sessions()
+            let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+            try CSVExporter.activity(activity, rules: preferences.rules).write(to: folder.appendingPathComponent("focus-activity-\(stamp).csv"), atomically: true, encoding: .utf8)
+            try CSVExporter.sessions(sessions).write(to: folder.appendingPathComponent("focus-sessions-\(stamp).csv"), atomically: true, encoding: .utf8)
+        } catch { errorMessage = "Export failed. \(error.localizedDescription)" }
+    }
+    func deleteHistory(in range: DateInterval?) {
+        guard let store, !preview else { return }
+        end(); monitor.stop(at: Date(), monotonic: monotonic); checkpoint(finalize: true)
+        guard !collectionFailed else { return }
+        do {
+            try store.deleteHistory(in: range)
+            timer = PomodoroEngine(); monitor.reset(); reloadHistory(); sampleActivity()
+        } catch { failStorage(error) }
+    }
+    func shutdown() { if !preview { monitor.stop(at: Date(), monotonic: monotonic); pause(); checkpoint(finalize: true) } }
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+    private func loadPreview() {
+        preferences.onboardingCompleted = true
+        preferences.profiles = [FocusProfile(id: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!, name: "Deep work"),
+            FocusProfile(id: UUID(uuidString: "22222222-2222-2222-2222-222222222222")!, name: "Learning", timer: TimerConfiguration(focus: 45 * 60))]
+        preferences.selectedProfileID = preferences.profiles[0].id
+        let start = Calendar.current.startOfDay(for: now).addingTimeInterval(9 * 3600)
+        let identities = [ActivityIdentity(bundleID: "com.apple.dt.Xcode", appName: "Xcode"),
+            ActivityIdentity(bundleID: SupportedBrowser.dia.rawValue, appName: "Dia", domain: "developer.apple.com"),
+            ActivityIdentity(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack")]
+        for day in 0..<60 {
+            for index in 0..<6 {
+                let a = Calendar.current.date(byAdding: .day, value: -day, to: start)!.addingTimeInterval(Double(index * 2100))
+                activity.append(ActivityInterval(identity: identities[index % 3], span: TimeSpan(start: a, end: a.addingTimeInterval(1500))))
+                var sessionProfile = index % 3 == 2 ? nil : preferences.profiles[index % 2]
+                // Sample historical sessions used 25-minute presets, before the Learning preset was edited.
+                sessionProfile?.timer.focus = 1500
+                sessions.append(FocusSession(kind: .focus, startedAt: a, plannedDuration: 1500,
+                    segments: [TimeSpan(start: a, end: a.addingTimeInterval(1500))], endedAt: a.addingTimeInterval(1500), completed: true,
+                    profile: sessionProfile))
+            }
+        }
+        preferences.rules = [TrackingRule(kind: .app, value: identities[0].bundleID, category: .work),
+            TrackingRule(kind: .domain, value: "developer.apple.com", category: .learning),
+            TrackingRule(kind: .app, value: identities[2].bundleID, category: .communication)]
+        trackingStatus = "Preview — sample data, tracking disabled"
+    }
+}

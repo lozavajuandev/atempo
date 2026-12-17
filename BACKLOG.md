@@ -1,0 +1,119 @@
+# Backlog
+
+## Visual identity — 2026-12-17
+
+- [x] Animate only the olive canopy and keep the original artwork as a fallback. Verified playback, loop rollover, inactive pause and player teardown in a local SwiftUI host. Both app bundles contain the same clip. All 47 tests passed and the universal build contains arm64 and x86_64.
+- [ ] Check the macOS Reduce Motion switch on a target Mac with the dashboard open.
+- [x] Match the bilingual landing page with a sunrise mark, natural tones and a bundled olive landscape. Keep the timer legible and the menu panel compact. No changes to activity collection or timer accounting.
+- [x] Verified 47 tests and both local and universal builds. Inspected native views with fictional data, including the running timer at 850 × 620, reports, settings and the menu panel. The in-memory render does not verify system window chrome or live keyboard and VoiceOver behavior.
+- [ ] Exercise sidebar focus and keyboard navigation, assistive technologies and live system permissions on the target Macs.
+
+## Open-source preview — 2026-12-17
+
+- [x] Bilingual landing and fictional sample day moved to the separate Astro project `atempo-landing`. Only GPL source packaging remains here. The native interface remains English.
+- [x] AT-002 (partial) — browser eligibility now honors app exclusions and invalidates stale results across pauses, inactivity, browser changes and opt-out. 47 automated tests passed (33 core + 14 macOS). Local app and universal build passed, with both arm64 and x86_64 slices. Live Automation and Intel runtime checks remain open.
+- [ ] Before publishing, confirm the public owner, use a public-safe author address, review Git history separately from the source ZIP and verify the hosted download.
+- [ ] Before offering a binary, complete the manual checks below, including Developer ID, notarization and testing on a clean Mac.
+- [ ] Next product milestone — complete AT-002/102 so users can limit collection to work hours. Verify an overnight schedule, idle return and a pause spanning a schedule boundary before introducing the schedule in onboarding.
+
+## V1 implementation
+
+- [x] Initialize Git on main and establish root product/design documentation.
+- [ ] Place harness in `.agents` (blocked: workspace explicitly grants read-only access; staged in `agent-harness`).
+- [x] Deterministic timer, categories, interval accounting, reports, CSV.
+- [x] Foreground/idle/session tracking and Safari/Chrome/Dia adapters.
+- [x] SwiftData persistence, recovery checkpoints, errors, export/deletion.
+- [x] Native Today, Reports, Settings, onboarding, and menu bar.
+- [x] Notifications, launch at login, packaging, Xcode project, CI.
+- [x] Rename to Atempo with a custom angular A icon and black/neon-blue brutalist interface.
+- [x] Refresh the Dock icon at launch, use the monogram in the menu bar, and regenerate packaged icon assets on every build.
+- [x] Automated tests and build validation: 24 core tests + 6 storage/adapter tests pass; release app and universal Xcode build succeed.
+- [x] Inspect live native onboarding, Today, Reports, and Settings; confirm foreground collection and preserved history after rebrand.
+
+## Manual release checks
+
+- [ ] Grant/deny/revoke Automation for all three browsers; verify selected tabs/windows.
+- [ ] Idle return, sleep/wake, lock/unlock, and fast user switching.
+- [ ] Keyboard navigation, VoiceOver, light/dark appearance, notification denial.
+- [ ] Controlled live activity reconciles with reports and CSV.
+- [ ] Developer ID signing/notarization and Apple silicon/Intel compatibility.
+
+Universal binaries compile for arm64 and x86_64; Intel runtime testing remains unperformed. Public signing/notarization awaits Developer ID credentials. Live permission grants, sleep/user switching, and VoiceOver checks remain release gates.
+
+## Product research and improvement plan — 2026-10-09
+
+- [x] Compare 11 focus/activity products using official sources and review the current code without accessing private activity history.
+- [x] Document findings, product tradeoffs, phased improvements, dependencies, and acceptance criteria in [RESEARCH.md](RESEARCH.md) and [ROADMAP.md](ROADMAP.md).
+
+The items below are proposals, not implemented features. Version numbers 0.2/0.3/0.4 are suggested development milestones, not release dates. Existing v1 release gates above remain open.
+
+### Foundations
+
+- [ ] [AT-001](ROADMAP.md#at-001) — Versioned preferences and compatible migration preserving existing choices. P0.
+- [ ] [AT-002](ROADMAP.md#at-002) — Central tracking policy, work-schedule boundaries, and asynchronous browser safeguards. P0.
+- [ ] [AT-003](ROADMAP.md#at-003) — Versioned persistence/session payloads and range-limited history queries before expanding sessions/reports. P0.
+- [ ] [AT-004](ROADMAP.md#at-004) — Accuracy, permissions, accessibility, and release validation for each implementation increment. P0.
+
+### 0.2 proposal — My workday
+
+- [x] [AT-101](ROADMAP.md#at-101) — Real local app icons shared by timeline, rankings, browser settings, and rules. Delivered 2026-10-15 with memory cache, refresh on application lifecycle/activation, and generic fallback.
+- [ ] [AT-102](ROADMAP.md#at-102) — Workday editor: weekdays, split/overnight shifts, capture limits, temporary overrides. P1.
+- [ ] [AT-103](ROADMAP.md#at-103) — Optional guided onboarding with mode, schedule, timer preferences, apps, and contextual permissions. P1.
+- [ ] [AT-104](ROADMAP.md#at-104) — Searchable app picker and inline category/exclusion editing. P1.
+- [ ] [AT-105](ROADMAP.md#at-105) — Organized Settings, Spanish/English localization, keyboard and VoiceOver flows. P1.
+- [ ] [AT-106](ROADMAP.md#at-106) — Shared capture status, browser detail availability, and clear metric definitions. P1.
+
+### 0.3 proposal — Intentional sessions
+
+- [ ] [AT-201](ROADMAP.md#at-201) — Optional session intention, lightweight label, and reflection. P1.
+- [ ] [AT-202](ROADMAP.md#at-202) — Reusable focus profiles with session snapshots. P1.
+- [ ] [AT-203](ROADMAP.md#at-203) — macOS 14-compatible App Intents/Shortcuts for timer and tracking actions. P1.
+- [ ] [AT-204](ROADMAP.md#at-204) — Optional floating timer and menu-oriented operation. P2.
+- [ ] [AT-205](ROADMAP.md#at-205) — Quiet, configurable break reminders and optional workday summary. P2.
+
+### 0.4 proposal — Reports and data control
+
+- [ ] [AT-301](ROADMAP.md#at-301) — Monthly/custom reports, hourly distribution, and fair period comparisons. P1.
+- [ ] [AT-302](ROADMAP.md#at-302) — Voluntary goals and non-workday exceptions with explicit units. P1.
+- [ ] [AT-303](ROADMAP.md#at-303) — Explainable local insights and profile-aligned time metrics. P2.
+- [ ] [AT-304](ROADMAP.md#at-304) — Manual/offline entries and corrections with separate source/accounting. P2.
+- [ ] [AT-305](ROADMAP.md#at-305) — Portable versioned JSON backup/import, conflict preview, and atomic recovery. P1.
+- [ ] [AT-306](ROADMAP.md#at-306) — Optional retention policy and clearer local data management. P2.
+- [ ] [AT-307](ROADMAP.md#at-307) — User-defined categories and explicit subdomain matching. P2.
+
+### Discovery candidates — no implementation commitment
+
+- [ ] [AT-401](ROADMAP.md#at-401) — Validate native/browser distraction blocking, permissions, and distribution.
+- [ ] [AT-402](ROADMAP.md#at-402) — Validate opt-in EventKit calendar integration and minimal event storage.
+- [ ] [AT-403](ROADMAP.md#at-403) — Investigate additional browsers and per-browser private-mode capabilities.
+- [ ] [AT-404](ROADMAP.md#at-404) — Validate count-up/extended sessions and licensed local ambient audio.
+- [ ] [AT-405](ROADMAP.md#at-405) — Validate lightweight projects and integration needs; cloud, teams, AI, and automatic updates need separate product decisions.
+
+Recommended implementation start: AT-001 → AT-101 → AT-002/102. Research/documentation does not complete any feature or manual validation ticket.
+
+## Delivered increment — 2026-10-15: analytics and focus profiles
+
+- [x] Local profile CRUD in Settings, dashboard/menu profile selection, immutable profile/timer copies in sessions and checkpoints, and appended profile columns in CSV. The custom timer remains available, and every session starts manually.
+- [x] Day/week/month reports with explicit current/previous comparison ranges. Incomplete periods compare equal elapsed time, limited to the shorter period; complete periods compare full calendar intervals. Added daily totals, hourly distribution, focus share, profile totals, and timer-only/uncaptured-time explanations.
+- [x] Compatible versioned preferences with missing-field defaults and rejection of corrupt/future data. Reading failure prevents settings overwrite; save failure retains previous in-memory choices.
+- [x] Activity fetched only for the required report/comparison/today ranges; interval IDs deduplicated. Report aggregates cached until checkpoints or report/settings changes.
+- [x] 44 deterministic tests pass (33 core + 11 storage/preferences), including original 30 tests. Coverage includes profile recovery, legacy JSON, profile CSV escaping, shorter prior months, zero/future ranges, DST repeated/missing hours, exclusions, and cross-boundary sessions.
+
+Roadmap scope remains deliberately partial: AT-001 still needs broader preference validation/migration fixtures; AT-003 still needs versioned persistence envelopes/schema, indexed session-end queries, historical database migration fixtures, and performance profiling. Legacy session candidates must still be decoded to find their end dates. AT-202 still needs aligned-app/site choices; AT-301 still needs custom ranges, filters, and drill-down. AT-303 insights/alignment metrics and goals are not implemented by this increment. These parent tickets remain open.
+
+- [x] `./scripts/test.sh` and `./scripts/build-app.sh` succeed on this Apple silicon Mac; the release bundle is at `dist/Atempo.app` with a local ad hoc signature. Sandbox cache and CoreData notification-registration diagnostics appear during tests; all 44 assertions/tests pass without replacing storage.
+- [x] Single-agent native visual review at the default 1080 × 760 window using transient preview frames: Today/profile selector, weekly/monthly Reports, and Settings/profile creation. Empty name disables Save; a valid sample profile saves and appears in the timer selector. Existing black/blue tokens, native controls, typography, and layout are preserved; `DESIGN.md` needed no change. No screenshots were persisted and no web detector was used for SwiftUI.
+- [ ] Finish live profile edit/delete and menu-bar flows, hourly/empty-report interaction, minimum-window layout, keyboard/VoiceOver, and controlled real-activity/CSV reconciliation. Profile selection/start/pause was verified in the subsequent simplicity increment below. Existing browser/idle/sleep/Intel/signing release gates remain open.
+
+## Delivered increment — 2026-10-15: fewer clicks and clearer reports
+
+- [x] Shared 24pt local app icons in Today, rankings, browser settings, and app rules. AppKit resolution runs in view tasks with an in-memory cache; application launch/termination and returning to Atempo invalidate the cache. Missing applications use a generic app symbol. Icons keep their original colors and are never persisted with activity.
+- [x] Settings groups Focus, Tracking, Apps & sites, and Data. Profile selection and editing are direct; recorded-app categories/exclusions can be changed inline. Added rule search and a native installed-app picker, removing the need to enter application bundle IDs. Advanced data deletion still requires confirmation.
+- [x] Timer profiles use one-click buttons; Edit profiles opens the relevant settings pane. Menu panel exposes Today, Reports, Settings, tracking, and Quit directly. Reports has a current-period shortcut, concise comparisons, and disclosures for secondary explanations/history. Removed the timer slogan and reduced countdown size to 88pt.
+- [x] Permanent alarm-clock menu symbol in ready/running/paused states, with remaining time beside it during a session. Closing the dashboard keeps the menu bar active; opening Atempo again restores the window.
+- [x] Stable category colors and stacked daily bars, mint focus marks, cyan hourly bars, colored summaries/rankings, and text legends. Category data comes from AtempoCore and reconciles with the single foreground stream. Updated `DESIGN.md` and its sidecar for the user-requested palette and interaction changes.
+- [x] `./scripts/test.sh`: 44 tests pass (33 core + 11 storage/preferences), including category-stack totals across DST and range clipping. `./scripts/build-app.sh` succeeds for the local Apple silicon app. Existing sandbox cache/CoreData notification diagnostics remain non-failing.
+- [x] Single-agent native preview review at 1080 × 760: real Dia/Slack/Xcode icons; one-click Learning selection → 45 minutes; start/pause/end; organized Focus and Apps & sites settings; weekly color chart; inline Dia exclusion changes 12h30m to 8h20m and removes its website breakdown; close/reopen restores the dashboard. Transient frames only; no screenshots were saved. Sample state changes were in memory.
+- [x] Calculated contrast of new data colors against the dark surface is at least 4.95:1; category labels and dashed focus marks also convey meaning. No web detector was run for native SwiftUI.
+- [ ] Manual follow-up: missing/reinstalled/multiple-install app resolution, complete menu-panel interaction in all timer states, native app-picker and browser permission flows, minimum-window/VoiceOver checks, and real-history reconciliation. AT-104/105 remain partial: localization and broader installed-app discovery are still pending. Existing release gates remain open.
+

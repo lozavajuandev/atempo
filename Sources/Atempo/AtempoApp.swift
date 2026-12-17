@@ -1,0 +1,74 @@
+import SwiftUI
+import AppKit
+
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var dashboardWindow: NSWindow?
+    func registerDashboard(_ window: NSWindow) {
+        dashboardWindow = window
+        window.isReleasedWhenClosed = false
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { dashboardWindow?.makeKeyAndOrderFront(nil) }
+        return true
+    }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        // Updating a bundle in place can leave a stale Dock icon. Set it from the current asset.
+        if let url = Bundle.main.url(forResource: "AtempoIcon", withExtension: "icns"),
+           let icon = NSImage(contentsOf: url) {
+            NSApp.applicationIconImage = icon
+        }
+    }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        AppModel.shared.shutdown(); return .terminateNow
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+}
+
+@main struct AtempoApplication: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @StateObject private var model = AppModel.shared
+    var body: some Scene {
+        Window("Atempo", id: "dashboard") {
+            DashboardView().environmentObject(model)
+                .background(DashboardWindowRegistration(onAttach: delegate.registerDashboard))
+                .tint(AtempoTheme.accent).preferredColorScheme(.dark)
+                .frame(minWidth: 850, minHeight: 620)
+        }
+        .defaultSize(width: 1080, height: 760)
+        .commands {
+            CommandGroup(after: .newItem) {
+                Button("Start Focus") { model.startFocus() }.keyboardShortcut("f", modifiers: [.command, .shift])
+                Button(model.timer.phase == .paused ? "Resume Timer" : "Pause Timer") {
+                    if model.timer.phase == .paused { model.resume() } else { model.pause() }
+                }.keyboardShortcut("p", modifiers: [.command, .shift])
+                .disabled(model.timer.phase == .ready)
+            }
+        }
+        MenuBarExtra {
+            MenuBarView().environmentObject(model)
+                .tint(AtempoTheme.accent).preferredColorScheme(.dark)
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "alarm").renderingMode(.template)
+                if model.timer.phase != .ready { Text(model.timerLabel).monospacedDigit() }
+            }.accessibilityLabel("Atempo alarm clock, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+private struct DashboardWindowRegistration: NSViewRepresentable {
+    var onAttach: (NSWindow) -> Void
+    func makeNSView(context: Context) -> RegistrationView { RegistrationView(onAttach: onAttach) }
+    func updateNSView(_ view: RegistrationView, context: Context) { view.onAttach = onAttach }
+    final class RegistrationView: NSView {
+        var onAttach: (NSWindow) -> Void
+        init(onAttach: @escaping (NSWindow) -> Void) { self.onAttach = onAttach; super.init(frame: .zero) }
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window { onAttach(window) }
+        }
+    }
+}
