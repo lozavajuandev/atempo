@@ -26,7 +26,8 @@ struct ProfileSelectionView: View {
         return Button { model.changePreferences { $0.selectedProfileID = id } } label: {
             HStack(spacing: 5) {
                 if selected { Image(systemName: "checkmark").font(.caption2.weight(.bold)) }
-                Text(name).lineLimit(1)
+                Text(name).lineLimit(1).frame(maxWidth: compact ? 124 : nil, alignment: .leading)
+                    .help(name)
             }.font(.subheadline.weight(selected ? .semibold : .regular))
                 .padding(.horizontal, 10).padding(.vertical, 7)
                 .foregroundStyle(selected ? AtempoTheme.accent : AtempoTheme.muted)

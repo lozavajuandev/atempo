@@ -109,6 +109,7 @@ struct TimerView: View {
                 Text(model.timerLabel)
                     .font(.system(size: compact ? 52 : 80, weight: .light)).monospacedDigit().tracking(-2)
                     .lineLimit(1).minimumScaleFactor(0.65)
+                    .frame(maxWidth: compact ? 136 : 218, alignment: .leading)
                     .accessibilityLabel("\(model.timerTitle), \(Int(ceil(model.remaining / 60))) minutes remaining")
                 HStack(spacing: 16) {
                     if model.timer.phase == .ready {
@@ -131,8 +132,15 @@ struct TimerView: View {
                 }
             }
             .padding(compact ? 0 : 24)
-            .frame(maxWidth: .infinity, minHeight: compact ? 0 : 250, alignment: .leading)
-            .background { if !compact { QuietLandscape() } }
+            .frame(maxWidth: .infinity, minHeight: compact ? nil : 250, alignment: .leading)
+            .background(alignment: .topTrailing) {
+                if model.timer.session?.kind == .focus || model.timer.phase == .ready {
+                    AscentView(timer: model.timer, compact: compact)
+                        .frame(height: compact ? 104 : nil)
+                } else if !compact {
+                    QuietLandscape()
+                }
+            }
             if model.timer.phase == .ready {
                 ProfileSelectionView(compact: compact)
             } else {
@@ -291,7 +299,13 @@ struct MenuBarView: View {
             Button(model.preferences.trackingEnabled ? "Pause tracking" : "Resume tracking") {
                 model.changePreferences { $0.trackingEnabled.toggle() }
             }.buttonStyle(.borderless).disabled(model.preview)
-        }.padding(20).frame(width: 350).background(AtempoTheme.paper).foregroundStyle(AtempoTheme.ink)
+        }
+        .padding(20)
+        .frame(width: 350)
+        // MenuBarExtra proposes a compressed height. Let the complete stack size its panel.
+        .fixedSize(horizontal: false, vertical: true)
+        .background(AtempoTheme.paper)
+        .foregroundStyle(AtempoTheme.ink)
     }
     private func open(_ destination: Destination) {
         model.destination = destination

@@ -50,7 +50,9 @@ The timer should be the first thing you can read across a desk. Use restrained s
 
 ## Focus
 
-Place the time and its primary action on the quiet side of the landscape. The original olive illustration is decorative, bundled locally and decoded once. Fade it behind the timer and omit it from the menu panel. Only the leaves move, in a silent 12-second loop while the dashboard is active. Keep the original still when Reduce Motion is enabled or playback is unavailable. A missing asset must leave a readable timer.
+Keep the time on the left and the mountain on the right. The hiker follows elapsed focus time, holds position when paused and stays at the summit until the next interval starts. Reduce Motion removes the walking cycle. The minute and second readout remains available in every state.
+
+During breaks, the dashboard shows the local olive illustration with a silent foliage loop. Keep the original still with Reduce Motion or unavailable playback. Omit the olive from the compact menu and let the menu size itself to fit the timer and profile controls.
 
 Use one ivory primary action, human-readable sentence case and a visible check for profile selection. Four small dots and an explicit count describe the current cycle. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
 
@@ -60,6 +62,6 @@ Separate activity with fine rules and generous space. Screen time uses sand, act
 
 ## Native behavior
 
-The sidebar starts at 200pt. The window supports 850 × 620 and larger. Keep keyboard access, VoiceOver labels, inline error recovery and sample-data labeling. Preserve native settings forms, permission prompts, confirmation dialogs and the system menu bar alarm symbol.
+The sidebar starts at 200pt. The window supports 850 × 620 and larger. Keep keyboard access, VoiceOver labels, inline error recovery and sample-data labeling. Preserve native settings forms, permission prompts, confirmation dialogs and the Atempo sunrise as a monochrome menu bar template.
 
 The application stays dark without changing the appearance of other apps. The website uses the same warm dark palette and a light paper section to explore the sample day.

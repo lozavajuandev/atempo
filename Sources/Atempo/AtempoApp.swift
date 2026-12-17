@@ -50,9 +50,9 @@ import AppKit
                 .tint(AtempoTheme.accent).preferredColorScheme(.dark)
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: "alarm").renderingMode(.template)
+                Image(nsImage: AtempoMark.menuImage).renderingMode(.template)
                 if model.timer.phase != .ready { Text(model.timerLabel).monospacedDigit() }
-            }.accessibilityLabel("Atempo alarm clock, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
+            }.accessibilityLabel("Atempo, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
         }
         .menuBarExtraStyle(.window)
     }

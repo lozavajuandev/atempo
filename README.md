@@ -33,7 +33,7 @@ Quit the existing app before switching between preview and normal mode. Launch t
 - Configurable focus, short break, and long break intervals; manual starts; pause/resume; completion notifications.
 - Local focus profiles: create/edit/duplicate/delete in Settings and select beside the timer. Each session keeps the profile name and durations used at its start.
 - Menu bar timer and full Today/Reports/Settings window.
-- Permanent alarm-clock menu icon, one-click profile selection, and direct menu-panel navigation. Settings is grouped into Focus, Tracking, Apps & sites, and Data.
+- Atempo sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. Settings is grouped into Focus, Tracking, Apps & sites, and Data.
 - Foreground app time with idle, sleep, and inactive-session exclusion.
 - Optional Safari, Chrome, and Dia hostname tracking through Automation permission.
 - App/site categories and exclusions, daily/weekly/monthly reports, hourly distribution, period comparisons, active focus minutes, and profile totals.
@@ -65,7 +65,7 @@ Run `./scripts/build-universal.sh` for an Apple silicon + Intel app at `dist/Ate
 
 ## Source distribution
 
-Run `./scripts/package-source.sh` from a Git checkout to create `dist/Atempo-source.zip` from HEAD. The archive includes the native app, tests, build scripts and license. It can build the Mac app without Git. The bilingual Astro landing page lives in a separate repository, `atempo-landing`, and can use this ZIP as its optional source download.
+Run `./scripts/package-source.sh` from a Git checkout to create `dist/Atempo-source.zip` from HEAD. The archive includes the native app, tests, build scripts and license. It can build the Mac app without Git. The bilingual Astro landing page lives in a separate repository, `atempo-landing`, and links directly to the public app repository.
 
 ## En español
 

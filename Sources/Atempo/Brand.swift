@@ -36,20 +36,38 @@ enum AtempoTheme {
 }
 
 struct AtempoMark: View {
+    private static func rays(in size: CGSize, divisions: Int) -> Path {
+        let width = size.width
+        let center = CGPoint(x: width / 2, y: size.height / 2 + width * 0.225)
+        return Path { path in
+            for index in 0...divisions {
+                let angle = CGFloat(index) * .pi / CGFloat(divisions)
+                func point(_ radius: CGFloat) -> CGPoint {
+                    CGPoint(x: center.x + cos(angle) * radius, y: center.y - sin(angle) * radius)
+                }
+                path.move(to: point(width * 0.14))
+                path.addLine(to: point(width * 0.47))
+            }
+        }
+    }
+
+    // Match the small Dock icon's ray count and let macOS tint the template.
+    static let menuImage: NSImage = {
+        let image = NSImage(size: NSSize(width: 22, height: 16), flipped: true) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.setStrokeColor(NSColor.black.cgColor)
+            context.setLineWidth(1.25)
+            context.addPath(rays(in: rect.size, divisions: 12).cgPath)
+            context.strokePath()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+
     var body: some View {
         GeometryReader { geometry in
-            let width = geometry.size.width
-            let center = CGPoint(x: width / 2, y: geometry.size.height / 2 + width * 0.225)
-            Path { path in
-                for index in 0...24 {
-                    let angle = CGFloat(index) * .pi / 24
-                    func point(_ radius: CGFloat) -> CGPoint {
-                        CGPoint(x: center.x + cos(angle) * radius, y: center.y - sin(angle) * radius)
-                    }
-                    path.move(to: point(width * 0.14))
-                    path.addLine(to: point(width * 0.47))
-                }
-            }.stroke(lineWidth: width * 0.023)
+            Self.rays(in: geometry.size, divisions: 24).stroke(lineWidth: geometry.size.width * 0.023)
         }.accessibilityHidden(true)
     }
 }

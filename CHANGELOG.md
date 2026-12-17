@@ -5,6 +5,7 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 ## [Unreleased]
 
 ### Added
+- 2026-12-17: A hiker now climbs with active focus time on the dashboard and in the menu. Pauses hold the position and Reduce Motion disables the walking cycle. The menu uses the Atempo sunrise and sizes to its controls so profile buttons stay clear of the timer.
 - 2026-12-17: A gentle breeze moves the olive leaves in the dashboard timer. The silent loop is bundled with Atempo, pauses when the dashboard is inactive and respects Reduce Motion.
 - 2026-12-17: Sunrise app icon and sidebar, warm dark palette, serif headings, lighter countdown and a still olive landscape for focus sessions. Updated Today, menu panel, profiles, onboarding and reports. The local icon generator now produces exact pixel sizes on Retina displays.
 - 2026-12-17: The bilingual landing page moved to the independent Astro repository `atempo-landing`. CI and `scripts/package-source.sh` now package only the app source archive.
