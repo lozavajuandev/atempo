@@ -48,6 +48,10 @@ components:
 
 The timer should be the first thing you can read across a desk. Use restrained serif titles, light tabular numbers and native controls. The horizon symbol evokes a rising sun and the marks on a clock. The same motif appears in the separate Astro project.
 
+## First session
+
+Use one question at a time. The hiker moves one stretch of the existing trail per step. Keep the landscape beside the controls on Mac and above the question on iPhone. The dotted moon expands and settles during an optional breath. Reduce Motion keeps it still while the words change. Always allow leaving the guide. Show a quiet invitation to rest when a person reaches their chosen time, with no streaks, penalties or automatic stops.
+
 ## Focus
 
 Keep the time on the left and the mountain on the right. The hiker follows elapsed focus time, holds position when paused and stays at the summit until the next interval starts. Reduce Motion removes the walking cycle. The minute and second readout remains available in every state.

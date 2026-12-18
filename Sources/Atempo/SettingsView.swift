@@ -66,6 +66,11 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var focusSettings: some View {
+        Section(rhythmText("Tu ritmo", "Your rhythm")) {
+            Button(rhythmText("Revisar mi ritmo…", "Review my rhythm…")) { model.showOnboarding = true }
+            Text(rhythmText("Ajusta las sesiones, las pausas y tu referencia diaria.", "Adjust your sessions, breaks and daily focus time."))
+                .font(.caption).foregroundStyle(AtempoTheme.muted)
+        }
         Section("Profiles") { ProfileSettingsView() }
         Section("Custom timer") {
             durationStepper("Focus", keyPath: \.focus, range: 1...120)
@@ -147,28 +152,5 @@ struct SettingsView: View {
     private func durationStepper(_ label: String, keyPath: WritableKeyPath<TimerConfiguration, TimeInterval>, range: ClosedRange<Int>) -> some View {
         Stepper("\(label): \(Int(model.preferences.timer[keyPath: keyPath] / 60)) min", value: Binding(
             get: { Int(model.preferences.timer[keyPath: keyPath] / 60) }, set: { value in model.changePreferences { $0.timer[keyPath: keyPath] = Double(value * 60) } }), in: range)
-    }
-}
-
-struct OnboardingView: View {
-    @EnvironmentObject private var model: AppModel
-    var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            AtempoMark().foregroundStyle(AtempoTheme.accent).frame(width: 54, height: 34)
-            Text("Welcome to Atempo").font(AtempoTheme.heading(35)).tracking(-0.5)
-            Text("Choose how you’d like to spend your time. You can change this later in Settings.").font(.title3).foregroundStyle(AtempoTheme.muted)
-            VStack(alignment: .leading, spacing: 16) {
-                Label("App names and websites stay on this Mac", systemImage: "lock")
-                Label("Idle time and time away are excluded", systemImage: "moon")
-                Label("Website tracking is optional, per browser", systemImage: "globe")
-            }
-            Text("Atempo records app names, website hostnames, and time intervals. It does not capture screenshots, typing, page content, or full URLs. Browser tracking can be enabled in Settings.")
-                .foregroundStyle(AtempoTheme.muted)
-            HStack {
-                Button("Use timer only") { model.changePreferences { $0.onboardingCompleted = true }; model.showOnboarding = false }
-                Spacer()
-                Button("Start with app tracking") { model.finishOnboarding() }.buttonStyle(BrandedActionStyle())
-            }
-        }.padding(40).frame(width: 540).background(AtempoTheme.paper).foregroundStyle(AtempoTheme.ink)
     }
 }

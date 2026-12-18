@@ -2,7 +2,7 @@
 
 Atempo is an open-source alternative to Rize for personal time tracking on Mac. See where your day went with automatic foreground app tracking, optional website breakdowns and focus sessions. App and site details stay on your Mac. No account is required. There is no telemetry. Independent of Rize.
 
-**Development preview.** Build from source to try it. The macOS interface is in English. There is no notarized download yet.
+**Development preview.** Build from source to try it. The focus guide supports English and Spanish. The rest of the Mac interface is primarily in English. There is no notarized download yet.
 
 [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Español](#en-español)
 
@@ -47,7 +47,7 @@ Quit the existing app before switching between preview and normal mode. Launch t
 - Local SwiftData history, 15-second recovery checkpoints, CSV export, date-range/all-history deletion.
 - Optional launch at login.
 
-Start with app tracking or use the timer alone. Enable website tracking in Settings, bring that browser to the foreground, and grant Automation access. Denied/unavailable browsers retain app-level tracking. On permission changes, use Retry; check System Settings → Privacy & Security → Automation if needed.
+On first use choose a focus rhythm or skip setup. Reopen it in **Settings → Focus → Review my rhythm**. A daily focus reference is optional and counts focus sessions on this device. Reaching it suggests a break without stopping the clock. You can use the timer alone or enable app tracking. Enable website tracking in Settings, bring that browser to the foreground, and grant Automation access. Denied/unavailable browsers retain app-level tracking. On permission changes, use Retry; check System Settings → Privacy & Security → Automation if needed.
 
 **Active focus time** means tracked active time overlapping a running focus timer. Timer elapsed duration includes periods before the idle threshold is recognized and activity you have excluded; the two measurements can differ. Website totals are a breakdown of browser time. Categories reflect current rules, including when viewing history.
 
@@ -77,7 +77,7 @@ Run `./scripts/package-source.sh` from a Git checkout to create `dist/Atempo-sou
 
 ## En español
 
-Atempo es una alternativa de código abierto a Rize para uso personal en Mac. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La interfaz de macOS está en inglés. La versión de desarrollo incorpora una [cuenta opcional](Sync/README.md) y un [prototipo gratuito para iPhone](Mobile/README.md).
+Atempo es una alternativa de código abierto a Rize para uso personal en Mac. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La guía de inicio está en español e inglés. Puedes volver a **Settings → Focus → Revisar mi ritmo** para ajustar la duración, las pausas, el registro de apps y el tiempo diario de concentración. La mayor parte de la interfaz de Mac sigue en inglés. La versión de desarrollo incorpora una [cuenta opcional](Sync/README.md) y un [prototipo gratuito para iPhone](Mobile/README.md).
 
 Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior y Xcode 15 o posterior. Ejecuta `./scripts/test.sh`, luego `./scripts/build-app.sh` y por último `open dist/Atempo.app --args --preview`. La vista previa usa datos ficticios. Cierra Atempo y vuelve a abrir la app sin argumentos para elegir entre usar solo el temporizador o activar el registro. Pausa el registro para navegar en privado, ya que la app no siempre reconoce las ventanas privadas.
 

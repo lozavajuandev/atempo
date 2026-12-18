@@ -19,7 +19,13 @@ struct FocusView: View {
     @State private var selection = FamilyActivitySelection()
     @State private var showPicker = false
     @State private var confirmStop = false
-    @State private var minutes = 25
+    @AppStorage("focusMinutes") private var minutes = 25
+    @AppStorage("rhythmCompleted") private var rhythmCompleted = false
+    @AppStorage("guidedStart") private var guidedStart = true
+    @AppStorage("dailyFocusMinutes") private var dailyFocusMinutes = 0
+    @State private var showingSetup = false
+    @State private var chooseAfterSetup = false
+    @State private var requestingAccess = false
     @State private var breath: Date?
     @State private var running: FocusWindow?
     @State private var history: [FocusSession] = []
@@ -31,6 +37,13 @@ struct FocusView: View {
     private var authorized: Bool { authorization.authorizationStatus == .approved }
     private var count: Int { selection.applicationTokens.count }
     private var hasSelection: Bool { count > 0 || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }
+
+    private var startTitle: String {
+        if authorized && hasSelection {
+            return guidedStart ? rhythmText("Respirar y bloquear", "Breathe and block") : rhythmText("Empezar y bloquear", "Start and block")
+        }
+        return guidedStart ? rhythmText("Respirar y empezar", "Breathe and focus") : rhythmText("Empezar", "Start focus")
+    }
 
     var body: some View {
         NavigationStack {
@@ -50,37 +63,50 @@ struct FocusView: View {
                                 let elapsed = max(0, tick.date.timeIntervalSince(breath))
                                 Image(systemName: "sunrise").font(.largeTitle)
                                     .scaleEffect(reduceMotion ? 1 : 1 + 0.18 * sin(.pi * min(elapsed, 8) / 8))
-                                Text(elapsed < 4 ? "Breathe in" : "Breathe out").font(.title2)
+                                Text(elapsed < 4 ? rhythmText("Inhala", "Breathe in") : rhythmText("Exhala", "Breathe out")).font(.title2)
                             }
                             Button("Cancel") { self.breath = nil }
                         } else {
-                            Text("A moment to focus").font(.system(.title, design: .serif))
+                            Text(rhythmText("Un momento para ti", "A moment to focus")).font(.system(.title, design: .serif))
                             Picker("Minutes", selection: $minutes) {
-                                ForEach([20, 25, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
+                                ForEach(FocusRhythm.sessions, id: \.self) { Text("\($0) min").tag($0) }
                             }.pickerStyle(.segmented)
-                            Button(hasSelection && authorized ? "Breathe and block" : "Breathe and focus") {
+                            Button(startTitle) {
                                 error = nil
-                                breath = Date()
-                            }.buttonStyle(.borderedProminent).disabled(!loaded)
-                            Text("One slow breath, then your timer begins.").font(.footnote).foregroundStyle(.secondary)
+                                if guidedStart { breath = Date() } else { start() }
+                            }.buttonStyle(.borderedProminent).disabled(!loaded || requestingAccess)
+                            if guidedStart {
+                                Text(rhythmText("Una respiración y empieza tu sesión.", "One slow breath, then your timer begins."))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
                     }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 20)
                 }.listRowBackground(Color.clear)
                 if let error { Text(error).foregroundStyle(.red) }
+                if loaded && dailyFocusMinutes > 0 {
+                    TimelineView(.periodic(from: .now, by: 15)) { tick in
+                        let current = running?.session(through: tick.date)
+                        if let daily = DailyFocus(sessions: history + (current.map { [$0] } ?? []),
+                                                  reference: dailyFocusMinutes, now: tick.date) {
+                            DailyFocusLine(value: daily)
+                        }
+                    }
+                }
                 if running == nil && breath == nil {
-                    Section("Distractions") {
+                    Section {
+                        Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { showingSetup = true }
+                            .disabled(!loaded || requestingAccess)
+                    }
+                    Section(rhythmText("Distracciones", "Distractions")) {
                         if authorized {
-                            Button("Choose apps, categories and sites") { showPicker = true }
+                            Button(rhythmText("Elegir apps, categorías y sitios", "Choose apps, categories and sites")) { showPicker = true }
                             Text("\(count) apps · \(selection.categoryTokens.count) categories · \(selection.webDomainTokens.count) sites")
                                 .font(.footnote).foregroundStyle(.secondary)
                         } else {
-                            Button("Allow Screen Time access") {
-                                Task {
-                                    do { try await authorization.requestAuthorization(for: .individual); error = nil }
-                                    catch { self.error = "Access unavailable. You can still focus without blocking." }
-                                }
-                            }
-                            Text("Optional. Choose what to pause during focus. You can end a session at any time.")
+                            Button(rhythmText("Permitir Tiempo en pantalla", "Allow Screen Time access")) {
+                                requestAccessAndChoose()
+                            }.disabled(requestingAccess)
+                            Text(rhythmText("Es opcional. Tú eliges qué pausar y cuándo terminar.", "Optional. Choose what to pause during focus. You can end a session at any time."))
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
@@ -96,7 +122,30 @@ struct FocusView: View {
             }
             .navigationTitle("Atempo")
             .familyActivityPicker(isPresented: $showPicker, selection: $selection)
-            .onAppear(perform: load)
+            .fullScreenCover(isPresented: $showingSetup, onDismiss: {
+                guard chooseAfterSetup else { return }
+                chooseAfterSetup = false
+                requestAccessAndChoose()
+            }) {
+                RhythmSetup(initial: FocusRhythm(minutes: minutes, daily: dailyFocusMinutes, guided: guidedStart,
+                                                 activity: authorized && hasSelection),
+                            reviewing: rhythmCompleted) { draft in
+                    if let draft {
+                        minutes = draft.minutes
+                        dailyFocusMinutes = draft.daily
+                        guidedStart = draft.guided
+                        chooseAfterSetup = draft.activity
+                        if !draft.activity { selection = FamilyActivitySelection() }
+                    }
+                    rhythmCompleted = true
+                    showingSetup = false
+                    return true
+                }
+            }
+            .onAppear {
+                load()
+                if loaded && !rhythmCompleted && running == nil { showingSetup = true }
+            }
             .onChange(of: phase) { _, value in
                 if value == .active { reconcile() } else { breath = nil }
             }
@@ -111,6 +160,23 @@ struct FocusView: View {
                 guard let running else { return }
                 do { try await Task.sleep(for: .seconds(max(0, running.end.timeIntervalSinceNow))) } catch { return }
                 reconcile()
+            }
+        }
+    }
+
+    private func requestAccessAndChoose() {
+        guard !requestingAccess, running == nil else { return }
+        if authorized { showPicker = true; return }
+        requestingAccess = true
+        Task { @MainActor in
+            defer { requestingAccess = false }
+            do {
+                try await authorization.requestAuthorization(for: .individual)
+                error = nil
+                showPicker = true
+            } catch {
+                self.error = rhythmText("Sin acceso a Tiempo en pantalla. Puedes usar el temporizador sin bloquear apps.",
+                                        "Screen Time access unavailable. You can still focus without blocking.")
             }
         }
     }

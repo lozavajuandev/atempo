@@ -6,6 +6,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Added
 
+- 2026-12-18 — Mac and iPhone now offer a skippable English and Spanish focus guide. Choose session length, short breaks on Mac or a breathing cue on iPhone, and an optional daily reference. The daily prompt counts local focus time and leaves the timer running. Tracking and Screen Time are opt-in. Existing Mac profiles and completed setup are preserved.
+
 - Optional key-based sign-in and manual encrypted seven-day snapshots. Shared totals merge overlapping intervals across devices. Local app tracking and local report definitions remain unchanged.
 - Free iPhone prototype with a guided breath, timer, individual Screen Time authorization, scheduled shields and a private daily usage report. Requires signing and on-device validation.
 - 2026-12-17: Atempo follows the system appearance by default. Choose Light or Dark in Settings → Appearance to change the dashboard, reports, menu panel and timers. The moving olive and mountain adapt to the chosen palette.

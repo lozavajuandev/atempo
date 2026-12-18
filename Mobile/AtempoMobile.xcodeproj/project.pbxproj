@@ -9,18 +9,22 @@
 /* Begin PBXBuildFile section */
 		09B5CF476EC526F10D8F3B6D /* DeviceMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */; };
 		34CFF3726F58BBC00E185A85 /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */; };
+		37CBFDAA963F5917D79665F3 /* FocusRhythm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D32CAA9AD8E4E9BA5970F90 /* FocusRhythm.swift */; };
 		3EDB2A615F81AF9ED7F1A6B7 /* Metrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F75D96601F8FEC1C9C15360 /* Metrics.swift */; };
 		4AD53C3601651D15FB89001A /* FocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */; };
 		4FD8F4755ECE76CE9C5663D0 /* Activity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E3143298CB8B27792928659 /* Activity.swift */; };
 		71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C46967686829EA6167EFF81 /* AtempoMobile.swift */; };
+		724A86DB26D00F6A9AB0EB92 /* MountainArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C7D41823E82470D4A9F74A /* MountainArt.swift */; };
 		8C0B60C49A9B60DBEC8DF545 /* FocusMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A336FEB95A9AAD762354C53B /* FocusMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8EF6BC16148F4840F396EABD /* UsageReport.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9D110EED08EEE466841F21A0 /* libAtempoCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C95F2245995E32861E4628BB /* libAtempoCore.a */; };
+		9DCD6B582C7A1F24C76E36DF /* RhythmSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D2B618F7840832B3F87EB3C /* RhythmSetup.swift */; };
 		A8AAC27BB5CD5D2A74A5649E /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB6972FF488EAEA51E060D5 /* AccountView.swift */; };
 		B0ADCF4BF76FECFEA72E8548 /* FocusProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D22356F949CA17D2AEA545 /* FocusProfile.swift */; };
 		B2CF2005813679B38201C554 /* UsageReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D0E2686AC533325DA1C299 /* UsageReport.swift */; };
 		D8267F31826A5F967B6C992E /* DeviceAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9999A86490459C25BB5B7563 /* DeviceAccount.swift */; };
 		E5635ABCC227A7902AD04753 /* FocusWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD246129A79BE51C67C5289 /* FocusWindow.swift */; };
+		ED0DB29DF70B1EC8B624E67B /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDF912C4C1D3B67E62D1BDC6 /* Appearance.swift */; };
 		FA137FBB501C2999DEA6B5D8 /* Pomodoro.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96D6E790C93FA74BC8385A7 /* Pomodoro.swift */; };
 /* End PBXBuildFile section */
 
@@ -77,9 +81,12 @@
 		0F75D96601F8FEC1C9C15360 /* Metrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Metrics.swift; sourceTree = "<group>"; };
 		2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusMonitor.swift; sourceTree = "<group>"; };
 		3B099AAA6A1FF57B569A2C25 /* Atempo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Atempo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		65C7D41823E82470D4A9F74A /* MountainArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountainArt.swift; sourceTree = "<group>"; };
+		7D32CAA9AD8E4E9BA5970F90 /* FocusRhythm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusRhythm.swift; sourceTree = "<group>"; };
 		8C46967686829EA6167EFF81 /* AtempoMobile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtempoMobile.swift; sourceTree = "<group>"; };
 		9999A86490459C25BB5B7563 /* DeviceAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceAccount.swift; sourceTree = "<group>"; };
 		99DC36E3DC20FCD33677CEE8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9D2B618F7840832B3F87EB3C /* RhythmSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RhythmSetup.swift; sourceTree = "<group>"; };
 		9E3143298CB8B27792928659 /* Activity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activity.swift; sourceTree = "<group>"; };
 		A336FEB95A9AAD762354C53B /* FocusMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FocusMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6D22356F949CA17D2AEA545 /* FocusProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusProfile.swift; sourceTree = "<group>"; };
@@ -89,6 +96,7 @@
 		BFB6972FF488EAEA51E060D5 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		C95F2245995E32861E4628BB /* libAtempoCore.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libAtempoCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = UsageReport.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CDF912C4C1D3B67E62D1BDC6 /* Appearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Appearance.swift; sourceTree = "<group>"; };
 		D96D6E790C93FA74BC8385A7 /* Pomodoro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pomodoro.swift; sourceTree = "<group>"; };
 		EAD246129A79BE51C67C5289 /* FocusWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusWindow.swift; sourceTree = "<group>"; };
 		F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceMetrics.swift; sourceTree = "<group>"; };
@@ -113,6 +121,7 @@
 				B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */,
 				F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */,
 				A6D22356F949CA17D2AEA545 /* FocusProfile.swift */,
+				7D32CAA9AD8E4E9BA5970F90 /* FocusRhythm.swift */,
 				EAD246129A79BE51C67C5289 /* FocusWindow.swift */,
 				0F75D96601F8FEC1C9C15360 /* Metrics.swift */,
 				D96D6E790C93FA74BC8385A7 /* Pomodoro.swift */,
@@ -124,7 +133,10 @@
 			isa = PBXGroup;
 			children = (
 				BFB6972FF488EAEA51E060D5 /* AccountView.swift */,
+				CDF912C4C1D3B67E62D1BDC6 /* Appearance.swift */,
 				9999A86490459C25BB5B7563 /* DeviceAccount.swift */,
+				65C7D41823E82470D4A9F74A /* MountainArt.swift */,
+				9D2B618F7840832B3F87EB3C /* RhythmSetup.swift */,
 			);
 			path = Atempo;
 			sourceTree = "<group>";
@@ -339,8 +351,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				A8AAC27BB5CD5D2A74A5649E /* AccountView.swift in Sources */,
+				ED0DB29DF70B1EC8B624E67B /* Appearance.swift in Sources */,
 				71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */,
 				D8267F31826A5F967B6C992E /* DeviceAccount.swift in Sources */,
+				724A86DB26D00F6A9AB0EB92 /* MountainArt.swift in Sources */,
+				9DCD6B582C7A1F24C76E36DF /* RhythmSetup.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -352,6 +367,7 @@
 				34CFF3726F58BBC00E185A85 /* Analytics.swift in Sources */,
 				09B5CF476EC526F10D8F3B6D /* DeviceMetrics.swift in Sources */,
 				B0ADCF4BF76FECFEA72E8548 /* FocusProfile.swift in Sources */,
+				37CBFDAA963F5917D79665F3 /* FocusRhythm.swift in Sources */,
 				E5635ABCC227A7902AD04753 /* FocusWindow.swift in Sources */,
 				3EDB2A615F81AF9ED7F1A6B7 /* Metrics.swift in Sources */,
 				FA137FBB501C2999DEA6B5D8 /* Pomodoro.swift in Sources */,

@@ -11,6 +11,24 @@ struct Preferences: Codable {
     var soundEnabled = false
     var trackingEnabled = false
     var onboardingCompleted = false
+    var dailyFocusMinutes = 0
+    var rhythm: FocusRhythm {
+        FocusRhythm(minutes: Int(timerConfiguration.focus / 60), rest: Int(timerConfiguration.shortBreak / 60),
+                    daily: dailyFocusMinutes, activity: trackingEnabled)
+    }
+
+    mutating func completeSetup(_ draft: FocusRhythm?) {
+        onboardingCompleted = true
+        guard let draft else { return }
+        // Keep a selected profile and its history intact when only privacy or daily time changed.
+        if draft.minutes != rhythm.minutes || draft.rest != rhythm.rest {
+            timer.focus = Double(draft.minutes * 60)
+            timer.shortBreak = Double(draft.rest * 60)
+            selectedProfileID = nil
+        }
+        trackingEnabled = draft.activity
+        dailyFocusMinutes = draft.daily
+    }
     var enabledBrowsers: Set<String> = []
     var rules: [TrackingRule] = []
     var profiles: [FocusProfile] = []
@@ -21,7 +39,7 @@ struct Preferences: Codable {
     init() {}
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
-        case profiles, selectedProfileID, showInDock, desktopWidget, appearance
+        case profiles, selectedProfileID, showInDock, desktopWidget, appearance, dailyFocusMinutes
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -37,11 +55,12 @@ struct Preferences: Codable {
         soundEnabled = try values.decodeIfPresent(Bool.self, forKey: .soundEnabled) ?? false
         trackingEnabled = try values.decodeIfPresent(Bool.self, forKey: .trackingEnabled) ?? false
         onboardingCompleted = try values.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? false
+        dailyFocusMinutes = try values.decodeIfPresent(Int.self, forKey: .dailyFocusMinutes) ?? 0
         enabledBrowsers = try values.decodeIfPresent(Set<String>.self, forKey: .enabledBrowsers) ?? []
         rules = try values.decodeIfPresent([TrackingRule].self, forKey: .rules) ?? []
         profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []
         selectedProfileID = try values.decodeIfPresent(UUID.self, forKey: .selectedProfileID)
-        guard timer.focus.isFinite, timer.focus > 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
+        guard FocusRhythm.dailyChoices.contains(dailyFocusMinutes), timer.focus.isFinite, timer.focus > 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
               timer.longBreak.isFinite, timer.longBreak > 0, (1...30).contains(idleMinutes),
               profiles.allSatisfy(\.isValid), Set(profiles.map(\.id)).count == profiles.count,
               selectedProfileID == nil || selectedProfile != nil else {

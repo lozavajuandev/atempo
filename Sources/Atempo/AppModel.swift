@@ -229,8 +229,14 @@ import UserNotifications
         }
         return true
     }
-    func finishOnboarding() {
-        if changePreferences({ $0.onboardingCompleted = true; $0.trackingEnabled = true }) { showOnboarding = false }
+    func finishOnboarding(_ draft: FocusRhythm?) -> Bool {
+        if draft == nil && preferences.onboardingCompleted {
+            showOnboarding = false
+            return true
+        }
+        guard changePreferences({ $0.completeSetup(draft) }) else { return false }
+        showOnboarding = false
+        return true
     }
     func start() { timer.start(configuration: preferences.timerConfiguration, at: Date(), monotonic: monotonic, profile: preferences.selectedProfile); checkpoint() }
     func startFocus() { timer.start(kind: .focus, configuration: preferences.timerConfiguration, at: Date(), monotonic: monotonic, profile: preferences.selectedProfile); checkpoint() }

@@ -25,6 +25,9 @@ targets:
       - App
       - ../Sources/Atempo/DeviceAccount.swift
       - ../Sources/Atempo/AccountView.swift
+      - ../Sources/Atempo/Appearance.swift
+      - ../Sources/Atempo/MountainArt.swift
+      - ../Sources/Atempo/RhythmSetup.swift
     settings:
       TARGETED_DEVICE_FAMILY: '1'
       PRODUCT_BUNDLE_IDENTIFIER: org.atempo.mobile

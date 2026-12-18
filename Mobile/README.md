@@ -12,8 +12,14 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
+### Primer uso
+
+La guía de seis pasos se puede omitir con **Más tarde**. Para volver a abrirla, toca **Revisar mi ritmo** cuando el temporizador esté en reposo. Puedes probar una respiración sin iniciar el reloj. Al guardar se recuerdan la duración y la preferencia de respiración. La referencia diaria es opcional y solo suma los minutos de concentración de este iPhone. Al alcanzarla se sugiere descansar sin detener la sesión.
+
+**Guardar y elegir apps** abre el flujo de Tiempo en pantalla. Si deniegas el permiso, el temporizador sigue disponible. Elegir **Solo temporizador** descarta la selección al guardar y conserva los permisos del sistema.
+
 1. Elige 20, 25, 45 o 60 minutos. Antes de comenzar puedes cancelar o seguir una respiración guiada de ocho segundos, cuatro al inhalar y cuatro al exhalar. Salir de la pantalla durante esa preparación cancela el inicio.
-2. Sin permiso de Tiempo en pantalla puedes usar el temporizador. Con autorización individual, el selector nativo permite escoger apps, categorías y sitios. La selección queda en memoria. El bloqueo se aplica después de la respiración y solo si el sistema acepta el horario. Terminar antes retira las restricciones de Atempo. La extensión FocusMonitor limpia la configuración al finalizar el intervalo aunque la app esté cerrada. iOS controla la ejecución y hay que comprobar el momento real del desbloqueo en un dispositivo.
+2. Sin permiso de Tiempo en pantalla puedes usar el temporizador. Con autorización individual, el selector nativo permite escoger apps, categorías y sitios. La selección queda en memoria. El bloqueo se aplica al iniciar el temporizador, tras la respiración si la activaste, y solo si el sistema acepta el horario. Terminar antes retira las restricciones de Atempo. La extensión FocusMonitor limpia la configuración al finalizar el intervalo aunque la app esté cerrada. iOS controla la ejecución y hay que comprobar el momento real del desbloqueo en un dispositivo.
 3. El informe UsageReport muestra el total diario filtrado para iPhone dentro de la extensión. No envía información al servidor. Las sesiones propias se conservan localmente y se recortan al guardar. La cuenta [opcional](../Sync/README.md) solo comparte los intervalos de concentración de Atempo en el iPhone.
 4. Para probar en un iPhone, configura un equipo de Apple y tres identificadores de paquete disponibles con Family Controls, firma la app y sus dos extensiones e instala en un dispositivo. Para distribuirla, el titular del equipo solicita a Apple la [autorización de distribución para cada destino](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
 

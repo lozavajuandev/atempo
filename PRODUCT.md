@@ -11,6 +11,10 @@ SwiftUI, AppKit, SwiftData, Foundation, Swift Charts. Direct downloadable app; n
 ## Users and purpose
 Individuals who want to structure work with Pomodoros and understand active computer time. Independently branded open source alternative inspired by Rize's focus and activity features.
 
+## First use
+
+Mac and iPhone share an optional introduction to focus, rest and local privacy. The daily reference is off by default. It counts elapsed focus segments on this device since local midnight and does not depend on activity tracking or synced totals. Saving a plan never starts a session.
+
 ## Capabilities
 Permanent Atempo sunrise in the menu bar and a timer with a mountain ascent during focus sessions, reusable local focus profiles with saved session snapshots and direct selection; daily, weekly, and monthly color-coded reports with period comparisons, hourly distribution, and profile totals; local app icons and foreground app/website time; Safari, Chrome, and Dia integration; inline categories/exclusions; CSV export and history deletion. Settings groups Focus, Appearance, Tracking, Apps & sites, and Data. Appearance controls the theme, Dock visibility and desktop timer.
 

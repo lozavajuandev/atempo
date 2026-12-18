@@ -82,7 +82,11 @@ struct DashboardView: View {
                 }
             }
         }
-        .sheet(isPresented: $model.showOnboarding) { OnboardingView().environmentObject(model) }
+        .sheet(isPresented: $model.showOnboarding) {
+            RhythmSetup(initial: model.preferences.rhythm, reviewing: model.preferences.onboardingCompleted,
+                        hasProfile: model.preferences.selectedProfile != nil,
+                        websiteDetails: !model.preferences.enabledBrowsers.isEmpty, save: model.finishOnboarding)
+        }
         .alert("Atempo needs attention", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             if model.storageFailed { Button("Retry storage") { model.retryStorage() } }
             Button("Dismiss", role: .cancel) { model.errorMessage = nil }
@@ -180,6 +184,10 @@ struct TodayView: View {
                 TimerView()
                 Divider()
                 MetricSummary(report: model.today)
+                if !model.storageFailed, model.preferences.dailyFocusMinutes > 0,
+                   let daily = DailyFocus(sessions: model.liveSessions, reference: model.preferences.dailyFocusMinutes, now: model.now) {
+                    DailyFocusLine(value: daily)
+                }
                 Divider()
                 if model.storageFailed {
                     HStack { Label("Storage unavailable. Tracking stopped.", systemImage: "exclamationmark.triangle")

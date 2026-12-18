@@ -1,5 +1,11 @@
 # Backlog
 
+## Focus rhythm — 2026-12-18
+
+- [x] Six-step, skippable setup on Mac and iPhone. Review from Focus settings or the idle iPhone screen. Local timer minutes support an optional daily rest prompt.
+- [x] 61 tests passed including consent, profile preservation, legacy settings, midnight boundaries, overlapping time and breaks. Built the Mac app, checked all iOS targets and built for a generic unsigned iPhone. Reviewed isolated SwiftUI previews on macOS and Mac Catalyst in both appearances.
+- [ ] Test first launch, cancellation, saved choices after relaunch, Dynamic Type, VoiceOver, denial and revocation on a signed iPhone. Verify shields end on time. Work schedules and initial app exclusions remain part of AT-103.
+
 ## Accounts and mobile — 2026-12-17
 
 - [x] Optional key-based accounts, encrypted manual sync and rolling seven-day totals. All 58 tests and Mac builds passed on both Macs. A separate synthetic run over SSH produced 35 minutes from two overlapping 25-minute intervals on both devices. The test account was deleted and both server tables verified empty. Reviewed Settings in light and dark with sample data.
@@ -72,7 +78,7 @@ The items below are proposals, not implemented features. Version numbers 0.2/0.3
 
 - [x] [AT-101](ROADMAP.md#at-101) — Real local app icons shared by timeline, rankings, browser settings, and rules. Delivered 2026-10-15 with memory cache, refresh on application lifecycle/activation, and generic fallback.
 - [ ] [AT-102](ROADMAP.md#at-102) — Workday editor: weekdays, split/overnight shifts, capture limits, temporary overrides. P1.
-- [ ] [AT-103](ROADMAP.md#at-103) — Optional guided onboarding with mode, schedule, timer preferences, apps, and contextual permissions. P1.
+- [ ] [AT-103](ROADMAP.md#at-103) — Extend the rhythm guide with work schedules and app exclusions once schedule support lands. P1.
 - [ ] [AT-104](ROADMAP.md#at-104) — Searchable app picker and inline category/exclusion editing. P1.
 - [ ] [AT-105](ROADMAP.md#at-105) — Organized Settings, Spanish/English localization, keyboard and VoiceOver flows. P1.
 - [ ] [AT-106](ROADMAP.md#at-106) — Shared capture status, browser detail availability, and clear metric definitions. P1.

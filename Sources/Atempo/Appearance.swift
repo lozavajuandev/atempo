@@ -1,4 +1,5 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
 
 enum Appearance: String, CaseIterable, Codable {
@@ -17,14 +18,26 @@ enum Appearance: String, CaseIterable, Codable {
     }
 }
 
+#else
+import UIKit
+#endif
+
 /// Resolve against the drawing environment, including panels and the widget extension.
 enum AtempoTheme {
     private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        #if os(macOS)
         Color(nsColor: NSColor(name: nil) { appearance in
             let rgb = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
             return NSColor(srgbRed: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
                            blue: CGFloat(rgb & 255) / 255, alpha: 1)
         })
+        #else
+        Color(uiColor: UIColor { traits in
+            let rgb = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        })
+        #endif
     }
 
     static let paper = adaptive(light: 0xF7F4ED, dark: 0x100F0E)
