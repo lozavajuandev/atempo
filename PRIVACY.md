@@ -4,7 +4,7 @@ Atempo works offline without an account. There is no telemetry, crash uploader o
 
 ## Setting a rhythm
 
-The guide starts in timer-only mode on a new installation. Skipping discards the draft. Session preferences and the optional daily focus reference stay on the device. Progress uses existing local timer intervals. Trying a breath in the guide creates no session. If you choose to write down a task, the latest one stays in this device’s settings until you replace it or turn the option off. It is not added to history, exports, widgets or shared snapshots. On Mac, enabling app tracking keeps existing browser choices. On iPhone, choosing to pause apps can request Screen Time access after you save. The timer works if you decline. Switching to timer only clears the current app selection without revoking system permission.
+The guide starts in timer-only mode on a new installation. Skipping discards the draft. Session preferences and the optional daily focus reference stay on the device. Progress uses existing local timer intervals. Trying a breath in the guide creates no session. If you choose to write down a task, the latest one stays in this device’s settings until you replace it or turn the option off. It is not added to history, exports, widgets or shared snapshots. On Mac, enabling app tracking keeps existing browser choices. Blocking apps is a separate choice and does not turn tracking on. On iPhone, choosing to pause apps can request Screen Time access after you save. The timer works if you decline. Switching to timer only clears the current app selection without revoking system permission.
 
 ## Optional accounts in development
 
@@ -24,6 +24,7 @@ The [iPhone prototype](Mobile/README.md) keeps its timer history in local prefer
 - Pomodoro kind, configured duration, running segments, completion state, and recovery checkpoint.
 - User-created local focus profile names, timer presets, and the profile snapshot attached to a session. Deleting a preset preserves its historical session snapshots; history deletion removes those sessions.
 - Locally configured categories, exclusions, and preferences.
+- On Mac, the bundle identifier and name of each app you choose to block. They stay in this Mac’s settings and are excluded from history, exports, widgets and shared snapshots. Attempts to open a blocked app are not recorded.
 
 URLs are read transiently inside the browser adapter. Scheme filtering and hostname extraction happen before the result reaches the tracker; paths, queries, fragments, credentials, page/window titles, and content are not persisted or logged. Atempo does not take screenshots or capture key contents. Core Graphics is used for time since input, not to inspect input events.
 
@@ -33,7 +34,7 @@ The desktop timer reads the running app’s state in memory. In builds signed wi
 
 ## Permissions
 
-Foreground app tracking uses AppKit workspace events. Website tracking uses a per-browser macOS Automation grant and can be disabled. Notification permission is optional. Launch at login uses Apple's ServiceManagement API. No Screen Recording, Full Disk Access, or Accessibility permission is requested by v1.
+Foreground app tracking uses AppKit workspace events. App blocking uses the same events during a running focus session, then hides the chosen app through AppKit. The list of installed apps is read when you open the picker and stays in memory. Website tracking uses a per-browser macOS Automation grant and can be disabled. Notification permission is optional. Launch at login uses Apple's ServiceManagement API. No Screen Recording, Full Disk Access, or Accessibility permission is requested by v1.
 
 Excluding an entire browser prevents new tab queries. Pausing tracking, disabling website details, becoming idle or leaving the browser clears the cached hostname and invalidates pending results. A site exclusion still needs to inspect the active hostname to identify the site.
 

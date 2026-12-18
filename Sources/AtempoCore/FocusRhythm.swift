@@ -4,12 +4,14 @@ import Foundation
 public enum FocusAid: String, CaseIterable, Sendable {
     /// Name one task before starting.
     case task
-    /// Pause apps on iPhone. See where time goes on Mac.
+    /// Pause chosen apps during focus.
     case apps
     /// Open every session with a guided breath.
     case calm
     /// Adjust how long sessions last.
     case timer
+    /// See where time goes. Offered on Mac, where Atempo records the app in front.
+    case usage
 }
 
 /// Draft only. Neither changing steps nor picking an aid writes user preferences.
@@ -20,12 +22,15 @@ public struct FocusRhythm: Equatable, Sendable {
     public var rest: Int
     public var daily: Int
     public var aids: Set<FocusAid>
+    /// Apps picked in the guide on Mac. iPhone uses the system picker after saving.
+    public var blocked: [BlockedApp]
 
-    public init(minutes: Int = 25, rest: Int = 5, daily: Int = 0, aids: Set<FocusAid> = []) {
+    public init(minutes: Int = 25, rest: Int = 5, daily: Int = 0, aids: Set<FocusAid> = [], blocked: [BlockedApp] = []) {
         self.minutes = minutes
         self.rest = rest
         self.daily = daily
         self.aids = aids
+        self.blocked = blocked
     }
 }
 
@@ -35,6 +40,8 @@ public struct BreathGuide: Equatable, Sendable {
 
     /// Two unhurried breaths to open the guide.
     public static let welcome = BreathGuide(settle: 3.5, inhale: 4, exhale: 6, breaths: 2)
+    /// One breath in place of a paused app. The landscape settles before the first words.
+    public static let pause = BreathGuide(settle: 1.8, inhale: 4, exhale: 5, breaths: 1)
     /// One breath before a session.
     public static let session = BreathGuide(settle: 0, inhale: 4, exhale: 4, breaths: 1)
 

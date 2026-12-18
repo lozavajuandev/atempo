@@ -6,6 +6,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Added
 
+- 2026-12-18 — Block apps on Mac during focus. Pick them from a searchable grid in the guide or under Settings → Focus. Opening one hides it without quitting it and covers the display with the mountain, the hiker at the session’s current point and an invitation to take one breath. Go back to your task, or pause the session and open the app. Blocking ends with the session and during breaks or pauses. It needs no extra permission. Websites are not blocked. Tracking app time is now its own choice in the guide, shown as footprints on the trail.
+
 - 2026-12-18 — The guide now opens with two slow breaths over a full-screen landscape, then carries the hiker to the next step. The second step asks what would help you focus: one task at a time, apps, calm sessions or timers. Choices appear on the mountain, change real settings and decide which steps follow. Sessions can start with a task note on both platforms. Mac sessions can now start with the 8-second breath that iPhone already had.
 
 - 2026-12-18 — Added separate local development apps for Mac and iPhone. Restart setup, revisit any step and exercise timers without collecting real activity. The mobile Dev scheme runs the same SwiftUI screens in Mac Catalyst or an installed iOS Simulator, with a simulated app picker.

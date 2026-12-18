@@ -15,6 +15,7 @@ import AppKit
         let model = AppModel.shared
         DesktopPresentation.shared.apply(model)
         DesktopPresentation.shared.syncWidget(model)
+        AppBlocker.shared.start(model)
         if !model.preferences.showInDock && !model.showOnboarding && !model.storageFailed {
             DispatchQueue.main.async { self.dashboardWindow?.orderOut(nil) }
         }

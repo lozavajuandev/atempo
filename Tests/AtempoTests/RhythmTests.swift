@@ -28,18 +28,35 @@ final class RhythmTests: XCTestCase {
     func testChoicesShapeTheGuide() {
         XCTAssertEqual(SetupStep.route(for: []), [.welcome, .aids, .session, .day, .review])
         XCTAssertEqual(SetupStep.route(for: [.calm]), [.welcome, .aids, .day, .review])
-        XCTAssertEqual(SetupStep.route(for: [.task, .apps]), [.welcome, .aids, .day, .privacy, .review])
+        XCTAssertEqual(SetupStep.route(for: [.task, .apps]), [.welcome, .aids, .apps, .day, .review])
+        XCTAssertEqual(SetupStep.route(for: [.usage]), [.welcome, .aids, .day, .privacy, .review])
         XCTAssertEqual(SetupStep.route(for: Set(FocusAid.allCases)), SetupStep.allCases)
     }
 
     func testTurningChoicesOffClearsWhatTheyEnabled() {
         var preferences = Preferences()
-        preferences.completeSetup(FocusRhythm(aids: [.task, .apps, .calm]))
+        preferences.completeSetup(FocusRhythm(aids: [.task, .apps, .calm, .usage]))
         preferences.task = "Chapter one"
-        XCTAssertEqual(preferences.rhythm.aids, [.task, .apps, .calm])
+        XCTAssertEqual(preferences.rhythm.aids, [.task, .apps, .calm, .usage])
         preferences.completeSetup(FocusRhythm(aids: [.apps]))
         XCTAssertEqual(preferences.rhythm.aids, [.apps])
+        XCTAssertFalse(preferences.trackingEnabled)
         XCTAssertEqual(preferences.task, "")
+    }
+
+    func testBlockingIsSeparateFromTrackingAndKeepsItsListWhenTurnedOff() throws {
+        let chat = BlockedApp(id: "com.example.chat", name: "Chat")
+        var preferences = Preferences()
+        XCTAssertFalse(preferences.blocking.enabled)
+        preferences.completeSetup(FocusRhythm(aids: [.apps], blocked: [chat]))
+        XCTAssertFalse(preferences.trackingEnabled)
+        var restored = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences))
+        XCTAssertEqual(restored.blocking, BlockList(enabled: true, apps: [chat]))
+        var draft = restored.rhythm
+        XCTAssertEqual(draft.blocked, [chat])
+        draft.aids.remove(.apps)
+        restored.completeSetup(draft)
+        XCTAssertEqual(restored.blocking, BlockList(enabled: false, apps: [chat]))
     }
 
     func testReviewDoesNotRewriteProfilesOrBrowserConsent() {
@@ -49,7 +66,7 @@ final class RhythmTests: XCTestCase {
         preferences.selectedProfileID = profile.id
         preferences.enabledBrowsers = ["browser"]
         var draft = preferences.rhythm
-        draft.aids = [.apps]
+        draft.aids = [.usage]
         draft.daily = 60
         preferences.completeSetup(draft)
         XCTAssertEqual(preferences.selectedProfile, profile)

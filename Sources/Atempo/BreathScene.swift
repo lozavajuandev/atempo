@@ -134,16 +134,16 @@ struct BreathCue: View {
     }
 }
 
-/// The breath that opens the guide. The landscape and its moon leave their place in the guide, and return to it at the end.
+/// A full-screen breath. The landscape and its moon leave their place, and return to it at the end.
 struct BreathScene<Landscape: View>: View {
     let start: Date
     let origin: CGRect
     let open: Bool
+    var guide = BreathGuide.welcome
     let onOpen: () -> Void
     let onFinish: () -> Void
     @ViewBuilder let landscape: () -> Landscape
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let guide = BreathGuide.welcome
 
     var body: some View {
         ZStack {
@@ -156,7 +156,7 @@ struct BreathScene<Landscape: View>: View {
             GeometryReader { proxy in
                 TimelineView(.periodic(from: start, by: 0.25)) { tick in
                     BreathWords(phase: guide.phase(at: tick.date.timeIntervalSince(start)),
-                                font: .system(.largeTitle, design: .serif))
+                                font: proxy.size.width > 1000 ? .system(size: 44, design: .serif) : .system(.largeTitle, design: .serif))
                 }
                 .position(x: proxy.size.width / 2, y: proxy.size.height * BreathStage<Landscape>.wordsY)
                 Button(rhythmText("Continuar", "Continue"), action: onFinish)
@@ -194,7 +194,9 @@ private struct BreathStage<Landscape: View>: View, Animatable {
         GeometryReader { proxy in
             let size = proxy.size
             let height = min(size.width * 0.52, size.height * 0.46)
-            let ground = lerp(origin, CGRect(x: 0, y: size.height - height - 26, width: size.width, height: height))
+            // On a whole display the artwork keeps its grain instead of stretching to the edges.
+            let width = min(size.width, max(1200, origin.width))
+            let ground = lerp(origin, CGRect(x: (size.width - width) / 2, y: size.height - height - 26, width: width, height: height))
             let sky = SetupMoon.frame(in: origin)
             let diameter = min(size.width * 0.5, size.height * 0.34)
             let moon = lerp(sky, CGRect(x: (size.width - diameter) / 2, y: size.height * 0.31 - diameter / 2,

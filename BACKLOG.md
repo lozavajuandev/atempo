@@ -1,11 +1,19 @@
 # Backlog
 
+## App blocking on Mac — 2026-12-18
+
+- [x] Choose apps in the guide or Settings → Focus. Opening one during a running focus session hides it and shows the pause. It never quits an app. Breaks, paused sessions and the time between sessions leave apps alone.
+- [x] Deterministic core tests for when the pause appears, holds and leaves, plus preference, guide and app catalog tests (74 in total).
+- [x] Real blocker against a disposable app: hidden without a permission prompt, still running, pause on screen, reopened by pausing the session and hidden again on resume. The activation event was posted by hand because the display was locked.
+- [ ] On an unlocked display: opening from the Dock and app switcher, full-screen apps, slow launches, several displays, Return and Escape, Reduce Motion and VoiceOver.
+- [ ] Decide on website blocking (AT-401). It needs the browser Automation permission or an extension.
+
 ## Breathing and focus choices in the guide — 2026-12-18
 
 - [x] Primary breath in step one and a four-choice second step on Mac and iPhone. Tests cover breath timing, the route for each choice, consent, clearing a task when the option is turned off, and cancelling or skipping the breath before a Mac session. All 67 tests passed. Built the Mac release, the unsigned iOS app and both Dev apps.
 - [x] Captured the full iPhone flow in Mac Catalyst in Spanish light and English dark. Rendered the breathing scene and the Mac guide, timer and menu panel offscreen. The Mac was locked, so the moving scene was checked from logged draw values and fixed frames.
 - [ ] Watch the scene live on both platforms. Check Reduce Motion, VoiceOver announcements, large text and iPhone haptics on a device.
-- [ ] Decide whether Mac should pause distracting apps during focus. Today the Mac choice only tracks them.
+- [x] Decide whether Mac should pause distracting apps during focus. Yes: see App blocking on Mac above.
 
 ## Local development — 2026-12-18
 
@@ -116,7 +124,7 @@ The items below are proposals, not implemented features. Version numbers 0.2/0.3
 
 ### Discovery candidates — no implementation commitment
 
-- [ ] [AT-401](ROADMAP.md#at-401) — Validate native/browser distraction blocking, permissions, and distribution.
+- [ ] [AT-401](ROADMAP.md#at-401) — Validate native/browser distraction blocking, permissions, and distribution. Native app blocking shipped on 2026-12-18. Browser blocking is still open.
 - [ ] [AT-402](ROADMAP.md#at-402) — Validate opt-in EventKit calendar integration and minimal event storage.
 - [ ] [AT-403](ROADMAP.md#at-403) — Investigate additional browsers and per-browser private-mode capabilities.
 - [ ] [AT-404](ROADMAP.md#at-404) — Validate count-up/extended sessions and licensed local ambient audio.

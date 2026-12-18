@@ -73,6 +73,7 @@ struct SettingsView: View {
             Text(rhythmText("Ajusta las sesiones, las pausas y tu referencia diaria.", "Adjust your sessions, breaks and daily focus time."))
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
         }
+        Section(rhythmText("Bloquear apps", "Block apps")) { BlockingSettings() }
         Section("Profiles") { ProfileSettingsView() }
         Section("Custom timer") {
             durationStepper("Focus", keyPath: \.focus, range: 1...120)

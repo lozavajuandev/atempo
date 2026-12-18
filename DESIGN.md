@@ -52,7 +52,11 @@ The timer should be the first thing you can read across a desk. Use restrained s
 
 Open with a breath. It is the primary action and continuing without it sits right below. The guide fades away, the moon rises to the center and the mountain settles at the foot of the screen. Breathing in gathers loose grains into the moon. Breathing out lets them drift. Words change with each phase and a quiet Continue stays available. When it ends, the same landscape returns to its place and the hiker walks on to the next question. Reduce Motion cross-fades and keeps the moon still while the words change.
 
-Use one question at a time. Each step has a fixed place on the trail, so the hiker never walks back when the route changes. Keep the landscape beside the controls on Mac and above the question on iPhone. What a person picks appears on the mountain: a flag at the summit for a task, cairns along the trail for timers, a full moon for calm sessions and mist that opens when apps are dealt with. Every mark uses dots or ink from the existing palette. Always allow leaving the guide. Show a quiet invitation to rest when a person reaches their chosen time, with no streaks, penalties or automatic stops.
+Use one question at a time. Each step has a fixed place on the trail, so the hiker never walks back when the route changes. Keep the landscape beside the controls on Mac and above the question on iPhone. What a person picks appears on the mountain: a flag at the summit for a task, cairns along the trail for timers, a full moon for calm sessions, mist that opens when apps are blocked and footprints behind the hiker when time is recorded. Every mark uses dots or ink from the existing palette. Always allow leaving the guide. Show a quiet invitation to rest when a person reaches their chosen time, with no streaks, penalties or automatic stops.
+
+## A paused app
+
+Opening a blocked app on Mac shows the mountain instead, across the whole display. The hiker stands still at the point this session has reached. Name the app, say one calm sentence and make breathing the primary action. The breath uses the same scene as the guide: the moon rises, fills and empties once, then everything returns to its place. Afterwards show the person’s own task as the heading and the time left, with going back as the primary action. Pausing the session to open the app appears only after the breath, in plain words. Escape always goes back. Never count attempts, scold or close an app. In pickers, a blocked app fades and loses its color, with a pause badge.
 
 ## Focus
 

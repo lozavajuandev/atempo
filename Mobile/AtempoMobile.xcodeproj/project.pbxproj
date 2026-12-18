@@ -22,6 +22,7 @@
 		68EE04A4847FBF1EA1B8330F /* BreathScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02144BCEB942E54B08417616 /* BreathScene.swift */; };
 		71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C46967686829EA6167EFF81 /* AtempoMobile.swift */; };
 		724A86DB26D00F6A9AB0EB92 /* MountainArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C7D41823E82470D4A9F74A /* MountainArt.swift */; };
+		7436A1833FC5154750945E65 /* BlockList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C90DB547ADA76F6017C5B6A /* BlockList.swift */; };
 		8C0B60C49A9B60DBEC8DF545 /* FocusMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A336FEB95A9AAD762354C53B /* FocusMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8EF6BC16148F4840F396EABD /* UsageReport.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9D110EED08EEE466841F21A0 /* libAtempoCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C95F2245995E32861E4628BB /* libAtempoCore.a */; };
@@ -101,6 +102,7 @@
 		2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusMonitor.swift; sourceTree = "<group>"; };
 		3B099AAA6A1FF57B569A2C25 /* Atempo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Atempo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		65C7D41823E82470D4A9F74A /* MountainArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountainArt.swift; sourceTree = "<group>"; };
+		6C90DB547ADA76F6017C5B6A /* BlockList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockList.swift; sourceTree = "<group>"; };
 		7D32CAA9AD8E4E9BA5970F90 /* FocusRhythm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusRhythm.swift; sourceTree = "<group>"; };
 		8C46967686829EA6167EFF81 /* AtempoMobile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtempoMobile.swift; sourceTree = "<group>"; };
 		9999A86490459C25BB5B7563 /* DeviceAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceAccount.swift; sourceTree = "<group>"; };
@@ -148,6 +150,7 @@
 			children = (
 				9E3143298CB8B27792928659 /* Activity.swift */,
 				B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */,
+				6C90DB547ADA76F6017C5B6A /* BlockList.swift */,
 				F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */,
 				A6D22356F949CA17D2AEA545 /* FocusProfile.swift */,
 				7D32CAA9AD8E4E9BA5970F90 /* FocusRhythm.swift */,
@@ -434,6 +437,7 @@
 			files = (
 				4FD8F4755ECE76CE9C5663D0 /* Activity.swift in Sources */,
 				34CFF3726F58BBC00E185A85 /* Analytics.swift in Sources */,
+				7436A1833FC5154750945E65 /* BlockList.swift in Sources */,
 				09B5CF476EC526F10D8F3B6D /* DeviceMetrics.swift in Sources */,
 				B0ADCF4BF76FECFEA72E8548 /* FocusProfile.swift in Sources */,
 				37CBFDAA963F5917D79665F3 /* FocusRhythm.swift in Sources */,

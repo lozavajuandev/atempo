@@ -85,6 +85,11 @@ struct DashboardView: View {
                                 DesktopPresentation.shared.apply(model)
                             }.keyboardShortcut("r", modifiers: [.command, .shift])
                             Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { model.showOnboarding = true }
+                            #if ATEMPO_DEV
+                            Button(rhythmText("Ver la pausa de una app", "See the pause for an app")) {
+                                AppBlocker.shared.rehearse(model.preferences.blocking.apps.first ?? BlockedApp(id: "com.apple.Music", name: rhythmText("Música", "Music")))
+                            }
+                            #endif
                             Button(rhythmText("Probar informes con ejemplos", "Try sample reports")) {
                                 model.resetDevelopment(samples: true)
                                 DesktopPresentation.shared.apply(model)
@@ -177,6 +182,7 @@ struct TimerView: View {
                     QuietLandscape()
                 }
             }
+            BlockingLine(compact: compact)
             if model.timer.phase == .ready {
                 ProfileSelectionView(compact: compact)
             } else {

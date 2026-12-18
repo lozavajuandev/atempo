@@ -16,7 +16,7 @@ Try [optional accounts](Sync/README.md) under **Settings → Data** to manually 
 
 Run `./scripts/dev.sh` from the repository root to rebuild and launch both disposable apps. Use `./scripts/dev.sh mac` or `./scripts/dev.sh iphone` to relaunch just one. Set `ATEMPO_DEV_LANG=en` for English or `ATEMPO_DEV_BUILD_ONLY=1` to check builds without restarting a running copy. The default guide language is Spanish. Development bundles live in `build/dev/` and have separate identities from the personal app.
 
-The **Dev** menu in the guide jumps to any step. From the main window, **Dev → Restart onboarding** clears the trial session and choices. **Review my rhythm** keeps them. Mac can also load sample reports. Development runs do not track real activity, request Screen Time access, sync personal data or overwrite the personal app. The [iPhone guide](Mobile/README.md) covers Catalyst and Simulator.
+The **Dev** menu in the guide jumps to any step. From the main window, **Dev → Restart onboarding** clears the trial session and choices. **Review my rhythm** keeps them. Mac can also load sample reports. On Mac, **See the pause for an app** shows the blocking screen without a session, and choosing apps to block hides them for real while a trial session runs. Development runs do not track real activity, request Screen Time access, sync personal data or overwrite the personal app. The [iPhone guide](Mobile/README.md) covers Catalyst and Simulator.
 
 ## Build and run
 
@@ -46,6 +46,7 @@ Quit the existing app before switching between preview and normal mode. Launch t
 - Atempo sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. In **Settings → Appearance** you can hide the Dock icon and reopen the window from the menu bar.
 - In **Settings → Appearance → Theme** choose **System** (default), **Light** or **Dark**. This changes the dashboard, menu panel and timer widgets without changing macOS or interrupting a session. The choice is local to the app. Preview mode keeps changes in memory.
 - Choose **Small** or **Medium** under **Desktop widget** to keep the timer on your desktop while Atempo runs. Drag it to move it. Choose **Off** to remove it. In preview mode these changes last only until you quit.
+- Block distracting apps during focus. Choose them in the guide or under **Settings → Focus**. Opening one hides it, without quitting it, and shows the mountain with room for one breath. Go back to your task, or pause the session and open the app. No extra macOS permission is needed. Websites are not blocked.
 - Foreground app time with idle, sleep, and inactive-session exclusion.
 - Optional Safari, Chrome, and Dia hostname tracking through Automation permission.
 - App/site categories and exclusions, daily/weekly/monthly reports, hourly distribution, period comparisons, active focus minutes, and profile totals.
@@ -95,4 +96,4 @@ Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior
 - [RESEARCH.md](RESEARCH.md), [ROADMAP.md](ROADMAP.md): Spanish competitive research and proposed improvement plan; future features are not implemented yet.
 - [BACKLOG.md](BACKLOG.md), [CHANGELOG.md](CHANGELOG.md): work status and release notes.
 
-Manual release checks are intentionally tracked separately from automated evidence. Mac tracking remains local by default. There is no hosted sync service, Mac blocking, AI classification or imported Apple Screen Time history.
+Manual release checks are intentionally tracked separately from automated evidence. Mac tracking remains local by default. There is no hosted sync service, website blocking, AI classification or imported Apple Screen Time history.

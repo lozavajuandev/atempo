@@ -21,23 +21,32 @@ struct DailyFocusLine: View {
 }
 
 enum SetupStep: Int, CaseIterable {
-    case welcome, aids, session, day, privacy, review
+    case welcome, aids, apps, session, day, privacy, review
 
     /// Only ask about what the person picked. Without a choice, the timer is the starting point.
     static func route(for aids: Set<FocusAid>) -> [SetupStep] {
         allCases.filter { step in
             switch step {
             case .session: return aids.isEmpty || aids.contains(.timer)
+            #if os(macOS)
+            case .apps: return aids.contains(.apps)
+            case .privacy: return aids.contains(.usage)
+            #else
+            // iPhone opens the system picker after saving.
+            case .apps: return false
             case .privacy: return aids.contains(.apps)
+            #endif
             default: return true
             }
         }
     }
+    static let offered = route(for: Set(FocusAid.allCases))
 
     var title: String {
         switch self {
         case .welcome: return rhythmText("Este tiempo es tuyo.", "This time is yours.")
         case .aids: return rhythmText("¿Cómo quieres mejorar tu foco?", "What would help you focus?")
+        case .apps: return rhythmText("¿Qué te distrae?", "What pulls you away?")
         case .session: return rhythmText("Encuentra tu ritmo.", "Find your rhythm.")
         case .day: return rhythmText("¿Cuándo es suficiente?", "How much feels right?")
         case .privacy: return rhythmText("Tú eliges.", "It’s your choice.")
@@ -47,15 +56,16 @@ enum SetupStep: Int, CaseIterable {
 }
 
 extension FocusAid {
+    #if os(macOS)
+    static let offered = allCases
+    #else
+    static let offered = allCases.filter { $0 != .usage }
+    #endif
     var title: String {
         switch self {
         case .task: return rhythmText("Una tarea a la vez", "One task at a time")
-        case .apps:
-            #if os(macOS)
-            return rhythmText("Ver en qué se va mi tiempo", "See where my time goes")
-            #else
-            return rhythmText("Bloquear apps", "Block apps")
-            #endif
+        case .apps: return rhythmText("Bloquear apps", "Block apps")
+        case .usage: return rhythmText("Ver en qué se va mi tiempo", "See where my time goes")
         case .calm: return rhythmText("Sesiones de calma", "Calm sessions")
         case .timer: return rhythmText("Temporizadores", "Timers")
         }
@@ -63,12 +73,8 @@ extension FocusAid {
     var detail: String {
         switch self {
         case .task: return rhythmText("Escribe qué vas a hacer.", "Write down what you’ll do.")
-        case .apps:
-            #if os(macOS)
-            return rhythmText("Registra tus apps, solo en este Mac.", "Tracks your apps, only on this Mac.")
-            #else
-            return rhythmText("Pausa lo que te distrae.", "Pause what distracts you.")
-            #endif
+        case .apps: return rhythmText("Pausa lo que te distrae.", "Pause what distracts you.")
+        case .usage: return rhythmText("Registra tus apps, solo en este Mac.", "Tracks your apps, only on this Mac.")
         case .calm: return rhythmText("Respira antes de cada sesión.", "Breathe before each session.")
         case .timer: return rhythmText("Decide cuánto dura cada sesión.", "Set how long each session lasts.")
         }
@@ -76,12 +82,8 @@ extension FocusAid {
     var symbol: String {
         switch self {
         case .task: return "pencil.line"
-        case .apps:
-            #if os(macOS)
-            return "clock"
-            #else
-            return "hand.raised"
-            #endif
+        case .apps: return "hand.raised"
+        case .usage: return "shoeprints.fill"
         case .calm: return "wind"
         case .timer: return "timer"
         }
@@ -106,13 +108,16 @@ private struct SetupWalker: View, Animatable {
     }
 }
 
-/// What the person packs for the climb: a flag for the task at the summit and cairns that pace the trail.
+/// What the person packs for the climb: a flag for the task at the summit, cairns that pace the trail
+/// and the footprints left behind when time is recorded.
 private struct TrailMarks: View, Animatable {
     var flag: Double
     var cairns: Double
-    var animatableData: AnimatablePair<Double, Double> {
-        get { AnimatablePair(flag, cairns) }
-        set { flag = newValue.first; cairns = newValue.second }
+    var prints: Double
+    var progress: Double
+    var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
+        get { AnimatablePair(AnimatablePair(flag, cairns), AnimatablePair(prints, progress)) }
+        set { flag = newValue.first.first; cairns = newValue.first.second; prints = newValue.second.first; progress = newValue.second.second }
     }
 
     var body: some View {
@@ -133,6 +138,18 @@ private struct TrailMarks: View, Animatable {
                 cloth.addLine(to: CGPoint(x: top.x, y: top.y + 10 * unit * flag))
                 cloth.closeSubpath()
                 context.fill(cloth, with: .color(AtempoTheme.accent.opacity(flag)))
+            }
+            if prints > 0.01 {
+                let hiker = AscentTrail.start + progress * (AscentTrail.summit - AscentTrail.start)
+                for (index, x) in stride(from: 0.055, to: hiker - 0.02, by: 0.021).enumerated() {
+                    let shown = min(1, max(0, prints * 2 - x))
+                    let slope = (ground(x + 0.01).y - ground(x - 0.01).y) / (size.width * 0.02)
+                    var step = context
+                    step.translateBy(x: ground(x).x, y: ground(x).y + (index.isMultiple(of: 2) ? 3.2 : 6.4) * unit)
+                    step.rotate(by: .radians(atan(slope)))
+                    step.fill(Path(ellipseIn: CGRect(x: -2.5 * unit, y: -1.1 * unit, width: 5 * unit, height: 2.2 * unit)),
+                              with: .color(AtempoTheme.accent.opacity(shown)))
+                }
             }
             for index in 0..<4 {
                 // Each cairn settles a moment after the one below it on the trail.
@@ -196,7 +213,8 @@ private struct SetupLandscape: View {
         GeometryReader { proxy in
             ZStack {
                 MountainBackdrop()
-                TrailMarks(flag: aids.contains(.task) ? 1 : 0, cairns: aids.contains(.timer) ? 1 : 0)
+                TrailMarks(flag: aids.contains(.task) ? 1 : 0, cairns: aids.contains(.timer) ? 1 : 0,
+                           prints: aids.contains(.usage) ? 1 : 0, progress: progress)
                 SetupWalker(progress: progress, destination: progress, size: proxy.size)
                 TrailMist(present: misty)
             }
@@ -235,9 +253,10 @@ struct RhythmSetup: View {
         self.websiteDetails = websiteDetails
         self.save = save
         // Reviewing always offers the session length, since that is the usual reason to come back.
-        // A first visit starts blank, apart from tracking someone had already turned on.
+        // A first visit starts blank, apart from tracking or blocking someone had already turned on.
         let draft = FocusRhythm(minutes: initial.minutes, rest: initial.rest, daily: initial.daily,
-                                aids: reviewing ? initial.aids.union([.timer]) : initial.aids.intersection([.apps]))
+                                aids: reviewing ? initial.aids.union([.timer]) : initial.aids.intersection([.apps, .usage]),
+                                blocked: initial.blocked)
         _draft = State(initialValue: draft)
         _route = State(initialValue: SetupStep.route(for: draft.aids))
     }
@@ -300,7 +319,7 @@ struct RhythmSetup: View {
                     ScrollView { content.padding(.vertical, 4) }.scrollBounceBehavior(.basedOnSize).id(step)
                     footer
                 }.padding(30)
-            }.frame(width: 754, height: 510)
+            }.frame(width: 754, height: 560)
             #else
             VStack(spacing: 8) {
                 topBar.padding(.horizontal, 23)
@@ -374,8 +393,8 @@ struct RhythmSetup: View {
                     jump(to: .welcome)
                 }
                 Divider()
-                ForEach(SetupStep.allCases, id: \.self) { page in
-                    Button("\(page.rawValue + 1) · \(page.title)") { jump(to: page) }
+                ForEach(Array(SetupStep.offered.enumerated()), id: \.element) { number, page in
+                    Button("\(number + 1) · \(page.title)") { jump(to: page) }
                 }
             } label: {
                 Label("Dev · \(position)", systemImage: "chevron.down").monospacedDigit()
@@ -427,7 +446,7 @@ struct RhythmSetup: View {
     #if ATEMPO_DEV
     private func jump(to page: SetupStep) {
         route = SetupStep.route(for: draft.aids)
-        if !route.contains(page) { route = SetupStep.allCases }
+        if !route.contains(page) { route = SetupStep.offered }
         go(to: page)
     }
     #endif
@@ -464,10 +483,18 @@ struct RhythmSetup: View {
                 hint(rhythmText("Puedes empezar sin cuenta y cambiar tu plan cuando quieras.", "Start without an account. Change your plan whenever you like."))
             case .aids:
                 hint(rhythmText("Elige una o varias.", "Pick one or more."))
-                VStack(spacing: 0) { ForEach(FocusAid.allCases, id: \.self, content: aidRow) }
+                VStack(spacing: 0) { ForEach(FocusAid.offered, id: \.self, content: aidRow) }
                     #if os(iOS)
                     .sensoryFeedback(.selection, trigger: draft.aids)
                     #endif
+            case .apps:
+                #if os(macOS)
+                hint(rhythmText("Quedan en pausa durante tus sesiones. Si necesitas una, puedes pausar la sesión y abrirla.",
+                                "They pause during your sessions. If you need one, you can pause the session and open it."))
+                BlockedAppPicker(selection: $draft.blocked)
+                #else
+                EmptyView()
+                #endif
             case .session:
                 durationControls
             case .day:
@@ -510,7 +537,7 @@ struct RhythmSetup: View {
                     .contentTransition(.symbolEffect(.replace))
             }.padding(.vertical, 9).frame(minHeight: 48).contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
-                    if aid != FocusAid.allCases.last { Rectangle().fill(AtempoTheme.line).frame(height: 0.5) }
+                    if aid != FocusAid.offered.last { Rectangle().fill(AtempoTheme.line).frame(height: 0.5) }
                 }
         }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -551,8 +578,8 @@ struct RhythmSetup: View {
         #if os(macOS)
         hint(rhythmText("Puedes registrar qué app está en primer plano y cuánto tiempo la usas. Se excluye la inactividad.",
                         "You can track the app in front and how long you use it. Idle time is excluded."))
-        choice(rhythmText("Solo temporizador", "Timer only"), selected: !draft.aids.contains(.apps)) { draft.aids.remove(.apps) }
-        choice(rhythmText("Registrar uso de apps en este Mac", "Track apps on this Mac"), selected: draft.aids.contains(.apps)) { draft.aids.insert(.apps) }
+        choice(rhythmText("No registrar", "Don’t track"), selected: !draft.aids.contains(.usage)) { draft.aids.remove(.usage) }
+        choice(rhythmText("Registrar uso de apps en este Mac", "Track apps on this Mac"), selected: draft.aids.contains(.usage)) { draft.aids.insert(.usage) }
         hint(websiteDetails
              ? rhythmText("El registro es local e incluye los dominios de los navegadores que ya autorizaste.", "Tracking stays local and includes domains from browsers you already enabled.")
              : rhythmText("El registro es local. Los sitios web se activan aparte en Ajustes.", "Tracking is local. Website details are a separate choice in Settings."))
@@ -575,8 +602,10 @@ struct RhythmSetup: View {
         LabeledContent(rhythmText("Respiración", "Breathing"),
                        value: draft.aids.contains(.calm) ? "\(Int(BreathGuide.session.duration)) s" : off)
         #if os(macOS)
+        LabeledContent(rhythmText("Bloquear apps", "Block apps"), value: !draft.aids.contains(.apps) ? off
+                       : draft.blocked.isEmpty ? rhythmText("Sin elegir", "None chosen") : draft.blocked.count == 1 ? "1 app" : "\(draft.blocked.count) apps")
         LabeledContent(rhythmText("Uso de apps", "App tracking"),
-                       value: draft.aids.contains(.apps) ? rhythmText("En este Mac", "On this Mac") : off)
+                       value: draft.aids.contains(.usage) ? rhythmText("En este Mac", "On this Mac") : off)
         #else
         LabeledContent(rhythmText("Bloquear apps", "Block apps"),
                        value: draft.aids.contains(.apps) ? rhythmText("Elegir al guardar", "Choose after saving") : off)

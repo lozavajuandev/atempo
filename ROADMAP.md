@@ -339,6 +339,8 @@ Estos tickets son estudios/prototipos. Ninguno compromete una nueva dependencia,
 
 Evaluar por separado Safari, Chrome y Dia: extensión, comunicación nativa, permisos, instalación/distribución y límites. Probar perfil voluntario, salida clara y sincronización con sesión/horario. AppleScript de sondeo no demuestra bloqueo fiable. No adoptar cierre forzado de apps, modificación de hosts o enforcement prometido sin una arquitectura comprobada. Salida: matriz de soporte, prototipo local y decisión de alcance.
 
+**Estado, 2026-12-18:** el bloqueo de apps completas ya existe en Mac. Atempo oculta la app durante la sesión, sin cerrarla ni pedir permisos. Quedan por evaluar los sitios web en Safari, Chrome y Dia.
+
 <a id="at-402"></a>
 ### AT-402 — Calendario opcional
 

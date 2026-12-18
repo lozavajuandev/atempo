@@ -16,13 +16,15 @@ struct Preferences: Codable {
     var taskEnabled = false
     /// What the person wrote for the current session. It stays in these local settings.
     var task = ""
+    var blocking = BlockList()
     var rhythm: FocusRhythm {
         var aids: Set<FocusAid> = []
         if taskEnabled { aids.insert(.task) }
-        if trackingEnabled { aids.insert(.apps) }
+        if blocking.enabled { aids.insert(.apps) }
         if guidedStart { aids.insert(.calm) }
+        if trackingEnabled { aids.insert(.usage) }
         return FocusRhythm(minutes: Int(timerConfiguration.focus / 60), rest: Int(timerConfiguration.shortBreak / 60),
-                           daily: dailyFocusMinutes, aids: aids)
+                           daily: dailyFocusMinutes, aids: aids, blocked: blocking.apps)
     }
 
     mutating func completeSetup(_ draft: FocusRhythm?) {
@@ -34,7 +36,9 @@ struct Preferences: Codable {
             timer.shortBreak = Double(draft.rest * 60)
             selectedProfileID = nil
         }
-        trackingEnabled = draft.aids.contains(.apps)
+        trackingEnabled = draft.aids.contains(.usage)
+        // Turning the choice off keeps the list, so it is there when the person comes back to it.
+        blocking = BlockList(enabled: draft.aids.contains(.apps), apps: draft.blocked)
         guidedStart = draft.aids.contains(.calm)
         taskEnabled = draft.aids.contains(.task)
         if !taskEnabled { task = "" }
@@ -51,7 +55,7 @@ struct Preferences: Codable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
         case profiles, selectedProfileID, showInDock, desktopWidget, appearance, dailyFocusMinutes
-        case guidedStart, taskEnabled, task
+        case guidedStart, taskEnabled, task, blocking
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -71,6 +75,7 @@ struct Preferences: Codable {
         guidedStart = try values.decodeIfPresent(Bool.self, forKey: .guidedStart) ?? false
         taskEnabled = try values.decodeIfPresent(Bool.self, forKey: .taskEnabled) ?? false
         task = try values.decodeIfPresent(String.self, forKey: .task) ?? ""
+        blocking = try values.decodeIfPresent(BlockList.self, forKey: .blocking) ?? BlockList()
         enabledBrowsers = try values.decodeIfPresent(Set<String>.self, forKey: .enabledBrowsers) ?? []
         rules = try values.decodeIfPresent([TrackingRule].self, forKey: .rules) ?? []
         profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []
