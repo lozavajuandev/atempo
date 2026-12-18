@@ -1,28 +1,55 @@
 import AtempoCore
+#if !ATEMPO_DEV
 import DeviceActivity
 import FamilyControls
 import ManagedSettings
+#endif
 import SwiftUI
 
 @main struct AtempoMobile: App {
     @StateObject private var account = AccountSession()
     var body: some Scene {
+        #if ATEMPO_DEV
+        WindowGroup { DevelopmentPhone(account: account) }
+        #if targetEnvironment(macCatalyst)
+        .defaultSize(width: 393, height: 815)
+        #endif
+        #else
         WindowGroup { FocusView(account: account) }
+        #endif
     }
 }
 
 struct FocusView: View {
     @ObservedObject var account: AccountSession
-    @ObservedObject private var authorization = AuthorizationCenter.shared
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selection = FamilyActivitySelection()
     @State private var showPicker = false
     @State private var confirmStop = false
+    #if ATEMPO_DEV
+    @State private var minutes = 25
+    @State private var rhythmCompleted = false
+    @State private var guidedStart = true
+    @State private var dailyFocusMinutes = 0
+    @State private var stored = Data()
+    @State private var shieldIndex = 0
+    @State private var authorized = false
+    @State private var selection = Set<String>()
+    @Environment(\.restartDevelopment) private var restart
+    private var hasSelection: Bool { !selection.isEmpty }
+    #else
+    @ObservedObject private var authorization = AuthorizationCenter.shared
+    @State private var selection = FamilyActivitySelection()
+    @AppStorage("focusHistory") private var stored = Data()
+    @AppStorage("shieldIndex") private var shieldIndex = 0
     @AppStorage("focusMinutes") private var minutes = 25
     @AppStorage("rhythmCompleted") private var rhythmCompleted = false
     @AppStorage("guidedStart") private var guidedStart = true
     @AppStorage("dailyFocusMinutes") private var dailyFocusMinutes = 0
+    private var authorized: Bool { authorization.authorizationStatus == .approved }
+    private var count: Int { selection.applicationTokens.count }
+    private var hasSelection: Bool { count > 0 || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }
+    #endif
     @State private var showingSetup = false
     @State private var chooseAfterSetup = false
     @State private var requestingAccess = false
@@ -31,12 +58,6 @@ struct FocusView: View {
     @State private var history: [FocusSession] = []
     @State private var error: String?
     @State private var loaded = false
-    @AppStorage("focusHistory") private var stored = Data()
-    @AppStorage("shieldIndex") private var shieldIndex = 0
-
-    private var authorized: Bool { authorization.authorizationStatus == .approved }
-    private var count: Int { selection.applicationTokens.count }
-    private var hasSelection: Bool { count > 0 || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }
 
     private var startTitle: String {
         if authorized && hasSelection {
@@ -53,10 +74,15 @@ struct FocusView: View {
                         if let running {
                             Text(timerInterval: running.start...running.end, countsDown: true)
                                 .font(.system(size: 62, weight: .light)).monospacedDigit()
+                            #if ATEMPO_DEV
+                            Text(running.shield == nil ? rhythmText("Concentración", "Focus timer") :
+                                    rhythmText("Bloqueo simulado", "Simulated shield"))
+                            #else
                             Text(running.shield == nil ? "Focus timer" : "Distractions paused")
-                            Button("End early") { confirmStop = true }
-                                .confirmationDialog("End focus and unblock apps?", isPresented: $confirmStop) {
-                                    Button("End focus", role: .destructive) { finish(at: Date()) }
+                            #endif
+                            Button(rhythmText("Terminar antes", "End early")) { confirmStop = true }
+                                .confirmationDialog(rhythmText("¿Terminar la sesión y desbloquear las apps?", "End focus and unblock apps?"), isPresented: $confirmStop) {
+                                    Button(rhythmText("Terminar la sesión", "End focus"), role: .destructive) { finish(at: Date()) }
                                 }
                         } else if let breath {
                             TimelineView(.periodic(from: breath, by: 0.25)) { tick in
@@ -65,7 +91,7 @@ struct FocusView: View {
                                     .scaleEffect(reduceMotion ? 1 : 1 + 0.18 * sin(.pi * min(elapsed, 8) / 8))
                                 Text(elapsed < 4 ? rhythmText("Inhala", "Breathe in") : rhythmText("Exhala", "Breathe out")).font(.title2)
                             }
-                            Button("Cancel") { self.breath = nil }
+                            Button(rhythmText("Cancelar", "Cancel")) { self.breath = nil }
                         } else {
                             Text(rhythmText("Un momento para ti", "A moment to focus")).font(.system(.title, design: .serif))
                             Picker("Minutes", selection: $minutes) {
@@ -99,9 +125,16 @@ struct FocusView: View {
                     }
                     Section(rhythmText("Distracciones", "Distractions")) {
                         if authorized {
+                            #if ATEMPO_DEV
+                            Button(rhythmText("Elegir apps de ejemplo", "Choose sample apps")) { showPicker = true }
+                            if !selection.isEmpty {
+                                Text(selection.sorted().joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
+                            }
+                            #else
                             Button(rhythmText("Elegir apps, categorías y sitios", "Choose apps, categories and sites")) { showPicker = true }
                             Text("\(count) apps · \(selection.categoryTokens.count) categories · \(selection.webDomainTokens.count) sites")
                                 .font(.footnote).foregroundStyle(.secondary)
+                            #endif
                         } else {
                             Button(rhythmText("Permitir Tiempo en pantalla", "Allow Screen Time access")) {
                                 requestAccessAndChoose()
@@ -110,6 +143,11 @@ struct FocusView: View {
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
+                    #if ATEMPO_DEV
+                    Text(rhythmText("Dev · Tiempo en pantalla simulado. No se bloquean apps ni se envían datos.",
+                                    "Dev · Screen Time is simulated. No apps are blocked or data sent."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    #else
                     if authorized {
                         Section("Screen Time today · private on this device") {
                             DeviceActivityReport(.init("Atempo.today"), filter: DeviceActivityFilter(
@@ -118,10 +156,35 @@ struct FocusView: View {
                         }
                     }
                     AccountSection(session: account, capture: snapshot).disabled(!loaded)
+                    #endif
                 }
             }
             .navigationTitle("Atempo")
+            #if ATEMPO_DEV
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Dev") {
+                        Button(rhythmText("Repetir onboarding desde cero", "Restart onboarding")) { restart() }
+                        if let running {
+                            Button(rhythmText("Saltar a los últimos 5 segundos", "Skip to the last 5 seconds")) {
+                                let start = Date().addingTimeInterval(5 - running.end.timeIntervalSince(running.start))
+                                self.running = FocusWindow(start: start, minutes: minutes, shield: running.shield)
+                            }
+                        } else if breath == nil {
+                            Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { showingSetup = true }
+                            Button(rhythmText("Simular permiso denegado", "Simulate denied access")) {
+                                authorized = false
+                                selection = []
+                                accessUnavailable()
+                            }
+                        }
+                    }
+                }
+            }
+            .fullScreenCover(isPresented: $showPicker) { DevelopmentPicker(selection: $selection) }
+            #else
             .familyActivityPicker(isPresented: $showPicker, selection: $selection)
+            #endif
             .fullScreenCover(isPresented: $showingSetup, onDismiss: {
                 guard chooseAfterSetup else { return }
                 chooseAfterSetup = false
@@ -135,7 +198,7 @@ struct FocusView: View {
                         dailyFocusMinutes = draft.daily
                         guidedStart = draft.guided
                         chooseAfterSetup = draft.activity
-                        if !draft.activity { selection = FamilyActivitySelection() }
+                        if !draft.activity { selection = .init() }
                     }
                     rhythmCompleted = true
                     showingSetup = false
@@ -166,6 +229,11 @@ struct FocusView: View {
 
     private func requestAccessAndChoose() {
         guard !requestingAccess, running == nil else { return }
+        #if ATEMPO_DEV
+        error = nil
+        authorized = true
+        showPicker = true
+        #else
         if authorized { showPicker = true; return }
         requestingAccess = true
         Task { @MainActor in
@@ -175,10 +243,15 @@ struct FocusView: View {
                 error = nil
                 showPicker = true
             } catch {
-                self.error = rhythmText("Sin acceso a Tiempo en pantalla. Puedes usar el temporizador sin bloquear apps.",
-                                        "Screen Time access unavailable. You can still focus without blocking.")
+                accessUnavailable()
             }
         }
+        #endif
+    }
+
+    private func accessUnavailable() {
+        error = rhythmText("Sin acceso a Tiempo en pantalla. Puedes usar el temporizador sin bloquear apps.",
+                           "Screen Time access unavailable. You can still focus without blocking.")
     }
 
     private struct Log: Codable {
@@ -210,20 +283,24 @@ struct FocusView: View {
         shieldIndex = (shieldIndex + 1) % 8
         let window = FocusWindow(start: now, minutes: minutes, shield: shouldBlock ? "focus-\(shieldIndex)" : nil)
         do {
+            #if !ATEMPO_DEV
             if let name = window.shield {
                 let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
                 let schedule = DeviceActivitySchedule(intervalStart: Calendar.current.dateComponents(parts, from: now),
                     intervalEnd: Calendar.current.dateComponents(parts, from: window.end), repeats: false)
                 try DeviceActivityCenter().startMonitoring(.init(name), during: schedule)
             }
+            #endif
             running = window
             try save()
+            #if !ATEMPO_DEV
             if let name = window.shield {
                 let store = ManagedSettingsStore(named: .init(name))
                 store.shield.applications = selection.applicationTokens
                 store.shield.applicationCategories = .specific(selection.categoryTokens)
                 store.shield.webDomains = selection.webDomainTokens
             }
+            #endif
         } catch {
             clear(window)
             running = nil
@@ -232,9 +309,11 @@ struct FocusView: View {
     }
 
     private func clear(_ window: FocusWindow) {
+        #if !ATEMPO_DEV
         guard let name = window.shield else { return }
         ManagedSettingsStore(named: .init(name)).clearAllSettings()
         DeviceActivityCenter().stopMonitoring([.init(name)])
+        #endif
     }
 
     private func reconcile() {

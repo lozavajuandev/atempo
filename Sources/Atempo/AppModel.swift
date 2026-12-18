@@ -6,7 +6,12 @@ import ServiceManagement
 import UserNotifications
 
 @MainActor final class AppModel: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
-    static let shared = AppModel()
+    #if ATEMPO_DEV
+    static let shared = AppModel(development: true)
+    #else
+    static let shared = AppModel(development: false)
+    #endif
+    let development: Bool
     @Published var preferences = Preferences()
     @Published private(set) var timer = PomodoroEngine()
     @Published private(set) var activity: [ActivityInterval] = []
@@ -92,8 +97,9 @@ import UserNotifications
         }
     }
 
-    override init() {
-        preview = ProcessInfo.processInfo.arguments.contains("--preview")
+    init(development: Bool) {
+        self.development = development
+        preview = development || ProcessInfo.processInfo.arguments.contains("--preview")
         super.init()
         do {
             if !preview { preferences = try Preferences.load() }
@@ -104,7 +110,8 @@ import UserNotifications
             timer = PomodoroEngine(snapshot: try store?.recover(idleCutoff: cutoff))
             needsRecovery = false
             showOnboarding = !preferences.onboardingCompleted && !preview
-            if preview { loadPreview(); refreshAnalytics() }
+            if development { resetDevelopment() }
+            else if preview { loadPreview(); refreshAnalytics() }
             else {
                 reloadHistory()
                 startPlatformServices()
@@ -114,6 +121,26 @@ import UserNotifications
             Task { @MainActor in self?.pulse() }
         }
     }
+    /// Discard only the running development copy. The real app never enters this path.
+    func resetDevelopment(samples: Bool = false) {
+        guard development else { return }
+        let appearance = preferences.appearance
+        preferences = Preferences()
+        preferences.appearance = appearance
+        timer = PomodoroEngine()
+        activity = []
+        sessions = []
+        pendingSessions = []
+        now = Date()
+        reportDate = now
+        destination = .today
+        settingsPane = .focus
+        trackingStatus = "Dev · Tracking disabled"
+        if samples { loadPreview() }
+        refreshAnalytics()
+        showOnboarding = !samples
+    }
+
     private func startPlatformServices() {
         loginEnabled = SMAppService.mainApp.status == .enabled
         installObservers()
@@ -320,6 +347,7 @@ import UserNotifications
         errorMessage = "Local history is unavailable. Tracking has stopped to protect your data. \(error.localizedDescription)"
     }
     func retryStorage() {
+        guard !preview else { return }
         do {
             if !preferencesLoaded { preferences = try Preferences.load(); preferencesLoaded = true }
             if store == nil { store = try HistoryStore() }

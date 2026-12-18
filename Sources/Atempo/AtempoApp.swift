@@ -34,7 +34,7 @@ import AppKit
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel.shared
     var body: some Scene {
-        Window("Atempo", id: "dashboard") {
+        Window(model.development ? "Atempo Dev" : "Atempo", id: "dashboard") {
             DashboardView().environmentObject(model)
                 .background(DashboardWindowRegistration(onAttach: delegate.registerDashboard))
                 .tint(AtempoTheme.accent).preferredColorScheme(model.preferences.appearance.scheme)
@@ -50,6 +50,7 @@ import AppKit
                 .disabled(model.timer.phase == .ready)
             }
         }
+        #if !ATEMPO_DEV
         MenuBarExtra {
             MenuBarView().environmentObject(model)
                 .tint(AtempoTheme.accent).preferredColorScheme(model.preferences.appearance.scheme)
@@ -60,6 +61,7 @@ import AppKit
             }.accessibilityLabel("Atempo, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
         }
         .menuBarExtraStyle(.window)
+        #endif
     }
 }
 

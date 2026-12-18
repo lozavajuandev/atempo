@@ -16,6 +16,7 @@ targets:
     sources: [../Sources/AtempoCore]
     settings:
       TARGETED_DEVICE_FAMILY: '1'
+      SUPPORTS_MACCATALYST: YES
       DEFINES_MODULE: YES
       SKIP_INSTALL: YES
   Atempo:
@@ -40,6 +41,26 @@ targets:
         embed: true
       - target: UsageReport
         embed: true
+  AtempoDev:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - ../Sources/Atempo/DeviceAccount.swift
+      - ../Sources/Atempo/AccountView.swift
+      - ../Sources/Atempo/Appearance.swift
+      - ../Sources/Atempo/MountainArt.swift
+      - ../Sources/Atempo/RhythmSetup.swift
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.atempo.development.iphone
+      INFOPLIST_KEY_CFBundleDisplayName: Atempo iPhone Dev
+      TARGETED_DEVICE_FAMILY: '1,2'
+      SUPPORTS_MACCATALYST: YES
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) ATEMPO_DEV
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    dependencies:
+      - target: AtempoCore
   FocusMonitor:
     type: app-extension
     platform: iOS
@@ -76,3 +97,7 @@ schemes:
     build:
       targets:
         Atempo: all
+  AtempoDev:
+    build:
+      targets:
+        AtempoDev: all

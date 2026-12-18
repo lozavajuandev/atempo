@@ -7,12 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		07BF3091A575160898EF09D5 /* AtempoMobile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C46967686829EA6167EFF81 /* AtempoMobile.swift */; };
+		094B47F713B6E2D7762205D9 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB6972FF488EAEA51E060D5 /* AccountView.swift */; };
 		09B5CF476EC526F10D8F3B6D /* DeviceMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */; };
+		29600F4E1914DDCDD5F9EADA /* DeviceAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9999A86490459C25BB5B7563 /* DeviceAccount.swift */; };
 		34CFF3726F58BBC00E185A85 /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */; };
 		37CBFDAA963F5917D79665F3 /* FocusRhythm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D32CAA9AD8E4E9BA5970F90 /* FocusRhythm.swift */; };
 		3EDB2A615F81AF9ED7F1A6B7 /* Metrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F75D96601F8FEC1C9C15360 /* Metrics.swift */; };
+		46D7A628F47A24F3D987B351 /* DevelopmentPhone.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0D9A15BEBE8FEC29D46565 /* DevelopmentPhone.swift */; };
 		4AD53C3601651D15FB89001A /* FocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */; };
 		4FD8F4755ECE76CE9C5663D0 /* Activity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E3143298CB8B27792928659 /* Activity.swift */; };
+		566894E0B100EE55A337F543 /* RhythmSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D2B618F7840832B3F87EB3C /* RhythmSetup.swift */; };
+		5A6E6999CA41E45263CCB7F7 /* DevelopmentPhone.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0D9A15BEBE8FEC29D46565 /* DevelopmentPhone.swift */; };
 		71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C46967686829EA6167EFF81 /* AtempoMobile.swift */; };
 		724A86DB26D00F6A9AB0EB92 /* MountainArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C7D41823E82470D4A9F74A /* MountainArt.swift */; };
 		8C0B60C49A9B60DBEC8DF545 /* FocusMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A336FEB95A9AAD762354C53B /* FocusMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -22,13 +28,23 @@
 		A8AAC27BB5CD5D2A74A5649E /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB6972FF488EAEA51E060D5 /* AccountView.swift */; };
 		B0ADCF4BF76FECFEA72E8548 /* FocusProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D22356F949CA17D2AEA545 /* FocusProfile.swift */; };
 		B2CF2005813679B38201C554 /* UsageReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D0E2686AC533325DA1C299 /* UsageReport.swift */; };
+		C2B29BBBA24976AF499245F7 /* MountainArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C7D41823E82470D4A9F74A /* MountainArt.swift */; };
+		CC3595D26D17828FB4969DD4 /* libAtempoCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C95F2245995E32861E4628BB /* libAtempoCore.a */; };
 		D8267F31826A5F967B6C992E /* DeviceAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9999A86490459C25BB5B7563 /* DeviceAccount.swift */; };
+		DCE51B7A7A246C7BAB5250A6 /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDF912C4C1D3B67E62D1BDC6 /* Appearance.swift */; };
 		E5635ABCC227A7902AD04753 /* FocusWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD246129A79BE51C67C5289 /* FocusWindow.swift */; };
 		ED0DB29DF70B1EC8B624E67B /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDF912C4C1D3B67E62D1BDC6 /* Appearance.swift */; };
 		FA137FBB501C2999DEA6B5D8 /* Pomodoro.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96D6E790C93FA74BC8385A7 /* Pomodoro.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		1279931002E831EC28A3A62E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 37619CCBFCB961C8BD4A97C1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A689F46F8B57ADF2242EC921;
+			remoteInfo = AtempoCore;
+		};
 		294892FF1EE953886C05010A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 37619CCBFCB961C8BD4A97C1 /* Project object */;
@@ -91,8 +107,10 @@
 		A336FEB95A9AAD762354C53B /* FocusMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FocusMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6D22356F949CA17D2AEA545 /* FocusProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusProfile.swift; sourceTree = "<group>"; };
 		A7D0E2686AC533325DA1C299 /* UsageReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageReport.swift; sourceTree = "<group>"; };
+		AD0D9A15BEBE8FEC29D46565 /* DevelopmentPhone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentPhone.swift; sourceTree = "<group>"; };
 		B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analytics.swift; sourceTree = "<group>"; };
 		B88D37CF6F47637362238556 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		BE1CD01566669739E7477947 /* AtempoDev.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AtempoDev.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BFB6972FF488EAEA51E060D5 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		C95F2245995E32861E4628BB /* libAtempoCore.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libAtempoCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = UsageReport.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -103,6 +121,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		544B7BD2C0B38A997AF8762A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CC3595D26D17828FB4969DD4 /* libAtempoCore.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		57E99FE4FF57A5BD9F9594FB /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -172,6 +198,7 @@
 			isa = PBXGroup;
 			children = (
 				3B099AAA6A1FF57B569A2C25 /* Atempo.app */,
+				BE1CD01566669739E7477947 /* AtempoDev.app */,
 				A336FEB95A9AAD762354C53B /* FocusMonitor.appex */,
 				C95F2245995E32861E4628BB /* libAtempoCore.a */,
 				CAFA0D143A8F007B9B54ACDE /* UsageReport.appex */,
@@ -194,6 +221,7 @@
 			isa = PBXGroup;
 			children = (
 				8C46967686829EA6167EFF81 /* AtempoMobile.swift */,
+				AD0D9A15BEBE8FEC29D46565 /* DevelopmentPhone.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -285,6 +313,25 @@
 			productReference = C95F2245995E32861E4628BB /* libAtempoCore.a */;
 			productType = "com.apple.product-type.library.static";
 		};
+		C882AA8D822DC300F1F63719 /* AtempoDev */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 43ED3ACBEEBC973C48556239 /* Build configuration list for PBXNativeTarget "AtempoDev" */;
+			buildPhases = (
+				71E94F660F6180C7727BA6CF /* Sources */,
+				544B7BD2C0B38A997AF8762A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				299BBDA8523B4A61BF3680DB /* PBXTargetDependency */,
+			);
+			name = AtempoDev;
+			packageProductDependencies = (
+			);
+			productName = AtempoDev;
+			productReference = BE1CD01566669739E7477947 /* AtempoDev.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -312,6 +359,7 @@
 			targets = (
 				A689F46F8B57ADF2242EC921 /* AtempoCore */,
 				4B78969D25E97B8CF3AF9D3C /* Atempo */,
+				C882AA8D822DC300F1F63719 /* AtempoDev */,
 				377ECF6756674DACE09C81F5 /* FocusMonitor */,
 				2B2A5CCF7AED5EB184683A16 /* UsageReport */,
 			);
@@ -338,6 +386,20 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		71E94F660F6180C7727BA6CF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				094B47F713B6E2D7762205D9 /* AccountView.swift in Sources */,
+				DCE51B7A7A246C7BAB5250A6 /* Appearance.swift in Sources */,
+				07BF3091A575160898EF09D5 /* AtempoMobile.swift in Sources */,
+				5A6E6999CA41E45263CCB7F7 /* DevelopmentPhone.swift in Sources */,
+				29600F4E1914DDCDD5F9EADA /* DeviceAccount.swift in Sources */,
+				C2B29BBBA24976AF499245F7 /* MountainArt.swift in Sources */,
+				566894E0B100EE55A337F543 /* RhythmSetup.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B786F510546A986BB269C9D3 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -353,6 +415,7 @@
 				A8AAC27BB5CD5D2A74A5649E /* AccountView.swift in Sources */,
 				ED0DB29DF70B1EC8B624E67B /* Appearance.swift in Sources */,
 				71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */,
+				46D7A628F47A24F3D987B351 /* DevelopmentPhone.swift in Sources */,
 				D8267F31826A5F967B6C992E /* DeviceAccount.swift in Sources */,
 				724A86DB26D00F6A9AB0EB92 /* MountainArt.swift in Sources */,
 				9DCD6B582C7A1F24C76E36DF /* RhythmSetup.swift in Sources */,
@@ -385,6 +448,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		299BBDA8523B4A61BF3680DB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A689F46F8B57ADF2242EC921 /* AtempoCore */;
+			targetProxy = 1279931002E831EC28A3A62E /* PBXContainerItemProxy */;
+		};
 		73975B35ED5E5095A5F999F6 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 377ECF6756674DACE09C81F5 /* FocusMonitor */;
@@ -496,6 +564,7 @@
 				);
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = YES;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
@@ -510,9 +579,34 @@
 				);
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = YES;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		72C6A2C27FFAE6AA5A9D5319 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "Atempo iPhone Dev";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.development.iphone;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ATEMPO_DEV";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
 		};
 		7FEBE85899E3F5583F0DD39F /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -572,6 +666,30 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
+		};
+		A1E87859E3189F4FE571DA52 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "Atempo iPhone Dev";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.development.iphone;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ATEMPO_DEV";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 		A7B777D561216DB797C68D8B /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -678,6 +796,15 @@
 			buildConfigurations = (
 				625B0E97AE4CADC41AE15072 /* Debug */,
 				2ED556EC422A58DA1BC9CD82 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		43ED3ACBEEBC973C48556239 /* Build configuration list for PBXNativeTarget "AtempoDev" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1E87859E3189F4FE571DA52 /* Debug */,
+				72C6A2C27FFAE6AA5A9D5319 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

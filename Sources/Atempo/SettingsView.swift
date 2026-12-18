@@ -49,10 +49,12 @@ struct SettingsView: View {
                 }
             }.pickerStyle(.segmented)
         }
-        Section("Menu bar") {
-            Toggle("Show Atempo in the Dock", isOn: preference(\.showInDock))
-            Text("With the Dock icon hidden, open Atempo from the sunrise in the menu bar.")
-                .font(.caption).foregroundStyle(AtempoTheme.muted)
+        if !model.development {
+            Section("Menu bar") {
+                Toggle("Show Atempo in the Dock", isOn: preference(\.showInDock))
+                Text("With the Dock icon hidden, open Atempo from the sunrise in the menu bar.")
+                    .font(.caption).foregroundStyle(AtempoTheme.muted)
+            }
         }
         Section("Desktop widget") {
             Picker("Timer size", selection: preference(\.desktopWidget)) {

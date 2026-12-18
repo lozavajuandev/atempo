@@ -2,6 +2,15 @@
 
 El objetivo es que cualquier persona pueda medir su tiempo, elegir distracciones y hacer una pausa sin pagar ni crear una cuenta. Una sesión puede transcurrir lejos de la pantalla. El éxito se mide por el tiempo que la persona decidió proteger. No hay rachas, anuncios, clasificaciones ni penalizaciones.
 
+## Probar en local
+
+Desde la raíz del repositorio, ejecuta `./scripts/dev.sh iphone`. Se abre **Atempo iPhone Dev** en una ventana compacta de Mac Catalyst. Vuelve a ejecutar el comando después de cambiar el código. Con `./scripts/dev.sh` se abren también las pruebas de Mac.
+
+- **Dev · 1 / 6** permite saltar a cualquier paso o volver al inicio de la guía.
+- **Dev → Repetir onboarding desde cero** crea una sesión de prueba limpia. **Revisar mi ritmo** mantiene los ajustes de la sesión.
+- Elige apps de ejemplo o simula el permiso denegado. Cuando el temporizador esté activo, puedes saltar a los últimos cinco segundos y comprobar el final. El historial de prueba se mantiene en memoria.
+- Para ejecutar con iOS, abre `Mobile/AtempoMobile.xcodeproj`, selecciona **AtempoDev** y elige un iPhone en Simulator con un entorno de ejecución instalado. La app Dev comparte el código de la interfaz y del temporizador. Las cuentas y los servicios reales de Tiempo en pantalla quedan fuera de esta prueba. Para probar el bloqueo real usa el esquema **Atempo** en un iPhone con firma y permisos.
+
 ## Prototipo para iOS 17+
 
 Abre `AtempoMobile.xcodeproj` y selecciona el esquema Atempo. El proyecto generado está incluido. Tras cambiar archivos o destinos, regénéralo desde esta carpeta con `xcodegen generate`. El cliente y los informes de sesiones reutilizan Swift y AtempoCore. Para verificar tipos desde la raíz usa `./scripts/check-mobile.sh`. Para comprobar el empaquetado sin firma usa el SDK de dispositivo.

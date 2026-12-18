@@ -51,12 +51,18 @@ struct DashboardView: View {
             .navigationSplitViewColumnWidth(min: 175, ideal: 200, max: 240)
             .safeAreaInset(edge: .bottom) {
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 7) {
-                        Circle().fill(model.preferences.trackingEnabled ? AtempoTheme.accent : AtempoTheme.muted).frame(width: 5, height: 5)
-                        Text(model.preferences.trackingEnabled ? "Tracking enabled" : "Tracking paused").font(.caption)
-                    }.foregroundStyle(AtempoTheme.muted)
-                    if model.preview { Text("Sample data preview").font(.caption).foregroundStyle(AtempoTheme.amber) }
-                    Text("App details stay local").font(.caption).foregroundStyle(AtempoTheme.muted)
+                    if model.development {
+                        Label("Dev · Local", systemImage: "hammer")
+                            .foregroundStyle(AtempoTheme.accent)
+                        Text(rhythmText("Sin registro de actividad", "Activity tracking disabled")).font(.caption)
+                    } else {
+                        HStack(spacing: 7) {
+                            Circle().fill(model.preferences.trackingEnabled ? AtempoTheme.accent : AtempoTheme.muted).frame(width: 5, height: 5)
+                            Text(model.preferences.trackingEnabled ? "Tracking enabled" : "Tracking paused").font(.caption)
+                        }.foregroundStyle(AtempoTheme.muted)
+                        if model.preview { Text("Sample data preview").font(.caption).foregroundStyle(AtempoTheme.amber) }
+                        Text("App details stay local").font(.caption).foregroundStyle(AtempoTheme.muted)
+                    }
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             }
         } detail: {
@@ -71,14 +77,31 @@ struct DashboardView: View {
             .foregroundStyle(AtempoTheme.ink)
             .navigationTitle((model.destination ?? .today).rawValue)
             .toolbar {
-                ToolbarItem {
-                    Button {
-                        model.changePreferences { $0.trackingEnabled.toggle() }
-                    } label: {
-                        Label(model.preferences.trackingEnabled ? "Pause tracking" : "Resume tracking",
-                            systemImage: model.preferences.trackingEnabled ? "pause.circle" : "play.circle")
-                    }.help(model.trackingStatus)
-                    .disabled(model.preview)
+                if model.development {
+                    ToolbarItem {
+                        Menu {
+                            Button(rhythmText("Repetir onboarding desde cero", "Restart onboarding")) {
+                                model.resetDevelopment()
+                                DesktopPresentation.shared.apply(model)
+                            }.keyboardShortcut("r", modifiers: [.command, .shift])
+                            Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { model.showOnboarding = true }
+                            Button(rhythmText("Probar informes con ejemplos", "Try sample reports")) {
+                                model.resetDevelopment(samples: true)
+                                DesktopPresentation.shared.apply(model)
+                                model.destination = .reports
+                            }
+                        } label: { Text("Dev") }
+                    }
+                } else {
+                    ToolbarItem {
+                        Button {
+                            model.changePreferences { $0.trackingEnabled.toggle() }
+                        } label: {
+                            Label(model.preferences.trackingEnabled ? "Pause tracking" : "Resume tracking",
+                                systemImage: model.preferences.trackingEnabled ? "pause.circle" : "play.circle")
+                        }.help(model.trackingStatus)
+                        .disabled(model.preview)
+                    }
                 }
             }
         }

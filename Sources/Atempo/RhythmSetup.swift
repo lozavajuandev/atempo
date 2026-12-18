@@ -205,7 +205,22 @@ struct RhythmSetup: View {
             Button { move(-1) } label: {
                 Image(systemName: "chevron.left").frame(width: 36, height: 44, alignment: .leading)
             }.accessibilityLabel(rhythmText("Atrás", "Back")).opacity(step == .welcome ? 0 : 1).disabled(step == .welcome)
+            #if ATEMPO_DEV
+            Menu {
+                Button(rhythmText("Volver al inicio", "Restart guide")) {
+                    draft = initial
+                    move(-step.rawValue)
+                }
+                Divider()
+                ForEach(SetupStep.allCases, id: \.self) { page in
+                    Button("\(page.rawValue + 1) · \(page.title)") { move(page.rawValue - step.rawValue) }
+                }
+            } label: {
+                Label("Dev · \(position)", systemImage: "chevron.down").monospacedDigit()
+            }.fixedSize()
+            #else
             Text(position).monospacedDigit().foregroundStyle(AtempoTheme.muted)
+            #endif
             Spacer()
             Button(reviewing ? rhythmText("Cancelar", "Cancel") : rhythmText("Más tarde", "Later")) {
                 failed = !save(nil)

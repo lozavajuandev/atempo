@@ -12,6 +12,12 @@ Atempo is an open-source alternative to Rize for personal time tracking on Mac. 
 
 Try [optional accounts](Sync/README.md) under **Settings → Data** to manually combine encrypted activity and focus intervals across devices. This requires a self-hosted development server. The [free iPhone prototype](Mobile/README.md) adds a breathing pause and voluntary Screen Time blocking. These experiments are outside the published Mac download.
 
+## Local development
+
+Run `./scripts/dev.sh` from the repository root to rebuild and launch both disposable apps. Use `./scripts/dev.sh mac` or `./scripts/dev.sh iphone` to relaunch just one. Set `ATEMPO_DEV_LANG=en` for English or `ATEMPO_DEV_BUILD_ONLY=1` to check builds without restarting a running copy. The default guide language is Spanish. Development bundles live in `build/dev/` and have separate identities from the personal app.
+
+The **Dev** menu in the guide jumps to any step. From the main window, **Dev → Restart onboarding** clears the trial session and choices. **Review my rhythm** keeps them. Mac can also load sample reports. Development runs do not track real activity, request Screen Time access, sync personal data or overwrite the personal app. The [iPhone guide](Mobile/README.md) covers Catalyst and Simulator.
+
 ## Build and run
 
 ```sh

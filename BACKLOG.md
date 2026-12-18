@@ -1,5 +1,11 @@
 # Backlog
 
+## Local development — 2026-12-18
+
+- [x] Disposable Mac and mobile builds with a Dev menu, repeatable setup, direct access to each step, sample reports on Mac and simulated restrictions on mobile. The regular app can keep running separately.
+- [x] All 62 tests passed, including a full Mac reset after a running timer and sample data. Built the regular Mac app, unsigned iOS app, Dev simulator target and both local Dev apps. Relaunch replaced only the Dev processes. Inspected isolated Mac and Catalyst onboarding views and the mobile home screen.
+- [ ] Verify the interactive flow in an iOS Simulator once the runtime is installed. The simulator build alone does not verify the OS prompts or actual shielding on a signed iPhone.
+
 ## Focus rhythm — 2026-12-18
 
 - [x] Six-step, skippable setup on Mac and iPhone. Review from Focus settings or the idle iPhone screen. Local timer minutes support an optional daily rest prompt.
