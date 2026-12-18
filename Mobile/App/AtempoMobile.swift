@@ -23,7 +23,6 @@ import SwiftUI
 struct FocusView: View {
     @ObservedObject var account: AccountSession
     @Environment(\.scenePhase) private var phase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showPicker = false
     @State private var confirmStop = false
     #if ATEMPO_DEV
@@ -31,6 +30,8 @@ struct FocusView: View {
     @State private var rhythmCompleted = false
     @State private var guidedStart = true
     @State private var dailyFocusMinutes = 0
+    @State private var taskEnabled = false
+    @State private var task = ""
     @State private var stored = Data()
     @State private var shieldIndex = 0
     @State private var authorized = false
@@ -46,6 +47,8 @@ struct FocusView: View {
     @AppStorage("rhythmCompleted") private var rhythmCompleted = false
     @AppStorage("guidedStart") private var guidedStart = true
     @AppStorage("dailyFocusMinutes") private var dailyFocusMinutes = 0
+    @AppStorage("focusTaskEnabled") private var taskEnabled = false
+    @AppStorage("focusTask") private var task = ""
     private var authorized: Bool { authorization.authorizationStatus == .approved }
     private var count: Int { selection.applicationTokens.count }
     private var hasSelection: Bool { count > 0 || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }
@@ -58,6 +61,14 @@ struct FocusView: View {
     @State private var history: [FocusSession] = []
     @State private var error: String?
     @State private var loaded = false
+
+    private var currentRhythm: FocusRhythm {
+        var aids: Set<FocusAid> = []
+        if taskEnabled { aids.insert(.task) }
+        if authorized && hasSelection { aids.insert(.apps) }
+        if guidedStart { aids.insert(.calm) }
+        return FocusRhythm(minutes: minutes, daily: dailyFocusMinutes, aids: aids)
+    }
 
     private var startTitle: String {
         if authorized && hasSelection {
@@ -72,6 +83,10 @@ struct FocusView: View {
                 Section {
                     VStack(spacing: 16) {
                         if let running {
+                            if taskEnabled && !task.isEmpty {
+                                Text(task).font(.system(.title2, design: .serif)).lineLimit(2)
+                                    .accessibilityLabel(rhythmText("Tarea: \(task)", "Task: \(task)"))
+                            }
                             Text(timerInterval: running.start...running.end, countsDown: true)
                                 .font(.system(size: 62, weight: .light)).monospacedDigit()
                             #if ATEMPO_DEV
@@ -85,15 +100,16 @@ struct FocusView: View {
                                     Button(rhythmText("Terminar la sesión", "End focus"), role: .destructive) { finish(at: Date()) }
                                 }
                         } else if let breath {
-                            TimelineView(.periodic(from: breath, by: 0.25)) { tick in
-                                let elapsed = max(0, tick.date.timeIntervalSince(breath))
-                                Image(systemName: "sunrise").font(.largeTitle)
-                                    .scaleEffect(reduceMotion ? 1 : 1 + 0.18 * sin(.pi * min(elapsed, 8) / 8))
-                                Text(elapsed < 4 ? rhythmText("Inhala", "Breathe in") : rhythmText("Exhala", "Breathe out")).font(.title2)
-                            }
+                            BreathCue(start: breath, height: 210, font: .system(.title, design: .serif))
                             Button(rhythmText("Cancelar", "Cancel")) { self.breath = nil }
                         } else {
-                            Text(rhythmText("Un momento para ti", "A moment to focus")).font(.system(.title, design: .serif))
+                            if taskEnabled {
+                                TextField(rhythmText("¿Qué vas a hacer?", "What will you work on?"), text: $task)
+                                    .font(.system(.title2, design: .serif)).submitLabel(.done).padding(.bottom, 10)
+                                    .overlay(alignment: .bottom) { Rectangle().fill(AtempoTheme.line).frame(height: 1) }
+                            } else {
+                                Text(rhythmText("Un momento para ti", "A moment to focus")).font(.system(.title, design: .serif))
+                            }
                             Picker("Minutes", selection: $minutes) {
                                 ForEach(FocusRhythm.sessions, id: \.self) { Text("\($0) min").tag($0) }
                             }.pickerStyle(.segmented)
@@ -190,15 +206,15 @@ struct FocusView: View {
                 chooseAfterSetup = false
                 requestAccessAndChoose()
             }) {
-                RhythmSetup(initial: FocusRhythm(minutes: minutes, daily: dailyFocusMinutes, guided: guidedStart,
-                                                 activity: authorized && hasSelection),
-                            reviewing: rhythmCompleted) { draft in
+                RhythmSetup(initial: currentRhythm, reviewing: rhythmCompleted) { draft in
                     if let draft {
                         minutes = draft.minutes
                         dailyFocusMinutes = draft.daily
-                        guidedStart = draft.guided
-                        chooseAfterSetup = draft.activity
-                        if !draft.activity { selection = .init() }
+                        guidedStart = draft.aids.contains(.calm)
+                        taskEnabled = draft.aids.contains(.task)
+                        if !taskEnabled { task = "" }
+                        chooseAfterSetup = draft.aids.contains(.apps)
+                        if !chooseAfterSetup { selection = .init() }
                     }
                     rhythmCompleted = true
                     showingSetup = false
@@ -214,7 +230,7 @@ struct FocusView: View {
             }
             .task(id: breath) {
                 guard let breath else { return }
-                do { try await Task.sleep(for: .seconds(8)) } catch { return }
+                do { try await Task.sleep(for: .seconds(BreathGuide.session.duration)) } catch { return }
                 guard self.breath == breath, phase == .active else { return }
                 self.breath = nil
                 start()

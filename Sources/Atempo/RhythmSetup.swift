@@ -20,12 +20,24 @@ struct DailyFocusLine: View {
     }
 }
 
-private enum SetupStep: Int, CaseIterable {
-    case welcome, pace, session, day, privacy, review
+enum SetupStep: Int, CaseIterable {
+    case welcome, aids, session, day, privacy, review
+
+    /// Only ask about what the person picked. Without a choice, the timer is the starting point.
+    static func route(for aids: Set<FocusAid>) -> [SetupStep] {
+        allCases.filter { step in
+            switch step {
+            case .session: return aids.isEmpty || aids.contains(.timer)
+            case .privacy: return aids.contains(.apps)
+            default: return true
+            }
+        }
+    }
+
     var title: String {
         switch self {
         case .welcome: return rhythmText("Este tiempo es tuyo.", "This time is yours.")
-        case .pace: return rhythmText("¿Qué quieres cuidar?", "What needs your attention?")
+        case .aids: return rhythmText("¿Cómo quieres mejorar tu foco?", "What would help you focus?")
         case .session: return rhythmText("Encuentra tu ritmo.", "Find your rhythm.")
         case .day: return rhythmText("¿Cuándo es suficiente?", "How much feels right?")
         case .privacy: return rhythmText("Tú eliges.", "It’s your choice.")
@@ -34,9 +46,52 @@ private enum SetupStep: Int, CaseIterable {
     }
 }
 
+extension FocusAid {
+    var title: String {
+        switch self {
+        case .task: return rhythmText("Una tarea a la vez", "One task at a time")
+        case .apps:
+            #if os(macOS)
+            return rhythmText("Ver en qué se va mi tiempo", "See where my time goes")
+            #else
+            return rhythmText("Bloquear apps", "Block apps")
+            #endif
+        case .calm: return rhythmText("Sesiones de calma", "Calm sessions")
+        case .timer: return rhythmText("Temporizadores", "Timers")
+        }
+    }
+    var detail: String {
+        switch self {
+        case .task: return rhythmText("Escribe qué vas a hacer.", "Write down what you’ll do.")
+        case .apps:
+            #if os(macOS)
+            return rhythmText("Registra tus apps, solo en este Mac.", "Tracks your apps, only on this Mac.")
+            #else
+            return rhythmText("Pausa lo que te distrae.", "Pause what distracts you.")
+            #endif
+        case .calm: return rhythmText("Respira antes de cada sesión.", "Breathe before each session.")
+        case .timer: return rhythmText("Decide cuánto dura cada sesión.", "Set how long each session lasts.")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .task: return "pencil.line"
+        case .apps:
+            #if os(macOS)
+            return "clock"
+            #else
+            return "hand.raised"
+            #endif
+        case .calm: return "wind"
+        case .timer: return "timer"
+        }
+    }
+}
+
 /// Interpolate along the trail rather than across the sky between steps.
 private struct SetupWalker: View, Animatable {
     var progress: Double
+    let destination: Double
     let size: CGSize
     var animatableData: Double {
         get { progress }
@@ -45,53 +100,113 @@ private struct SetupWalker: View, Animatable {
     var body: some View {
         let x = AscentTrail.start + progress * (AscentTrail.summit - AscentTrail.start)
         let height = min(size.height * 0.225, 42)
-        let stage = progress * Double(SetupStep.allCases.count - 1)
-        let walking = abs(stage - stage.rounded()) > 0.01
-        Hiker(elapsed: progress * 12.5, walking: walking, x: x, terrainSize: size)
+        Hiker(elapsed: progress * 12.5, walking: abs(progress - destination) > 0.002, x: x, terrainSize: size)
             .frame(width: height, height: height * 1.2)
             .position(x: size.width * x, y: size.height * AscentTrail.altitudeY(x) - height * 0.5)
     }
 }
 
-/// The same mountain as the timer. The hiker moves with the setup steps, independently of session history.
-private struct SetupMountain: View {
-    let step: SetupStep
-    let breath: Date?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// What the person packs for the climb: a flag for the task at the summit and cairns that pace the trail.
+private struct TrailMarks: View, Animatable {
+    var flag: Double
+    var cairns: Double
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(flag, cairns) }
+        set { flag = newValue.first; cairns = newValue.second }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let unit = min(size.height / 136, 1.5)
+            func ground(_ x: Double) -> CGPoint { CGPoint(x: size.width * x, y: size.height * AscentTrail.altitudeY(x)) }
+            if flag > 0.01 {
+                let foot = ground(AscentTrail.summit + 0.022)
+                let top = CGPoint(x: foot.x, y: foot.y - 25 * unit * flag)
+                var pole = Path()
+                pole.move(to: foot)
+                pole.addLine(to: top)
+                context.stroke(pole, with: .color(AtempoTheme.ink), style: StrokeStyle(lineWidth: 1.4 * unit, lineCap: .round))
+                var cloth = Path()
+                cloth.move(to: top)
+                cloth.addQuadCurve(to: CGPoint(x: top.x + 15 * unit * flag, y: top.y + 5 * unit),
+                                   control: CGPoint(x: top.x + 8 * unit * flag, y: top.y - 1 * unit))
+                cloth.addLine(to: CGPoint(x: top.x, y: top.y + 10 * unit * flag))
+                cloth.closeSubpath()
+                context.fill(cloth, with: .color(AtempoTheme.accent.opacity(flag)))
+            }
+            for index in 0..<4 {
+                // Each cairn settles a moment after the one below it on the trail.
+                let grown = min(1, max(0, cairns * 1.9 - Double(index) * 0.3))
+                guard grown > 0.01 else { continue }
+                var y = ground(0.40 + 0.105 * Double(index)).y
+                let x = ground(0.40 + 0.105 * Double(index)).x
+                for (width, height) in [(9.0, 4.6), (6.6, 3.8), (4.2, 3.0)] {
+                    let w = width * unit * grown, h = height * unit * grown
+                    context.fill(Path(ellipseIn: CGRect(x: x - w / 2, y: y - h, width: w, height: h)),
+                                 with: .color(AtempoTheme.ink.opacity(0.92 * grown)))
+                    y -= h * 0.94
+                }
+            }
+        }
+    }
+}
+
+/// Distractions lie over the trail as dotted mist. Dealing with them opens the way.
+private struct TrailMist: View {
+    let present: Bool
+    private static let grains: [(x: Double, y: Double, size: Double)] = {
+        var seed: UInt64 = 4021
+        func random() -> Double {
+            seed = seed &* 6364136223846793005 &+ 1
+            return Double(seed >> 40) / 16777216
+        }
+        return (0..<1500).map { _ in
+            let x = 0.36 + 0.5 * random()
+            let spread = (random() + random() + random() - 1.5) * 0.2
+            let wave = 0.035 * sin(x * 31) + 0.02 * sin(x * 57)
+            return (x, AscentTrail.altitudeY(x) - 0.045 + wave + spread, 0.6 + 1.0 * random())
+        }
+    }()
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size
-            let progress = Double(step.rawValue) / Double(SetupStep.allCases.count - 1)
+            ForEach([false, true], id: \.self) { right in
+                Canvas { context, size in
+                    var path = Path()
+                    for (index, grain) in Self.grains.enumerated() where (index % 2 == 0) == right {
+                        path.addEllipse(in: CGRect(x: size.width * grain.x, y: size.height * grain.y,
+                                                   width: grain.size, height: grain.size))
+                    }
+                    context.fill(path, with: .color(AtempoTheme.ink.opacity(0.62)))
+                }
+                .offset(x: present ? 0 : proxy.size.width * (right ? 0.16 : -0.16), y: present ? 0 : -proxy.size.height * 0.05)
+                .opacity(present ? 1 : 0)
+            }
+        }
+    }
+}
+
+/// The same mountain as the timer. The hiker moves with the setup steps, independently of session history.
+private struct SetupLandscape: View {
+    let progress: Double
+    let aids: Set<FocusAid>
+    let misty: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
             ZStack {
                 MountainBackdrop()
-                TimelineView(.animation(minimumInterval: 1 / 20, paused: reduceMotion || breath == nil)) { time in
-                    let elapsed = min(8, max(0, time.date.timeIntervalSince(breath ?? time.date)))
-                    let pulse = reduceMotion ? 0 : pow(sin(elapsed * .pi / 8), 2)
-                    Canvas { context, bounds in
-                        let radius = bounds.width / 2
-                        var dust = Path()
-                        var seed: UInt64 = 715
-                        func random() -> Double {
-                            seed = seed &* 6364136223846793005 &+ 1
-                            return Double(seed >> 40) / 16777216
-                        }
-                        for index in 1...1250 {
-                            let a = random() * 2 * .pi
-                            let r = radius * (index < 1030 ? sqrt(random()) : 1 - 0.05 * random())
-                            let dot = 0.34 + 0.6 * random()
-                            dust.addEllipse(in: CGRect(x: radius + r * cos(a), y: radius + r * sin(a), width: dot, height: dot))
-                        }
-                        context.fill(dust, with: .color(AtempoTheme.accent.opacity(0.85)))
-                    }
-                    .frame(width: size.height * 0.18, height: size.height * 0.18)
-                    .scaleEffect(1 + pulse * 0.96)
-                    .position(x: size.width * 0.37, y: size.height * 0.21)
-                }
-                SetupWalker(progress: progress, size: size)
+                TrailMarks(flag: aids.contains(.task) ? 1 : 0, cairns: aids.contains(.timer) ? 1 : 0)
+                SetupWalker(progress: progress, destination: progress, size: proxy.size)
+                TrailMist(present: misty)
             }
         }.accessibilityHidden(true).allowsHitTesting(false)
     }
+}
+
+private struct LandscapeBounds: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
 struct RhythmSetup: View {
@@ -102,7 +217,12 @@ struct RhythmSetup: View {
     private let save: (FocusRhythm?) -> Bool
     @State private var draft: FocusRhythm
     @State private var step: SetupStep = .welcome
+    @State private var route: [SetupStep]
     @State private var breath: Date?
+    /// The breathing scene has taken over the guide.
+    @State private var open = false
+    /// The breath is over and the hiker is on the way to the next step.
+    @State private var arrived = false
     @State private var failed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var headingFocused: Bool
@@ -114,15 +234,23 @@ struct RhythmSetup: View {
         self.hasProfile = hasProfile
         self.websiteDetails = websiteDetails
         self.save = save
-        _draft = State(initialValue: initial)
+        // Reviewing always offers the session length, since that is the usual reason to come back.
+        // A first visit starts blank, apart from tracking someone had already turned on.
+        let draft = FocusRhythm(minutes: initial.minutes, rest: initial.rest, daily: initial.daily,
+                                aids: reviewing ? initial.aids.union([.timer]) : initial.aids.intersection([.apps]))
+        _draft = State(initialValue: draft)
+        _route = State(initialValue: SetupStep.route(for: draft.aids))
     }
 
-    private var position: String { "\(step.rawValue + 1) / \(SetupStep.allCases.count)" }
+    private var index: Int { route.firstIndex(of: step) ?? 0 }
+    private var position: String { "\(index + 1) / \(route.count)" }
+    /// Fixed per step, so adding or removing steps never sends the hiker back down.
+    private func progress(to step: SetupStep) -> Double { Double(step.rawValue) / Double(SetupStep.allCases.count - 1) }
     private var buttonTitle: String {
-        if step == .welcome { return rhythmText("Encontrar mi ritmo", "Find my rhythm") }
+        if step == .welcome { return rhythmText("Respirar un momento", "Take a breath") }
         if step == .review {
             #if os(iOS)
-            if draft.activity { return rhythmText("Guardar y elegir apps", "Save and choose apps") }
+            if draft.aids.contains(.apps) { return rhythmText("Guardar y elegir apps", "Save and choose apps") }
             #endif
             return rhythmText("Guardar mi ritmo", "Save my rhythm")
         }
@@ -130,13 +258,40 @@ struct RhythmSetup: View {
     }
 
     var body: some View {
+        guide
+            .allowsHitTesting(breath == nil).accessibilityHidden(breath != nil)
+            .animation(open ? .easeOut(duration: 0.7) : .easeInOut(duration: 0.8).delay(reduceMotion ? 0 : 1.4)) {
+                $0.opacity(open ? 0 : 1)
+            }
+            .overlayPreferenceValue(LandscapeBounds.self) { anchor in
+                if let breath, let anchor {
+                    GeometryReader { proxy in
+                        BreathScene(start: breath, origin: proxy[anchor], open: open, onOpen: {
+                            withAnimation(.easeInOut(duration: reduceMotion ? 0.6 : 2.2)) { open = true }
+                        }, onFinish: finishBreath) {
+                            SetupLandscape(progress: arrived ? progress(to: .aids) : 0, aids: draft.aids,
+                                           misty: arrived && !draft.aids.contains(.apps))
+                        }
+                    }
+                }
+            }
+            .foregroundStyle(AtempoTheme.ink).background(AtempoTheme.paper.ignoresSafeArea())
+            .tint(AtempoTheme.accent)
+            .interactiveDismissDisabled(!reviewing)
+            .onChange(of: draft.aids) {
+                // Declining later in the guide keeps the remaining steps in place.
+                if step == .aids { route = SetupStep.route(for: draft.aids) }
+            }
+    }
+
+    private var guide: some View {
         Group {
             #if os(macOS)
             HStack(spacing: 0) {
                 VStack(spacing: 28) {
                     Spacer()
                     brand
-                    SetupMountain(step: step, breath: breath).frame(height: 190)
+                    landscape.frame(height: 190)
                     progress
                     Spacer()
                 }.frame(width: 340).background(AtempoTheme.surface)
@@ -152,11 +307,10 @@ struct RhythmSetup: View {
                 ScrollViewReader { reader in
                     ScrollView {
                         VStack(spacing: 18) {
-                            brand.id("top")
-                            SetupMountain(step: step, breath: breath)
-                                .frame(height: step == .welcome ? 202 : 136)
+                            brand
+                            landscape.frame(height: step == .welcome ? 202 : 136)
                             content.padding(.horizontal, 25)
-                        }.padding(.vertical, 10)
+                        }.padding(.vertical, 10).id("top")
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .onChange(of: step) { reader.scrollTo("top", anchor: .top) }
@@ -166,14 +320,22 @@ struct RhythmSetup: View {
             }
             #endif
         }
-        .foregroundStyle(AtempoTheme.ink).background(AtempoTheme.paper.ignoresSafeArea())
-        .tint(AtempoTheme.accent)
-        .interactiveDismissDisabled(!reviewing)
-        .task(id: breath) {
-            guard let breath else { return }
-            do { try await Task.sleep(for: .seconds(8)) } catch { return }
-            if self.breath == breath { self.breath = nil }
+    }
+
+    private var landscape: some View {
+        let calm = breath == nil && step != .welcome && draft.aids.contains(.calm)
+        return GeometryReader { proxy in
+            let moon = SetupMoon.frame(in: CGRect(origin: .zero, size: proxy.size))
+            SetupLandscape(progress: progress(to: step), aids: draft.aids,
+                           misty: step == .aids && !draft.aids.contains(.apps))
+            MoonDust(fullness: calm ? 1 : 0, loose: calm ? 1 : 0)
+                .frame(width: moon.width * MoonDust.reach, height: moon.height * MoonDust.reach)
+                .position(x: moon.midX, y: moon.midY)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 1.1), value: calm)
         }
+        // The breathing scene draws this same landscape while it is open.
+        .opacity(breath == nil || reduceMotion ? 1 : 0)
+        .anchorPreference(key: LandscapeBounds.self, value: .bounds) { $0 }
     }
 
     private var brand: some View {
@@ -194,7 +356,7 @@ struct RhythmSetup: View {
     }
     private var progress: some View {
         HStack(spacing: 7) {
-            ForEach(SetupStep.allCases, id: \.self) { item in
+            ForEach(route, id: \.self) { item in
                 Capsule().fill(item.rawValue <= step.rawValue ? AtempoTheme.accent : AtempoTheme.line)
                     .frame(width: item == step ? 21 : 5, height: 5)
             }
@@ -208,12 +370,12 @@ struct RhythmSetup: View {
             #if ATEMPO_DEV
             Menu {
                 Button(rhythmText("Volver al inicio", "Restart guide")) {
-                    draft = initial
-                    move(-step.rawValue)
+                    draft = FocusRhythm()
+                    jump(to: .welcome)
                 }
                 Divider()
                 ForEach(SetupStep.allCases, id: \.self) { page in
-                    Button("\(page.rawValue + 1) · \(page.title)") { move(page.rawValue - step.rawValue) }
+                    Button("\(page.rawValue + 1) · \(page.title)") { jump(to: page) }
                 }
             } label: {
                 Label("Dev · \(position)", systemImage: "chevron.down").monospacedDigit()
@@ -235,20 +397,58 @@ struct RhythmSetup: View {
             }
             Button {
                 if step == .review { failed = !save(draft) }
+                else if step == .welcome { breathe() }
                 else { move(1) }
             } label: {
-                Text(buttonTitle).font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
+                HStack(spacing: 9) {
+                    if step == .welcome { Image(systemName: "wind").accessibilityHidden(true) }
+                    Text(buttonTitle)
+                }.font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(AtempoTheme.onAccent).background(AtempoTheme.accent, in: Capsule())
                     .contentShape(Capsule())
             }.buttonStyle(.plain).keyboardShortcut(.defaultAction)
+            if step == .welcome {
+                Button { move(1) } label: {
+                    Text(rhythmText("Seguir sin respirar", "Continue without it")).foregroundStyle(AtempoTheme.muted)
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
         }
     }
     private func move(_ direction: Int) {
-        guard let next = SetupStep(rawValue: step.rawValue + direction) else { return }
-        breath = nil
+        guard breath == nil, route.indices.contains(index + direction) else { return }
+        go(to: route[index + direction])
+    }
+    private func go(to next: SetupStep) {
         failed = false
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { step = next }
         headingFocused = true
+    }
+    #if ATEMPO_DEV
+    private func jump(to page: SetupStep) {
+        route = SetupStep.route(for: draft.aids)
+        if !route.contains(page) { route = SetupStep.allCases }
+        go(to: page)
+    }
+    #endif
+
+    private func breathe() {
+        guard breath == nil else { return }
+        failed = false
+        arrived = false
+        breath = Date()
+    }
+    /// Swap the step behind the open scene, then let the landscape carry the person to it.
+    private func finishBreath() {
+        guard breath != nil, !arrived else { return }
+        step = .aids
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.6 : 2), completionCriteria: .logicallyComplete) {
+            arrived = true
+            open = false
+        } completion: {
+            breath = nil
+            headingFocused = true
+        }
     }
 
     private var content: some View {
@@ -259,24 +459,15 @@ struct RhythmSetup: View {
             case .welcome:
                 hint(rhythmText("Hay días para avanzar y días para ir despacio. Elige cuánto tiempo dedicar a una cosa y cuándo descansar.",
                                 "Some days are for making progress. Others call for a slower pace. Choose how long to focus and when to rest."))
-                Button { breath = breath == nil ? Date() : nil } label: {
-                    HStack {
-                        Image(systemName: "wind")
-                        if let breath {
-                            TimelineView(.periodic(from: breath, by: 1)) { tick in
-                                Text(tick.date.timeIntervalSince(breath) < 4 ? rhythmText("Inhala", "Breathe in") : rhythmText("Exhala", "Breathe out"))
-                            }
-                        } else { Text(rhythmText("Respirar un momento", "Take a breath")) }
-                    }.frame(minHeight: 44).foregroundStyle(AtempoTheme.accent)
-                }.buttonStyle(.plain)
+                hint(rhythmText("Empieza con dos respiraciones lentas. Es menos de medio minuto.",
+                                "Begin with two slow breaths. It takes less than half a minute."))
                 hint(rhythmText("Puedes empezar sin cuenta y cambiar tu plan cuando quieras.", "Start without an account. Change your plan whenever you like."))
-            case .pace:
-                hint(rhythmText("Elige un punto de partida. Podrás ajustar los minutos después.", "Choose a starting point. You can adjust the minutes next."))
-                ForEach(FocusRhythm.Pace.allCases, id: \.self) { pace in
-                    choice(paceName(pace), detail: "\(pace.rawValue) min", selected: draft.minutes == pace.rawValue) {
-                        draft.choose(pace)
-                    }
-                }
+            case .aids:
+                hint(rhythmText("Elige una o varias.", "Pick one or more."))
+                VStack(spacing: 0) { ForEach(FocusAid.allCases, id: \.self, content: aidRow) }
+                    #if os(iOS)
+                    .sensoryFeedback(.selection, trigger: draft.aids)
+                    #endif
             case .session:
                 durationControls
             case .day:
@@ -302,12 +493,26 @@ struct RhythmSetup: View {
         Text(text).font(.body).lineSpacing(2).foregroundStyle(AtempoTheme.muted).fixedSize(horizontal: false, vertical: true)
     }
 
-    private func paceName(_ pace: FocusRhythm.Pace) -> String {
-        switch pace {
-        case .gentle: return rhythmText("Empezar sin prisa", "Start gently")
-        case .balanced: return rhythmText("Hacer una cosa a la vez", "Do one thing at a time")
-        case .deep: return rhythmText("Profundizar en una idea", "Stay with one idea")
-        }
+    private func aidRow(_ aid: FocusAid) -> some View {
+        let selected = draft.aids.contains(aid)
+        return Button {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.8)) { draft.aids.formSymmetricDifference([aid]) }
+        } label: {
+            HStack(spacing: 13) {
+                Image(systemName: aid.symbol).font(.title3).foregroundStyle(AtempoTheme.accent).frame(width: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(aid.title).font(.body.weight(.medium))
+                    Text(aid.detail).font(.callout).foregroundStyle(AtempoTheme.muted)
+                }.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.title3)
+                    .foregroundStyle(selected ? AtempoTheme.accent : AtempoTheme.muted)
+                    .contentTransition(.symbolEffect(.replace))
+            }.padding(.vertical, 9).frame(minHeight: 48).contentShape(Rectangle())
+                .overlay(alignment: .bottom) {
+                    if aid != FocusAid.allCases.last { Rectangle().fill(AtempoTheme.line).frame(height: 0.5) }
+                }
+        }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])
     }
     private func choice(_ title: String, detail: String = "", selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -328,8 +533,6 @@ struct RhythmSetup: View {
         if hasProfile && changesTimer {
             hint(rhythmText("Se usará el temporizador personalizado. Tu perfil se conserva.", "This switches to Custom. Your saved profile stays intact."))
         }
-        #else
-        Toggle(rhythmText("Respirar 8 segundos antes de empezar", "Breathe for 8 seconds before starting"), isOn: $draft.guided)
         #endif
     }
     private var changesTimer: Bool { initial.minutes != draft.minutes || initial.rest != draft.rest }
@@ -348,30 +551,37 @@ struct RhythmSetup: View {
         #if os(macOS)
         hint(rhythmText("Puedes registrar qué app está en primer plano y cuánto tiempo la usas. Se excluye la inactividad.",
                         "You can track the app in front and how long you use it. Idle time is excluded."))
-        choice(rhythmText("Solo temporizador", "Timer only"), selected: !draft.activity) { draft.activity = false }
-        choice(rhythmText("Registrar uso de apps en este Mac", "Track apps on this Mac"), selected: draft.activity) { draft.activity = true }
+        choice(rhythmText("Solo temporizador", "Timer only"), selected: !draft.aids.contains(.apps)) { draft.aids.remove(.apps) }
+        choice(rhythmText("Registrar uso de apps en este Mac", "Track apps on this Mac"), selected: draft.aids.contains(.apps)) { draft.aids.insert(.apps) }
         hint(websiteDetails
              ? rhythmText("El registro es local e incluye los dominios de los navegadores que ya autorizaste.", "Tracking stays local and includes domains from browsers you already enabled.")
              : rhythmText("El registro es local. Los sitios web se activan aparte en Ajustes.", "Tracking is local. Website details are a separate choice in Settings."))
         #else
         hint(rhythmText("Puedes pausar distracciones durante cada sesión. Al guardar, iOS te pedirá acceso a Tiempo en pantalla si hace falta.",
                         "You can pause distractions during focus. After you save, iOS will ask for Screen Time access if needed."))
-        choice(rhythmText("Solo temporizador", "Timer only"), selected: !draft.activity) { draft.activity = false }
-        choice(rhythmText("Elegir apps para pausar", "Choose apps to pause"), selected: draft.activity) { draft.activity = true }
+        choice(rhythmText("Solo temporizador", "Timer only"), selected: !draft.aids.contains(.apps)) { draft.aids.remove(.apps) }
+        choice(rhythmText("Elegir apps para pausar", "Choose apps to pause"), selected: draft.aids.contains(.apps)) { draft.aids.insert(.apps) }
         hint(rhythmText("Las apps solo se bloquean al iniciar una sesión. Puedes terminar antes.", "Apps are shielded only when you start a session. You can end it early."))
         #endif
     }
     @ViewBuilder private var review: some View {
-        let off = rhythmText("Sin meta", "Off")
+        let off = rhythmText("No", "Off")
         LabeledContent(rhythmText("Concentración", "Focus"), value: "\(draft.minutes) min")
         #if os(macOS)
         LabeledContent(rhythmText("Pausa corta", "Short break"), value: "\(draft.rest) min")
-        LabeledContent(rhythmText("Uso de apps", "App tracking"), value: draft.activity ? rhythmText("En este Mac", "On this Mac") : rhythmText("No", "Off"))
-        #else
-        LabeledContent(rhythmText("Respiración", "Breathing"), value: draft.guided ? "8 s" : rhythmText("No", "Off"))
-        LabeledContent(rhythmText("Pausar apps", "Pause apps"), value: draft.activity ? rhythmText("Elegir al guardar", "Choose after saving") : rhythmText("No", "Off"))
         #endif
-        LabeledContent(rhythmText("Referencia diaria", "Daily focus"), value: draft.daily == 0 ? off : "\(draft.daily) min")
+        LabeledContent(rhythmText("Escribir la tarea", "Write down the task"),
+                       value: draft.aids.contains(.task) ? rhythmText("Antes de empezar", "Before starting") : off)
+        LabeledContent(rhythmText("Respiración", "Breathing"),
+                       value: draft.aids.contains(.calm) ? "\(Int(BreathGuide.session.duration)) s" : off)
+        #if os(macOS)
+        LabeledContent(rhythmText("Uso de apps", "App tracking"),
+                       value: draft.aids.contains(.apps) ? rhythmText("En este Mac", "On this Mac") : off)
+        #else
+        LabeledContent(rhythmText("Bloquear apps", "Block apps"),
+                       value: draft.aids.contains(.apps) ? rhythmText("Elegir al guardar", "Choose after saving") : off)
+        #endif
+        LabeledContent(rhythmText("Referencia diaria", "Daily focus"), value: draft.daily == 0 ? rhythmText("Sin meta", "Off") : "\(draft.daily) min")
         Divider()
         hint(rhythmText("Tú decides cuándo empezar. Si hoy necesitas menos tiempo, también está bien.",
                         "You decide when to start. It’s okay if you need less time today."))

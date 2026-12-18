@@ -9,7 +9,7 @@ final class DevelopmentTests: XCTestCase {
         XCTAssertTrue(model.preview)
         XCTAssertTrue(model.showOnboarding)
         XCTAssertTrue(model.activity.isEmpty)
-        XCTAssertTrue(model.finishOnboarding(FocusRhythm(minutes: 45, daily: 90, activity: true)))
+        XCTAssertTrue(model.finishOnboarding(FocusRhythm(minutes: 45, daily: 90, aids: [.apps])))
         XCTAssertFalse(model.showOnboarding)
         XCTAssertEqual(model.preferences.timerConfiguration.focus, 2700)
         model.startFocus()
@@ -28,5 +28,24 @@ final class DevelopmentTests: XCTestCase {
         XCTAssertTrue(model.liveActivity.isEmpty)
         XCTAssertThrowsError(try model.sharedSnapshot(in: DateInterval(start: Date(), duration: 60)))
         XCTAssertEqual(UserDefaults.standard.data(forKey: Preferences.key), persisted)
+    }
+
+    @MainActor func testCalmStartBreathesFirstAndCanBeCancelledOrSkipped() {
+        let model = AppModel(development: true)
+        XCTAssertTrue(model.finishOnboarding(FocusRhythm(aids: [.calm, .task])))
+        model.task = "  Chapter one\n"
+        model.startFocus()
+        XCTAssertNotNil(model.breath)
+        XCTAssertEqual(model.timer.phase, .ready)
+        model.cancelBreath()
+        XCTAssertNil(model.breath)
+        XCTAssertEqual(model.timer.phase, .ready)
+        model.start()
+        model.startFocus()
+        XCTAssertNil(model.breath)
+        XCTAssertEqual(model.timer.phase, .running)
+        XCTAssertEqual(model.preferences.task, "Chapter one")
+        model.resetDevelopment()
+        XCTAssertEqual(model.task, "")
     }
 }

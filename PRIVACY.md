@@ -4,7 +4,7 @@ Atempo works offline without an account. There is no telemetry, crash uploader o
 
 ## Setting a rhythm
 
-The guide starts in timer-only mode on a new installation. Skipping discards the draft. Session preferences and the optional daily focus reference stay on the device. Progress uses existing local timer intervals. Trying a breath in the guide creates no session. On Mac, enabling app tracking keeps existing browser choices. On iPhone, choosing to pause apps can request Screen Time access after you save. The timer works if you decline. Switching to timer only clears the current app selection without revoking system permission.
+The guide starts in timer-only mode on a new installation. Skipping discards the draft. Session preferences and the optional daily focus reference stay on the device. Progress uses existing local timer intervals. Trying a breath in the guide creates no session. If you choose to write down a task, the latest one stays in this device’s settings until you replace it or turn the option off. It is not added to history, exports, widgets or shared snapshots. On Mac, enabling app tracking keeps existing browser choices. On iPhone, choosing to pause apps can request Screen Time access after you save. The timer works if you decline. Switching to timer only clears the current app selection without revoking system permission.
 
 ## Optional accounts in development
 

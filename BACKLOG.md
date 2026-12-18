@@ -1,5 +1,12 @@
 # Backlog
 
+## Breathing and focus choices in the guide — 2026-12-18
+
+- [x] Primary breath in step one and a four-choice second step on Mac and iPhone. Tests cover breath timing, the route for each choice, consent, clearing a task when the option is turned off, and cancelling or skipping the breath before a Mac session. All 67 tests passed. Built the Mac release, the unsigned iOS app and both Dev apps.
+- [x] Captured the full iPhone flow in Mac Catalyst in Spanish light and English dark. Rendered the breathing scene and the Mac guide, timer and menu panel offscreen. The Mac was locked, so the moving scene was checked from logged draw values and fixed frames.
+- [ ] Watch the scene live on both platforms. Check Reduce Motion, VoiceOver announcements, large text and iPhone haptics on a device.
+- [ ] Decide whether Mac should pause distracting apps during focus. Today the Mac choice only tracks them.
+
 ## Local development — 2026-12-18
 
 - [x] Disposable Mac and mobile builds with a Dev menu, repeatable setup, direct access to each step, sample reports on Mac and simulated restrictions on mobile. The regular app can keep running separately.

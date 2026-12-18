@@ -6,6 +6,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Added
 
+- 2026-12-18 — The guide now opens with two slow breaths over a full-screen landscape, then carries the hiker to the next step. The second step asks what would help you focus: one task at a time, apps, calm sessions or timers. Choices appear on the mountain, change real settings and decide which steps follow. Sessions can start with a task note on both platforms. Mac sessions can now start with the 8-second breath that iPhone already had.
+
 - 2026-12-18 — Added separate local development apps for Mac and iPhone. Restart setup, revisit any step and exercise timers without collecting real activity. The mobile Dev scheme runs the same SwiftUI screens in Mac Catalyst or an installed iOS Simulator, with a simulated app picker.
 - 2026-12-18 — Mac and iPhone now offer a skippable English and Spanish focus guide. Choose session length, short breaks on Mac or a breathing cue on iPhone, and an optional daily reference. The daily prompt counts local focus time and leaves the timer running. Tracking and Screen Time are opt-in. Existing Mac profiles and completed setup are preserved.
 

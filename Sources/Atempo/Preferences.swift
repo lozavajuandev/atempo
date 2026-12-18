@@ -12,9 +12,17 @@ struct Preferences: Codable {
     var trackingEnabled = false
     var onboardingCompleted = false
     var dailyFocusMinutes = 0
+    var guidedStart = false
+    var taskEnabled = false
+    /// What the person wrote for the current session. It stays in these local settings.
+    var task = ""
     var rhythm: FocusRhythm {
-        FocusRhythm(minutes: Int(timerConfiguration.focus / 60), rest: Int(timerConfiguration.shortBreak / 60),
-                    daily: dailyFocusMinutes, activity: trackingEnabled)
+        var aids: Set<FocusAid> = []
+        if taskEnabled { aids.insert(.task) }
+        if trackingEnabled { aids.insert(.apps) }
+        if guidedStart { aids.insert(.calm) }
+        return FocusRhythm(minutes: Int(timerConfiguration.focus / 60), rest: Int(timerConfiguration.shortBreak / 60),
+                           daily: dailyFocusMinutes, aids: aids)
     }
 
     mutating func completeSetup(_ draft: FocusRhythm?) {
@@ -26,7 +34,10 @@ struct Preferences: Codable {
             timer.shortBreak = Double(draft.rest * 60)
             selectedProfileID = nil
         }
-        trackingEnabled = draft.activity
+        trackingEnabled = draft.aids.contains(.apps)
+        guidedStart = draft.aids.contains(.calm)
+        taskEnabled = draft.aids.contains(.task)
+        if !taskEnabled { task = "" }
         dailyFocusMinutes = draft.daily
     }
     var enabledBrowsers: Set<String> = []
@@ -40,6 +51,7 @@ struct Preferences: Codable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
         case profiles, selectedProfileID, showInDock, desktopWidget, appearance, dailyFocusMinutes
+        case guidedStart, taskEnabled, task
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -56,6 +68,9 @@ struct Preferences: Codable {
         trackingEnabled = try values.decodeIfPresent(Bool.self, forKey: .trackingEnabled) ?? false
         onboardingCompleted = try values.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? false
         dailyFocusMinutes = try values.decodeIfPresent(Int.self, forKey: .dailyFocusMinutes) ?? 0
+        guidedStart = try values.decodeIfPresent(Bool.self, forKey: .guidedStart) ?? false
+        taskEnabled = try values.decodeIfPresent(Bool.self, forKey: .taskEnabled) ?? false
+        task = try values.decodeIfPresent(String.self, forKey: .task) ?? ""
         enabledBrowsers = try values.decodeIfPresent(Set<String>.self, forKey: .enabledBrowsers) ?? []
         rules = try values.decodeIfPresent([TrackingRule].self, forKey: .rules) ?? []
         profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []

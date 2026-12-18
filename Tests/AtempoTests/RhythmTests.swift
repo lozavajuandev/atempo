@@ -11,14 +11,35 @@ final class RhythmTests: XCTestCase {
         XCTAssertFalse(preferences.trackingEnabled)
         XCTAssertEqual(preferences.dailyFocusMinutes, 0)
         var draft = preferences.rhythm
-        draft.choose(.deep)
+        draft.minutes = 45
+        draft.rest = 10
         draft.daily = 90
+        draft.aids = [.task, .calm]
         XCTAssertEqual(preferences.timer.focus, 1500)
         preferences.completeSetup(draft)
         let restored = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences))
         XCTAssertEqual(restored.rhythm, draft)
         XCTAssertEqual(restored.timer.shortBreak, 600)
         XCTAssertFalse(restored.trackingEnabled)
+        XCTAssertTrue(restored.guidedStart)
+        XCTAssertTrue(restored.taskEnabled)
+    }
+
+    func testChoicesShapeTheGuide() {
+        XCTAssertEqual(SetupStep.route(for: []), [.welcome, .aids, .session, .day, .review])
+        XCTAssertEqual(SetupStep.route(for: [.calm]), [.welcome, .aids, .day, .review])
+        XCTAssertEqual(SetupStep.route(for: [.task, .apps]), [.welcome, .aids, .day, .privacy, .review])
+        XCTAssertEqual(SetupStep.route(for: Set(FocusAid.allCases)), SetupStep.allCases)
+    }
+
+    func testTurningChoicesOffClearsWhatTheyEnabled() {
+        var preferences = Preferences()
+        preferences.completeSetup(FocusRhythm(aids: [.task, .apps, .calm]))
+        preferences.task = "Chapter one"
+        XCTAssertEqual(preferences.rhythm.aids, [.task, .apps, .calm])
+        preferences.completeSetup(FocusRhythm(aids: [.apps]))
+        XCTAssertEqual(preferences.rhythm.aids, [.apps])
+        XCTAssertEqual(preferences.task, "")
     }
 
     func testReviewDoesNotRewriteProfilesOrBrowserConsent() {
@@ -28,12 +49,12 @@ final class RhythmTests: XCTestCase {
         preferences.selectedProfileID = profile.id
         preferences.enabledBrowsers = ["browser"]
         var draft = preferences.rhythm
-        draft.activity = true
+        draft.aids = [.apps]
         draft.daily = 60
         preferences.completeSetup(draft)
         XCTAssertEqual(preferences.selectedProfile, profile)
         XCTAssertTrue(preferences.trackingEnabled)
-        draft.choose(.gentle)
+        draft.minutes = 20
         preferences.completeSetup(draft)
         XCTAssertNil(preferences.selectedProfileID)
         XCTAssertEqual(preferences.timer.focus, 1200)

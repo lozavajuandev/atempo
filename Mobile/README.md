@@ -6,7 +6,7 @@ El objetivo es que cualquier persona pueda medir su tiempo, elegir distracciones
 
 Desde la raíz del repositorio, ejecuta `./scripts/dev.sh iphone`. Se abre **Atempo iPhone Dev** en una ventana compacta de Mac Catalyst. Vuelve a ejecutar el comando después de cambiar el código. Con `./scripts/dev.sh` se abren también las pruebas de Mac.
 
-- **Dev · 1 / 6** permite saltar a cualquier paso o volver al inicio de la guía.
+- **Dev · 1 / 5** muestra el paso actual. El total cambia según lo que elijas en el segundo paso. El menú permite saltar a cualquier paso o volver al inicio de la guía.
 - **Dev → Repetir onboarding desde cero** crea una sesión de prueba limpia. **Revisar mi ritmo** mantiene los ajustes de la sesión.
 - Elige apps de ejemplo o simula el permiso denegado. Cuando el temporizador esté activo, puedes saltar a los últimos cinco segundos y comprobar el final. El historial de prueba se mantiene en memoria.
 - Para ejecutar con iOS, abre `Mobile/AtempoMobile.xcodeproj`, selecciona **AtempoDev** y elige un iPhone en Simulator con un entorno de ejecución instalado. La app Dev comparte el código de la interfaz y del temporizador. Las cuentas y los servicios reales de Tiempo en pantalla quedan fuera de esta prueba. Para probar el bloqueo real usa el esquema **Atempo** en un iPhone con firma y permisos.
@@ -23,7 +23,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
 
 ### Primer uso
 
-La guía de seis pasos se puede omitir con **Más tarde**. Para volver a abrirla, toca **Revisar mi ritmo** cuando el temporizador esté en reposo. Puedes probar una respiración sin iniciar el reloj. Al guardar se recuerdan la duración y la preferencia de respiración. La referencia diaria es opcional y solo suma los minutos de concentración de este iPhone. Al alcanzarla se sugiere descansar sin detener la sesión.
+La guía empieza con dos respiraciones lentas, que se pueden saltar, y después pregunta cómo quieres mejorar tu foco: una tarea a la vez, bloquear apps, sesiones de calma o temporizadores. Cada opción cambia un ajuste real y añade solo los pasos que necesita. La tarea se escribe antes de empezar y se queda en este iPhone. La guía se puede omitir con **Más tarde**. Para volver a abrirla, toca **Revisar mi ritmo** cuando el temporizador esté en reposo. Al guardar se recuerdan la duración y la preferencia de respiración. La referencia diaria es opcional y solo suma los minutos de concentración de este iPhone. Al alcanzarla se sugiere descansar sin detener la sesión.
 
 **Guardar y elegir apps** abre el flujo de Tiempo en pantalla. Si deniegas el permiso, el temporizador sigue disponible. Elegir **Solo temporizador** descarta la selección al guardar y conserva los permisos del sistema.
 

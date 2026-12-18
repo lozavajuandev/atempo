@@ -127,7 +127,15 @@ struct TimerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 12 : 20) {
+            if model.preferences.taskEnabled { TaskLine(compact: compact) }
             VStack(alignment: .leading, spacing: compact ? 10 : 16) {
+                if let breath = model.breath {
+                    BreathCue(start: breath, height: compact ? 88 : 132, font: AtempoTheme.heading(compact ? 21 : 29), alignment: .leading)
+                    HStack(spacing: 16) {
+                        Button(rhythmText("Empezar ya", "Start now")) { model.startFocus() }.buttonStyle(BrandedActionStyle())
+                        Button(rhythmText("Cancelar", "Cancel")) { model.cancelBreath() }.buttonStyle(.borderless)
+                    }
+                } else {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(model.timerTitle).font(AtempoTheme.heading(compact ? 21 : 29))
                     Text(model.timer.phase == .running ? "In progress" : model.timer.phase == .paused ? "Paused" : "Ready")
@@ -156,6 +164,7 @@ struct TimerView: View {
                 if !compact {
                     Text("\(rhythm.focus.minutes) min focus · \(rhythm.shortBreak.minutes) min break")
                         .font(.subheadline).foregroundStyle(AtempoTheme.muted)
+                }
                 }
             }
             .padding(compact ? 0 : 24)
@@ -191,6 +200,23 @@ struct TimerView: View {
                 }.font(.caption).foregroundStyle(AtempoTheme.muted)
             }
         }.foregroundStyle(AtempoTheme.ink)
+    }
+}
+
+/// One task for this session, written by the person and kept on this Mac.
+private struct TaskLine: View {
+    @EnvironmentObject private var model: AppModel
+    let compact: Bool
+    var body: some View {
+        let font = AtempoTheme.heading(compact ? 17 : 23)
+        if model.timer.phase == .ready && model.timer.nextKind == .focus {
+            TextField(rhythmText("¿Qué vas a hacer?", "What will you work on?"), text: $model.task)
+                .textFieldStyle(.plain).font(font).padding(.bottom, 8)
+                .overlay(alignment: .bottom) { Rectangle().fill(AtempoTheme.line).frame(height: 1) }
+                .onSubmit { model.startFocus() }
+        } else if !model.task.isEmpty, (model.timer.session?.kind ?? model.timer.nextKind) == .focus {
+            Text(model.task).font(font).lineLimit(2).accessibilityLabel(rhythmText("Tarea: \(model.task)", "Task: \(model.task)"))
+        }
     }
 }
 

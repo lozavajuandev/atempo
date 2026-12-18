@@ -21,6 +21,9 @@ import UserNotifications
     @Published private(set) var now = Date()
     @Published var errorMessage: String?
     @Published var showOnboarding = false
+    @Published var task = ""
+    /// When the breath before a session began. The timer has not started yet.
+    @Published private(set) var breath: Date?
     @Published var destination: Destination? = .today
     @Published var settingsPane: SettingsPane = .focus
     @Published var reportDate = Date() { didSet { reloadHistory() } }
@@ -103,6 +106,7 @@ import UserNotifications
         super.init()
         do {
             if !preview { preferences = try Preferences.load() }
+            task = preferences.task
             preferencesLoaded = true
             store = try HistoryStore(inMemory: preview)
             let idle = Self.idleSeconds()
@@ -128,6 +132,8 @@ import UserNotifications
         preferences = Preferences()
         preferences.appearance = appearance
         timer = PomodoroEngine()
+        breath = nil
+        task = ""
         activity = []
         sessions = []
         pendingSessions = []
@@ -262,11 +268,33 @@ import UserNotifications
             return true
         }
         guard changePreferences({ $0.completeSetup(draft) }) else { return false }
+        if !preferences.taskEnabled { task = "" }
         showOnboarding = false
         return true
     }
-    func start() { timer.start(configuration: preferences.timerConfiguration, at: Date(), monotonic: monotonic, profile: preferences.selectedProfile); checkpoint() }
-    func startFocus() { timer.start(kind: .focus, configuration: preferences.timerConfiguration, at: Date(), monotonic: monotonic, profile: preferences.selectedProfile); checkpoint() }
+    func start() { begin(timer.nextKind) }
+    func startFocus() { begin(.focus) }
+    func cancelBreath() { breath = nil }
+    /// Starting again during the breath skips the rest of it.
+    private func begin(_ kind: SessionKind) {
+        guard timer.phase == .ready else { return }
+        if kind == .focus && preferences.guidedStart && breath == nil {
+            let started = Date()
+            breath = started
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(BreathGuide.session.duration))
+                if let self, self.breath == started { self.begin(.focus) }
+            }
+            return
+        }
+        breath = nil
+        if kind == .focus && preferences.taskEnabled {
+            task = String(task.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+            if task != preferences.task { changePreferences { $0.task = task } }
+        }
+        timer.start(kind: kind, configuration: preferences.timerConfiguration, at: Date(), monotonic: monotonic, profile: preferences.selectedProfile)
+        checkpoint()
+    }
     @discardableResult func saveProfile(_ profile: FocusProfile) -> Bool {
         var value = profile
         value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -303,6 +331,7 @@ import UserNotifications
     private func suspend(sleep: Bool) {
         monitor.stop(at: Date(), monotonic: monotonic)
         if sleep { isSleeping = true }
+        breath = nil
         pause(); checkpoint(finalize: true); capture.invalidate()
     }
     private func wake() {

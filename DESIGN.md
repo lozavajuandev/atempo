@@ -50,7 +50,9 @@ The timer should be the first thing you can read across a desk. Use restrained s
 
 ## First session
 
-Use one question at a time. The hiker moves one stretch of the existing trail per step. Keep the landscape beside the controls on Mac and above the question on iPhone. The dotted moon expands and settles during an optional breath. Reduce Motion keeps it still while the words change. Always allow leaving the guide. Show a quiet invitation to rest when a person reaches their chosen time, with no streaks, penalties or automatic stops.
+Open with a breath. It is the primary action and continuing without it sits right below. The guide fades away, the moon rises to the center and the mountain settles at the foot of the screen. Breathing in gathers loose grains into the moon. Breathing out lets them drift. Words change with each phase and a quiet Continue stays available. When it ends, the same landscape returns to its place and the hiker walks on to the next question. Reduce Motion cross-fades and keeps the moon still while the words change.
+
+Use one question at a time. Each step has a fixed place on the trail, so the hiker never walks back when the route changes. Keep the landscape beside the controls on Mac and above the question on iPhone. What a person picks appears on the mountain: a flag at the summit for a task, cairns along the trail for timers, a full moon for calm sessions and mist that opens when apps are dealt with. Every mark uses dots or ink from the existing palette. Always allow leaving the guide. Show a quiet invitation to rest when a person reaches their chosen time, with no streaks, penalties or automatic stops.
 
 ## Focus
 
