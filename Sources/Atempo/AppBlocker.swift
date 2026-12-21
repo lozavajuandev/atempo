@@ -9,6 +9,8 @@ import SwiftUI
     static let shared = AppBlocker()
     /// The app behind the pause on screen.
     @Published private(set) var covered: BlockedApp?
+    @Published private(set) var siteBrowser: SupportedBrowser?
+    private var openingTab = false
     private var gate = PauseGate()
     private var panel: NSPanel?
     private weak var model: AppModel?
@@ -32,9 +34,20 @@ import SwiftUI
             .receive(on: DispatchQueue.main)
             .sink { [weak self, weak model] apps in
                 guard let self, let model else { return }
-                if apps.isEmpty { self.gate.end(); self.close(); return }
+                if apps.isEmpty {
+                    self.gate.end()
+                    if self.siteBrowser == nil { self.close() }
+                    return
+                }
                 self.quietUntil = model.monotonic + PauseGate.settling
                 self.hideBlocked()
+            }.store(in: &subscriptions)
+        Publishers.CombineLatest(model.$timer, model.$preferences)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] timer, settings in
+                guard let self, let browser = self.siteBrowser, let name = self.covered?.name else { return }
+                if SiteCheck(front: browser.rawValue, preferences: settings, timer: timer, generation: 0) == nil ||
+                    !settings.sites.domains.contains(name) { self.close() }
             }.store(in: &subscriptions)
         // An app can take several seconds to launch and draw its window after it became active.
         model.$now.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
@@ -47,6 +60,10 @@ import SwiftUI
 
     private func came(forward app: NSRunningApplication?) {
         guard let model, let id = app?.bundleIdentifier else { return }
+        if let browser = siteBrowser {
+            if browser.rawValue == id { takeKeyboard(); return }
+            close()
+        }
         switch gate.front(id, in: model.preferences.blocking, during: model.timer, at: model.monotonic) {
         case .none: break
         case .cover(let app): show(app); hideBlocked()
@@ -62,8 +79,31 @@ import SwiftUI
         }
     }
 
+    func showSite(_ rule: String, in browser: SupportedBrowser) {
+        guard panel == nil, model != nil else { return }
+        siteBrowser = browser
+        show(BlockedApp(id: browser.rawValue, name: rule))
+    }
+
     /// Back to whatever was open before. Hiding the paused app already brought it forward.
     func goBack() {
+        if let browser = siteBrowser, let model, let panel {
+            guard !openingTab else { return }
+            openingTab = true
+            let windowID = ObjectIdentifier(panel)
+            model.browsers.newTab(in: browser) { [weak self] opened in
+                Task { @MainActor in
+                    guard let self, let panel = self.panel, ObjectIdentifier(panel) == windowID else { return }
+                    if !opened, let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier == browser.rawValue {
+                        front.hide()
+                        self.model?.errorMessage = rhythmText("No se pudo abrir otra pestaña. Se ocultó el navegador sin cerrarlo.",
+                                                             "Could not open another tab. The browser was hidden without quitting.")
+                    }
+                    self.close()
+                }
+            }
+            return
+        }
         gate.end()
         hideBlocked()
         close()
@@ -71,8 +111,9 @@ import SwiftUI
 
     /// Stops the focus clock, so time in the app never counts as focus.
     func pauseSessionAndOpen() {
-        guard let model, let app = covered else { return }
+        guard panel != nil, let model, let app = covered else { return }
         model.pause()
+        if siteBrowser != nil { close(); return }
         gate.end()
         close()
         NSRunningApplication.runningApplications(withBundleIdentifier: app.id).forEach { $0.unhide() }
@@ -86,7 +127,7 @@ import SwiftUI
     #endif
 
     private func show(_ app: BlockedApp) {
-        if covered?.id != app.id { covered = app }
+        if covered != app { covered = app }
         guard panel == nil, let model, let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         let window = PausePanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.title = rhythmText("Pausa de Sielio Focus", "Sielio Focus pause")
@@ -117,7 +158,10 @@ import SwiftUI
     }
 
     private func close() {
-        guard let window = panel else { return }
+        openingTab = false
+        siteBrowser = nil
+        guard let window = panel else { covered = nil; return }
+        window.ignoresMouseEvents = true
         panel = nil
         NSAnimationContext.runAnimationGroup({ $0.duration = 0.24; window.animator().alphaValue = 0 }, completionHandler: {
             Task { @MainActor in

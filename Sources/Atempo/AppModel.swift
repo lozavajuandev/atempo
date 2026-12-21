@@ -12,8 +12,15 @@ import UserNotifications
     static let shared = AppModel(development: false)
     #endif
     let development: Bool
-    @Published var preferences = Preferences()
-    @Published private(set) var timer = PomodoroEngine()
+    @Published var preferences = Preferences() {
+        didSet {
+            if oldValue.sites != preferences.sites || oldValue.rules != preferences.rules ||
+                oldValue.blocking != preferences.blocking { siteGeneration += 1 }
+        }
+    }
+    @Published private(set) var timer = PomodoroEngine() {
+        didSet { if oldValue.phase != timer.phase { siteGeneration += 1 } }
+    }
     @Published private(set) var activity: [ActivityInterval] = []
     @Published private(set) var sessions: [FocusSession] = []
     @Published private(set) var browserStatus: [String: String] = [:]
@@ -35,7 +42,10 @@ import UserNotifications
     let preview: Bool
     private var store: HistoryStore?
     private var monitor = ActivityMonitor()
-    private let browsers = BrowserActivityProvider()
+    let browsers = BrowserActivityProvider()
+    private var siteGeneration = 0
+    @Published private(set) var siteStatus: [SupportedBrowser: SiteStatus] = [:]
+    enum SiteStatus { case connected, denied, unavailable }
     private var heartbeat: Timer?
     private var workspaceObservers: [NSObjectProtocol] = []
     private var isSessionActive = true
@@ -114,8 +124,10 @@ import UserNotifications
             timer = PomodoroEngine(snapshot: try store?.recover(idleCutoff: cutoff))
             needsRecovery = false
             showOnboarding = !preferences.onboardingCompleted && !preview
-            if development { resetDevelopment() }
-            else if preview { loadPreview(); refreshAnalytics() }
+            if development {
+                resetDevelopment()
+                installObservers()
+            } else if preview { loadPreview(); refreshAnalytics() }
             else {
                 reloadHistory()
                 startPlatformServices()
@@ -128,6 +140,8 @@ import UserNotifications
     /// Discard only the running development copy. The real app never enters this path.
     func resetDevelopment(samples: Bool = false) {
         guard development else { return }
+        siteStatus.removeAll()
+        deniedBrowsers.removeAll()
         let appearance = preferences.appearance
         preferences = Preferences()
         preferences.appearance = appearance
@@ -156,7 +170,7 @@ import UserNotifications
     }
     private func installObservers() {
         let center = NSWorkspace.shared.notificationCenter
-        observe(center, NSWorkspace.didActivateApplicationNotification) { $0.updateForeground() }
+        observe(center, NSWorkspace.didActivateApplicationNotification) { $0.siteGeneration += 1; $0.updateForeground() }
         observe(center, NSWorkspace.willSleepNotification) { model in model.suspend(sleep: true) }
         observe(center, NSWorkspace.screensDidSleepNotification) { model in model.suspend(sleep: true) }
         observe(center, NSWorkspace.didWakeNotification) { $0.wake() }
@@ -179,9 +193,10 @@ import UserNotifications
     private func pulse() {
         now = Date()
         if let finished = timer.tick(at: now, monotonic: monotonic) { complete(finished) }
-        if preview { return }
+        if preview && !development { return }
         sampleActivity()
         queryBrowserIfNeeded()
+        if development { return }
         if now.timeIntervalSince(lastCheckpoint) >= 15 { checkpoint() }
         objectWillChange.send()
     }
@@ -194,37 +209,66 @@ import UserNotifications
         let available = preferences.trackingEnabled && active
         let idle = Self.idleSeconds()
         let previous = capture.browser
-        capture.update(foreground: foreground, preferences: preferences,
+        // A nonactivating pause panel leaves the browser in front. Do not charge
+        // time spent breathing to a tab the person cannot see.
+        let visible = AppBlocker.shared.siteBrowser == nil ? foreground : nil
+        capture.update(foreground: visible, preferences: preferences,
                        active: active && idle < Double(preferences.idleMinutes * 60))
         if capture.browser != previous { lastBrowserQuery = .distantPast }
-        var identity = foreground
+        var identity = visible
         identity?.domain = capture.domain
         if let item = identity, RuleResolver.isExcluded(item, rules: preferences.rules) { identity = nil }
         monitor.sample(identity: identity, at: Date(), monotonic: monotonic, idleSeconds: idle,
             idleThreshold: Double(preferences.idleMinutes * 60), available: available)
         trackingStatus = collectionFailed ? "Tracking stopped — storage error" : !preferences.trackingEnabled ? "Tracking paused" :
             isSleeping || !isSessionActive ? "Tracking paused — Mac inactive" : idle >= Double(preferences.idleMinutes * 60) ? "Idle — time excluded" :
+            AppBlocker.shared.siteBrowser != nil ? "Website paused" :
             identity == nil ? "Excluded activity" : "Tracking \(identity?.domain ?? identity?.appName ?? "activity")"
     }
+    private var siteCheck: SiteCheck? {
+        guard (!preview || development), !isSleeping, isSessionActive, !collectionFailed,
+              preferences.sites.enabled, timer.phase == .running, remaining > 0,
+              AppBlocker.shared.covered == nil, Self.idleSeconds() < Double(preferences.idleMinutes * 60) else { return nil }
+        return SiteCheck(front: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+                         preferences: preferences, timer: timer, generation: siteGeneration)
+    }
+
     private func queryBrowserIfNeeded() {
-        guard !queryInFlight, now.timeIntervalSince(lastBrowserQuery) >= 2,
-              let browser = capture.browser, !deniedBrowsers.contains(browser.rawValue) else { return }
+        guard !queryInFlight else { return }
+        let check = siteCheck
+        guard let browser = check?.browser ?? capture.browser,
+              now.timeIntervalSince(lastBrowserQuery) >= (check == nil ? 2 : 0.8),
+              !deniedBrowsers.contains(browser.rawValue) else { return }
         let id = browser.rawValue
-        let generation = capture.generation
+        // Never promote a blocking-only request to tracking, even if consent changes in flight.
+        let generation = capture.browser == browser ? capture.generation : nil
         queryInFlight = true; lastBrowserQuery = now
         browsers.query(browser) { [weak self] result in
             Task { @MainActor in
                 guard let self else { return }
                 self.queryInFlight = false
-                // Recheck the active app and idle state even if the next heartbeat has not fired.
                 self.updateForeground()
-                guard self.capture.accept(result.domain, generation: generation) else { return }
-                self.browserStatus[id] = result.status
-                if result.denied { self.deniedBrowsers.insert(id) }
-                self.sampleActivity()
+                let canBlock = check != nil && check == self.siteCheck
+                let canTrack = generation.map { self.capture.accept(result.domain, generation: $0) } ?? false
+                guard canBlock || canTrack else { return }
+                if result.denied {
+                    self.deniedBrowsers.insert(id)
+                    self.siteStatus[browser] = .denied
+                }
+                if canTrack {
+                    self.browserStatus[id] = result.status
+                    self.sampleActivity()
+                }
+                guard canBlock else { return }
+                self.siteStatus[browser] = result.denied ? .denied : result.unavailable ? .unavailable : .connected
+                if let host = result.domain, let rule = self.preferences.sites.match(host) {
+                    AppBlocker.shared.showSite(rule, in: browser)
+                    self.sampleActivity()
+                }
             }
         }
     }
+
     func enableBrowser(_ browser: SupportedBrowser, enabled: Bool) {
         guard changePreferences({ p in
             if enabled { p.enabledBrowsers.insert(browser.rawValue) } else { p.enabledBrowsers.remove(browser.rawValue) }
@@ -235,8 +279,11 @@ import UserNotifications
         queryBrowserIfNeeded()
     }
     func retryBrowser(_ browser: SupportedBrowser) {
+        siteStatus[browser] = nil
         deniedBrowsers.remove(browser.rawValue); lastBrowserQuery = .distantPast
-        browserStatus[browser.rawValue] = "Open \(browser.name) to retry"
+        if preferences.enabledBrowsers.contains(browser.rawValue) {
+            browserStatus[browser.rawValue] = "Open \(browser.name) to retry"
+        }
         queryBrowserIfNeeded()
     }
     @discardableResult func changePreferences(_ change: (inout Preferences) -> Void) -> Bool {

@@ -45,13 +45,13 @@ if [[ "$mode" != iphone ]]; then
     args=(--disable-sandbox --configuration debug --scratch-path "$out/swift" -Xswiftc -DATEMPO_DEV)
     swift build "${args[@]}" --product Atempo
     bin="$(swift build "${args[@]}" --show-bin-path)"
-    app="$stage/Atempo Mac Dev.app"
+    app="$stage/Sielio Focus Mac Dev.app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
     cp Resources/Info.plist "$app/Contents/Info.plist"
     plutil -replace CFBundleIdentifier -string org.atempo.development.mac "$app/Contents/Info.plist"
     plutil -replace CFBundleExecutable -string AtempoMacDev "$app/Contents/Info.plist"
     for key in CFBundleName CFBundleDisplayName; do
-        plutil -replace "$key" -string "Atempo Mac Dev" "$app/Contents/Info.plist"
+        plutil -replace "$key" -string "Sielio Focus Mac Dev" "$app/Contents/Info.plist"
     done
     cp -f "$bin/Atempo" "$app/Contents/MacOS/AtempoMacDev"
     cp Resources/Olive.webp Resources/OliveBreeze.mp4 "$app/Contents/Resources/"
@@ -65,7 +65,7 @@ if [[ "$mode" != mac ]]; then
         tail -30 "$out/iphone.log" >&2
         exit 1
     fi
-    app="$stage/Atempo iPhone Dev.app"
+    app="$stage/Sielio Focus iPhone Dev.app"
     ditto "$out/mobile/Build/Products/Debug-maccatalyst/AtempoDev.app" "$app"
     launch_dev "$app" AtempoDev
 fi

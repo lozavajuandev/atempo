@@ -105,8 +105,8 @@ struct BlockingSettings: View {
             Spacer()
             Button(rhythmText("Elegir apps…", "Choose apps…")) { choosing = true }
         }
-        Text(rhythmText("Sielio Focus oculta la app y te invita a respirar. Nunca la cierra. Las páginas web siguen disponibles en el navegador.",
-                        "Sielio Focus hides the app and invites you to breathe. It never quits it. Websites stay available in your browser."))
+        Text(rhythmText("Sielio Focus oculta la app y te invita a respirar. Nunca la cierra.",
+                        "Sielio Focus hides the app and invites you to breathe. It never quits it."))
             .font(.caption).foregroundStyle(AtempoTheme.muted)
             .sheet(isPresented: $choosing) {
                 VStack(alignment: .leading, spacing: 16) {
@@ -164,5 +164,87 @@ struct BlockingLine: View {
         case .running: return rhythmText("Apps en pausa", "Apps paused")
         case .paused: return rhythmText("Disponibles hasta que continúes", "Available until you resume")
         }
+    }
+}
+
+struct SiteBlockingSettings: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var entry = ""
+    @State private var issue: String?
+    private var sites: SiteBlockList { model.preferences.sites }
+
+    var body: some View {
+        Toggle(rhythmText("Bloquear sitios durante las sesiones", "Block websites during focus"),
+               isOn: Binding(get: { sites.enabled }, set: { on in model.changePreferences { $0.sites.enabled = on } }))
+        if sites.enabled {
+            HStack {
+                TextField(rhythmText("Dominio o enlace", "Domain or link"), text: $entry,
+                          prompt: Text("youtube.com"))
+                    .onSubmit(add).onChange(of: entry) { issue = nil }
+                Button(rhythmText("Añadir", "Add"), action: add)
+                    .disabled(entry.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            if let issue { Text(issue).foregroundStyle(.red).font(.callout) }
+            ForEach(sites.domains, id: \.self) { domain in
+                HStack {
+                    Label(domain, systemImage: "globe").lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button(rhythmText("Quitar", "Remove")) { model.changePreferences { $0.sites.remove(domain) } }
+                        .accessibilityLabel(rhythmText("Quitar \(domain)", "Remove \(domain)"))
+                }
+            }
+            Text(rhythmText("Incluye subdominios. Elige los navegadores y permite Automatización al navegar durante una sesión. Solo se comprueba la pestaña activa, incluso en ventanas privadas. El bloqueo no activa el registro.",
+                            "Includes subdomains. Choose browsers and allow Automation when browsing during focus. Only the active tab is checked, including private windows. Blocking doesn’t enable tracking."))
+                .font(.caption).foregroundStyle(AtempoTheme.muted)
+            ForEach(SupportedBrowser.allCases) { browser in
+                browserRow(browser)
+            }
+            if sites.browsers.isEmpty {
+                Text(rhythmText("Elige al menos un navegador para activar el bloqueo.", "Select at least one browser to enable blocking."))
+                    .font(.callout)
+            }
+        }
+    }
+
+    private func browserRow(_ browser: SupportedBrowser) -> some View {
+        let id = browser.rawValue
+        let selected = sites.browsers.contains(id)
+        let excluded = RuleResolver.isExcluded(ActivityIdentity(bundleID: id, appName: browser.name), rules: model.preferences.rules)
+        let blocked = model.preferences.blocking.enabled && model.preferences.blocking.app(id) != nil
+        return VStack(alignment: .leading, spacing: 5) {
+            Toggle(isOn: Binding(get: { selected }, set: { on in
+                model.changePreferences { p in
+                    if on { p.sites.browsers.insert(id) } else { p.sites.browsers.remove(id) }
+                }
+            })) { AppIdentityView(bundleID: id, name: browser.name) }
+            if selected {
+                if blocked { Text(rhythmText("Ya bloqueas la app completa.", "You already block this entire app.")) }
+                else if excluded { Text(rhythmText("Navegador excluido en Apps & sites. No se comprobarán pestañas.", "Browser excluded in Apps & sites. Tabs won’t be checked.")) }
+                else if let status = model.siteStatus[browser] {
+                    switch status {
+                    case .connected: Text(rhythmText("Conectado", "Connected"))
+                    case .unavailable, .denied:
+                        HStack {
+                            Text(status == .denied
+                                 ? rhythmText("Sin acceso. Revisa Privacidad y seguridad → Automatización.", "Access denied. Check Privacy & Security → Automation.")
+                                 : rhythmText("No se pudo consultar la pestaña.", "Could not check the tab."))
+                            Button(rhythmText("Reintentar", "Retry")) { model.retryBrowser(browser) }
+                        }
+                    }
+                }
+            }
+        }.font(.callout)
+    }
+
+    private func add() {
+        guard let domain = SiteBlockList.domain(entry) else {
+            issue = rhythmText("Escribe un dominio como youtube.com o pega un enlace web.", "Enter a domain like youtube.com or paste a web link.")
+            return
+        }
+        guard !sites.domains.contains(domain) else {
+            issue = rhythmText("Ese dominio ya está en la lista.", "That domain is already listed.")
+            return
+        }
+        if model.changePreferences({ $0.sites.add(entry) }) { entry = ""; issue = nil }
     }
 }

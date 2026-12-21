@@ -74,6 +74,7 @@ struct SettingsView: View {
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
         }
         Section(rhythmText("Bloquear apps", "Block apps")) { BlockingSettings() }
+        Section(rhythmText("Bloquear sitios web", "Block websites")) { SiteBlockingSettings() }
         Section("Profiles") { ProfileSettingsView() }
         Section("Custom timer") {
             durationStepper("Focus", keyPath: \.focus, range: 1...120)
@@ -116,7 +117,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            Text("Open an enabled browser to grant Automation access. Only hostnames are saved. Private windows are not always detected; pause tracking for private activity.")
+            Text("Open an enabled browser to grant Automation access. Only hostnames are saved. Private windows may be included. For private browsing, pause tracking and disable website blocking under Focus.")
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
             Button("Automation settings…") {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") { NSWorkspace.shared.open(url) }

@@ -55,3 +55,48 @@ public struct PauseGate: Equatable, Sendable {
         return app == nil ? .none : .uncover
     }
 }
+
+/// Voluntary website pauses have separate consent from app blocking and activity tracking.
+public struct SiteBlockList: Codable, Equatable, Sendable {
+    public var enabled = false
+    public var browsers: Set<String> = []
+    public private(set) var domains: [String] = []
+
+    public init() {}
+
+    /// Accept pasted links but keep only a canonical DNS name. Reject ambiguous inputs.
+    public static func domain(_ input: String) -> String? {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let address = text.contains("://") ? text : "https://" + text
+        guard !text.contains("\\"), let url = URL(string: address),
+              url.user == nil, url.password == nil,
+              var host = ActivityIdentity.hostname(from: address) else { return nil }
+        if host.hasSuffix(".") { host.removeLast() }
+        guard !host.hasPrefix("www.") else { return nil }
+        let labels = host.split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.count >= 2, host.utf8.count <= 253, labels.allSatisfy({ label in
+            (1...63).contains(label.utf8.count) && label.first != "-" && label.last != "-" &&
+                label.utf8.allSatisfy { (97...122).contains($0) || (48...57).contains($0) || $0 == 45 }
+        }) else { return nil }
+        return host
+    }
+
+    @discardableResult public mutating func add(_ input: String) -> Bool {
+        guard let domain = Self.domain(input), !domains.contains(domain) else { return false }
+        domains.append(domain)
+        return true
+    }
+
+    public mutating func remove(_ domain: String) { domains.removeAll { $0 == domain } }
+
+    public func active(during timer: PomodoroEngine) -> Bool {
+        enabled && !domains.isEmpty && !browsers.isEmpty && timer.phase == .running && timer.session?.kind == .focus
+    }
+
+    /// Return the saved rule, never the visited subdomain. Match only across a DNS label boundary.
+    public func match(_ host: String) -> String? {
+        var name = host.lowercased()
+        if name.hasSuffix(".") { name.removeLast() }
+        return domains.first { name == $0 || name.hasSuffix("." + $0) }
+    }
+}

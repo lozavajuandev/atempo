@@ -1,10 +1,10 @@
-# Atempo móvil · iPhone primero
+# Sielio Focus móvil · iPhone primero
 
 El objetivo es que cualquier persona pueda medir su tiempo, elegir distracciones y hacer una pausa sin pagar ni crear una cuenta. Una sesión puede transcurrir lejos de la pantalla. El éxito se mide por el tiempo que la persona decidió proteger. No hay rachas, anuncios, clasificaciones ni penalizaciones.
 
 ## Probar en local
 
-Desde la raíz del repositorio, ejecuta `./scripts/dev.sh iphone`. Se abre **Atempo iPhone Dev** en una ventana compacta de Mac Catalyst. Vuelve a ejecutar el comando después de cambiar el código. Con `./scripts/dev.sh` se abren también las pruebas de Mac.
+Desde la raíz del repositorio, ejecuta `./scripts/dev.sh iphone`. Se abre **Sielio Focus iPhone Dev** en una ventana compacta de Mac Catalyst. Vuelve a ejecutar el comando después de cambiar el código. Con `./scripts/dev.sh` se abren también las pruebas de Mac.
 
 - **Dev · 1 / 5** muestra el paso actual. El total cambia según lo que elijas en el segundo paso. El menú permite saltar a cualquier paso o volver al inicio de la guía.
 - **Dev → Repetir onboarding desde cero** crea una sesión de prueba limpia. **Revisar mi ritmo** mantiene los ajustes de la sesión.

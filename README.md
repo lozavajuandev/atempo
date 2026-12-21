@@ -18,7 +18,7 @@ Try [optional accounts](Sync/README.md) under **Settings → Data** to manually 
 
 Run `./scripts/dev.sh` from the repository root to rebuild and launch both disposable apps. Use `./scripts/dev.sh mac` or `./scripts/dev.sh iphone` to relaunch just one. Set `ATEMPO_DEV_LANG=en` for English or `ATEMPO_DEV_BUILD_ONLY=1` to check builds without restarting a running copy. The default guide language is Spanish. Development bundles live in `build/dev/` and have separate identities from the personal app.
 
-The **Dev** menu in the guide jumps to any step. From the main window, **Dev → Restart onboarding** clears the trial session and choices. **Review my rhythm** keeps them. Mac can also load sample reports. On Mac, **See the pause for an app** shows the blocking screen without a session, and choosing apps to block hides them for real while a trial session runs. Development runs do not track real activity, request Screen Time access, sync personal data or overwrite the personal app. The [iPhone guide](Mobile/README.md) covers Catalyst and Simulator.
+The **Dev** menu in the guide jumps to any step. From the main window, **Dev → Restart onboarding** clears the trial session and choices. **Review my rhythm** keeps them. Mac can also load sample reports. On Mac, **See the pause for an app** shows the blocking screen without a session, and choosing apps to block hides them for real while a trial session runs. Website pauses in Mac Dev also use real browser Automation when explicitly enabled. Development runs do not track real activity, request Screen Time access, sync personal data or overwrite the personal app. The [iPhone guide](Mobile/README.md) covers Catalyst and Simulator.
 
 ## Build and run
 
@@ -48,7 +48,8 @@ Quit the existing app before switching between preview and normal mode. Launch t
 - Sielio Focus sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. In **Settings → Appearance** you can hide the Dock icon and reopen the window from the menu bar.
 - In **Settings → Appearance → Theme** choose **System** (default), **Light** or **Dark**. This changes the dashboard, menu panel and timer widgets without changing macOS or interrupting a session. The choice is local to the app. Preview mode keeps changes in memory.
 - Choose **Small** or **Medium** under **Desktop widget** to keep the timer on your desktop while Sielio Focus runs. Drag it to move it. Choose **Off** to remove it. In preview mode these changes last only until you quit.
-- Block distracting apps during focus. Choose them in the guide or under **Settings → Focus**. Opening one hides it, without quitting it, and shows the mountain with room for one breath. Go back to your task, or pause the session and open the app. No extra macOS permission is needed. Websites are not blocked.
+- Block distracting apps during focus. Choose them in the guide or under **Settings → Focus**. Opening one hides it, without quitting it, and shows the mountain with room for one breath. Go back to your task, or pause the session and open the app. No extra macOS permission is needed.
+- **Settings → Focus → Block websites** lets you add domains or paste web links. Choose Safari, Chrome or Dia and grant Automation when prompted during a session. The active tab is checked about once a second during focus. The pause covers the site and its subdomains after detection, so content may briefly appear and audio can keep playing. Open a new tab to get back to work or breathe and pause focus to view the original. No tabs are closed. Excluding a browser in Apps & sites also disables checks for it.
 - Foreground app time with idle, sleep, and inactive-session exclusion.
 - Optional Safari, Chrome, and Dia hostname tracking through Automation permission.
 - App/site categories and exclusions, daily/weekly/monthly reports, hourly distribution, period comparisons, active focus minutes, and profile totals.
@@ -64,7 +65,7 @@ Reports compare completed calendar periods in full. For the current period, comp
 
 ## Privacy and storage
 
-See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, and timer sessions are persisted. The optional account connects only when you request it. Private browsing is not automatically excluded across browsers; pause tracking for private activity.
+See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, and timer sessions are persisted. The optional account connects only when you request it. Private browsing is not automatically excluded across browsers; disable website blocking and pause tracking for private activity.
 
 History is stored in `~/Library/Application Support/Atempo/history.store` and its SQLite companion files. Preferences are in the `org.atempo.Atempo` defaults domain. Early development installations reuse `Application Support/FocusApp` and import the previous preferences to preserve history. Do not manually remove storage while the app is running. Export first if you want a backup. A database failure stops collection and exposes a retry action; it does not silently create an empty replacement.
 
@@ -88,7 +89,9 @@ Run `./scripts/package-source.sh` from a Git checkout to create `dist/Sielio-Foc
 
 Sielio Focus es una app de código abierto para gestionar tu tiempo digital. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La guía de inicio está en español e inglés. Puedes volver a **Settings → Focus → Revisar mi ritmo** para ajustar la duración, las pausas, el registro de apps y el tiempo diario de concentración. La mayor parte de la interfaz de Mac sigue en inglés. La versión de desarrollo incorpora una [cuenta opcional](Sync/README.md) y un [prototipo gratuito para iPhone](Mobile/README.md).
 
-Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior y Xcode 15 o posterior. Ejecuta `./scripts/test.sh`, luego `./scripts/build-app.sh` y por último `open "dist/Sielio Focus.app" --args --preview`. La vista previa usa datos ficticios. Cierra Sielio Focus y vuelve a abrir la app sin argumentos para elegir entre usar solo el temporizador o activar el registro. Pausa el registro para navegar en privado, ya que la app no siempre reconoce las ventanas privadas.
+En **Settings → Focus → Bloquear sitios web**, añade dominios, elige Safari, Chrome o Dia y permite Automatización al navegar durante una sesión. La pausa cubre los sitios elegidos y sus subdominios cuando detecta la pestaña activa. La página puede llegar a verse y el audio puede continuar. El registro de actividad es independiente.
+
+Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior y Xcode 15 o posterior. Ejecuta `./scripts/test.sh`, luego `./scripts/build-app.sh` y por último `open "dist/Sielio Focus.app" --args --preview`. La vista previa usa datos ficticios. Cierra Sielio Focus y vuelve a abrir la app sin argumentos para elegir entre usar solo el temporizador o activar el registro. Desactiva el bloqueo de sitios y pausa el registro para navegar en privado, ya que la app no siempre reconoce las ventanas privadas.
 
 ## Repository workflow
 
@@ -98,4 +101,4 @@ Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior
 - [RESEARCH.md](RESEARCH.md), [ROADMAP.md](ROADMAP.md): Spanish competitive research and proposed improvement plan; future features are not implemented yet.
 - [BACKLOG.md](BACKLOG.md), [CHANGELOG.md](CHANGELOG.md): work status and release notes.
 
-Manual release checks are intentionally tracked separately from automated evidence. Mac tracking remains local by default. There is no hosted sync service, website blocking, AI classification or imported Apple Screen Time history.
+Manual release checks are intentionally tracked separately from automated evidence. Mac tracking remains local by default. There is no hosted sync service, AI classification or imported Apple Screen Time history.

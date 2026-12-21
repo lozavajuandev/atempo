@@ -1,5 +1,11 @@
 # Backlog
 
+## Website pauses on Mac — 2026-12-21
+
+- [x] Add independent site and browser choices under Focus. Reuse the foreground Automation query for Safari, Chrome and Dia. Never record activity from a blocking-only check. Suppress checks on breaks and invalidate pending decisions on consent, foreground and timer changes.
+- [x] 80 deterministic tests passed, including domain boundaries, preferences, opt-in, exclusion and stale requests. Compiled the three new-tab scripts and reviewed the settings form with sample data.
+- [ ] Exercise real Automation grants, denial and revocation in each browser. Verify returning in a new tab, multiple displays and full-screen windows. This is a voluntary pause after navigation. It does not filter network traffic or mute background audio.
+
 ## Sielio Focus display name — 2026-12-21
 
 - [x] Update the display name on Mac, widget and iPhone, preserving identifiers, history and settings. All 74 Mac tests passed and the Mac app built locally.
@@ -12,7 +18,7 @@
 - [x] Deterministic core tests for when the pause appears, holds and leaves, plus preference, guide and app catalog tests (74 in total).
 - [x] Real blocker against a disposable app: hidden without a permission prompt, still running, pause on screen, reopened by pausing the session and hidden again on resume. The activation event was posted by hand because the display was locked.
 - [ ] On an unlocked display: opening from the Dock and app switcher, full-screen apps, slow launches, several displays, Return and Escape, Reduce Motion and VoiceOver.
-- [ ] Decide on website blocking (AT-401). It needs the browser Automation permission or an extension.
+- [x] Use voluntary website pauses via Automation (AT-401).
 
 ## Breathing and focus choices in the guide — 2026-12-18
 
@@ -130,7 +136,7 @@ The items below are proposals, not implemented features. Version numbers 0.2/0.3
 
 ### Discovery candidates — no implementation commitment
 
-- [ ] [AT-401](ROADMAP.md#at-401) — Validate native/browser distraction blocking, permissions, and distribution. Native app blocking shipped on 2026-12-18. Browser blocking is still open.
+- [ ] [AT-401](ROADMAP.md#at-401) — Validate native/browser distraction blocking, permissions, and distribution. Native app blocking shipped on 2026-12-18. Website pauses use Automation. Live browser validation is still open.
 - [ ] [AT-402](ROADMAP.md#at-402) — Validate opt-in EventKit calendar integration and minimal event storage.
 - [ ] [AT-403](ROADMAP.md#at-403) — Investigate additional browsers and per-browser private-mode capabilities.
 - [ ] [AT-404](ROADMAP.md#at-404) — Validate count-up/extended sessions and licensed local ambient audio.

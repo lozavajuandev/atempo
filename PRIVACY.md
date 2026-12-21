@@ -26,6 +26,8 @@ The [iPhone prototype](Mobile/README.md) keeps its timer history in local prefer
 - Locally configured categories, exclusions, and preferences.
 - On Mac, the bundle identifier and name of each app you choose to block. They stay in this Mac’s settings and are excluded from history, exports, widgets and shared snapshots. Attempts to open a blocked app are not recorded.
 
+Website blocking saves your chosen domains and browser identifiers locally. Pasted links are reduced to a hostname before saving. During running focus, selected browsers share one active-tab query with tracking when both are enabled. With tracking off, no visit or attempt history is saved. The pause shows the matching rule. Choosing to return in a new tab or pressing Escape asks the browser to create one and leaves your original tab intact.
+
 URLs are read transiently inside the browser adapter. Scheme filtering and hostname extraction happen before the result reaches the tracker; paths, queries, fragments, credentials, page/window titles, and content are not persisted or logged. Atempo does not take screenshots or capture key contents. Core Graphics is used for time since input, not to inspect input events.
 
 ## Timer widgets
@@ -36,9 +38,9 @@ The desktop timer reads the running app’s state in memory. In builds signed wi
 
 Foreground app tracking uses AppKit workspace events. App blocking uses the same events during a running focus session, then hides the chosen app through AppKit. The list of installed apps is read when you open the picker and stays in memory. Website tracking uses a per-browser macOS Automation grant and can be disabled. Notification permission is optional. Launch at login uses Apple's ServiceManagement API. No Screen Recording, Full Disk Access, or Accessibility permission is requested by v1.
 
-Excluding an entire browser prevents new tab queries. Pausing tracking, disabling website details, becoming idle or leaving the browser clears the cached hostname and invalidates pending results. A site exclusion still needs to inspect the active hostname to identify the site.
+Excluding an entire browser prevents new tab queries. Pausing tracking, disabling website details, becoming idle or leaving the browser clears the tracking cache and invalidates pending tracking results. Website blocking can still check the active tab independently during focus. A site exclusion still needs to inspect the active hostname to identify the site.
 
-Private windows cannot be reliably recognized through all three browser scripting interfaces. Pause tracking for private activity or disable website tracking. An app/domain exclusion prevents subsequent collection for that identity and hides matching historic time from reports/exports; deletion removes existing history explicitly.
+Private windows cannot be reliably recognized through all three browser scripting interfaces. For private activity, disable website blocking and pause tracking or turn off website tracking. An app/domain exclusion prevents subsequent collection for that identity and hides matching historic time from reports/exports; deletion removes existing history explicitly.
 
 ## Retention and deletion
 

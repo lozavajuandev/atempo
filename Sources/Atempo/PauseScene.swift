@@ -64,7 +64,7 @@ struct PauseScene: View {
         VStack(spacing: 0) {
             HStack(spacing: 9) {
                 AppIdentityView(bundleID: app.id, name: app.name, iconOnly: true, size: 26)
-                Text(rhythmText("\(app.name) en pausa", "\(app.name) is paused"))
+                Text(rhythmText("\(app.name) en pausa", "\(app.name) is paused")).lineLimit(1).truncationMode(.middle)
             }.font(.title3).foregroundStyle(AtempoTheme.muted).accessibilityElement(children: .combine)
             Text(heading).font(AtempoTheme.heading(heading.count > 30 ? 32 : 44)).tracking(heading.count > 30 ? -0.5 : -0.9).multilineTextAlignment(.center).lineLimit(3)
                 .minimumScaleFactor(0.6).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
@@ -101,7 +101,8 @@ struct PauseScene: View {
             HStack(spacing: 26) {
                 if breathed {
                     quiet(rhythmText("Respirar otra vez", "Breathe again"), action: breathe)
-                    quiet(rhythmText("Pausar la sesión y abrir \(app.name)", "Pause the session and open \(app.name)"), action: blocker.pauseSessionAndOpen)
+                    quiet(blocker.siteBrowser == nil ? rhythmText("Pausar la sesión y abrir \(app.name)", "Pause the session and open \(app.name)") :
+                          rhythmText("Pausar la sesión y ver el sitio", "Pause focus and view the site"), action: blocker.pauseSessionAndOpen)
                 } else {
                     quiet(back, action: blocker.goBack)
                 }
@@ -111,7 +112,8 @@ struct PauseScene: View {
         .background { Button("", action: blocker.goBack).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true).disabled(breath != nil) }
     }
     private var back: String {
-        task.isEmpty ? rhythmText("Volver a mi sesión", "Back to my session") : rhythmText("Volver a mi tarea", "Back to my task")
+        if blocker.siteBrowser != nil { return rhythmText("Abrir una pestaña nueva", "Open a new tab") }
+        return task.isEmpty ? rhythmText("Volver a mi sesión", "Back to my session") : rhythmText("Volver a mi tarea", "Back to my task")
     }
     private func quiet(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {

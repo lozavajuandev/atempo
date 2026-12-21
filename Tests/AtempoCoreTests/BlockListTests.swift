@@ -67,3 +67,48 @@ final class BlockListTests: XCTestCase {
         XCTAssertEqual(gate.end(), .none)
     }
 }
+
+extension BlockListTests {
+    func testSiteRulesKeepOnlyDomainsAndMatchWholeLabels() throws {
+        var sites = SiteBlockList()
+        XCTAssertTrue(sites.add(" https://WWW.Example.org:8443/private?query=hidden#fragment "))
+        XCTAssertFalse(sites.add("EXAMPLE.org."))
+        XCTAssertEqual(sites.domains, ["example.org"])
+        XCTAssertEqual(sites.match("example.org"), "example.org")
+        XCTAssertEqual(sites.match("m.news.Example.org."), "example.org")
+        XCTAssertNil(sites.match("notexample.org"))
+        XCTAssertNil(sites.match("example.org.test"))
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(sites), as: UTF8.self).contains("private"))
+        sites.remove("example.org")
+        XCTAssertNil(sites.match("example.org"))
+    }
+
+    func testInvalidWebsiteEntriesDoNotBroadenRules() {
+        for entry in ["", "com", "https://", "example..org", "*.example.org", "-bad.example",
+                      "a b.org", "foo@test.com", "http://user:pass@example.org/", "file:///etc/hosts",
+                      "chrome://settings", "https://.example.com", "https://example.org\\@test.com"] {
+            XCTAssertNil(SiteBlockList.domain(entry), entry)
+        }
+        XCTAssertEqual(SiteBlockList.domain("news.example.org/archive"), "news.example.org")
+    }
+
+    func testSitesOnlyApplyDuringRunningFocusWithExplicitBrowserConsent() {
+        var sites = SiteBlockList()
+        var timer = running()
+        sites.add("example.org")
+        sites.enabled = true
+        XCTAssertFalse(sites.active(during: timer))
+        sites.browsers.insert("browser")
+        XCTAssertTrue(sites.active(during: timer))
+        XCTAssertFalse(sites.active(during: running(.longBreak)))
+        XCTAssertFalse(sites.active(during: running(.shortBreak)))
+        timer.pause(at: start, monotonic: 10)
+        XCTAssertFalse(sites.active(during: timer))
+        timer.resume(at: start, monotonic: 12)
+        XCTAssertTrue(sites.active(during: timer))
+        _ = timer.end(at: start, monotonic: 14)
+        XCTAssertFalse(sites.active(during: timer))
+        sites.enabled = false
+        XCTAssertFalse(sites.active(during: running()))
+    }
+}

@@ -17,6 +17,7 @@ struct Preferences: Codable {
     /// What the person wrote for the current session. It stays in these local settings.
     var task = ""
     var blocking = BlockList()
+    var sites = SiteBlockList()
     var rhythm: FocusRhythm {
         var aids: Set<FocusAid> = []
         if taskEnabled { aids.insert(.task) }
@@ -55,7 +56,7 @@ struct Preferences: Codable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
         case profiles, selectedProfileID, showInDock, desktopWidget, appearance, dailyFocusMinutes
-        case guidedStart, taskEnabled, task, blocking
+        case guidedStart, taskEnabled, task, blocking, sites
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -76,6 +77,10 @@ struct Preferences: Codable {
         taskEnabled = try values.decodeIfPresent(Bool.self, forKey: .taskEnabled) ?? false
         task = try values.decodeIfPresent(String.self, forKey: .task) ?? ""
         blocking = try values.decodeIfPresent(BlockList.self, forKey: .blocking) ?? BlockList()
+        sites = try values.decodeIfPresent(SiteBlockList.self, forKey: .sites) ?? SiteBlockList()
+        guard sites.domains.allSatisfy({ SiteBlockList.domain($0) == $0 }) else {
+            throw DecodingError.dataCorruptedError(forKey: .sites, in: values, debugDescription: "Invalid website block list.")
+        }
         enabledBrowsers = try values.decodeIfPresent(Set<String>.self, forKey: .enabledBrowsers) ?? []
         rules = try values.decodeIfPresent([TrackingRule].self, forKey: .rules) ?? []
         profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []
