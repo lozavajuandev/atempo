@@ -4,6 +4,7 @@
 
 - [x] Add independent site and browser choices under Focus. Reuse the foreground Automation query for Safari, Chrome and Dia. Never record activity from a blocking-only check. Suppress checks on breaks and invalidate pending decisions on consent, foreground and timer changes.
 - [x] 80 deterministic tests passed, including domain boundaries, preferences, opt-in, exclusion and stale requests. Compiled the three new-tab scripts and reviewed the settings form with sample data.
+- [x] Offscreen integration check with a simulated foreground browser and tab responses. Reproduced a stuck pause when AppKit skipped its animation completion. After the fix, a second visit, pause, resume and turning off the list worked without recording activity. The test did not send Apple Events to a real browser.
 - [ ] Exercise real Automation grants, denial and revocation in each browser. Verify returning in a new tab, multiple displays and full-screen windows. This is a voluntary pause after navigation. It does not filter network traffic or mute background audio.
 
 ## Sielio Focus display name — 2026-12-21

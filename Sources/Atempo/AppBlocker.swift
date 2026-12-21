@@ -128,7 +128,12 @@ import SwiftUI
 
     private func show(_ app: BlockedApp) {
         if covered != app { covered = app }
-        guard panel == nil, let model, let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        guard panel == nil else { return }
+        guard let model, let screen = NSScreen.main ?? NSScreen.screens.first else {
+            siteBrowser = nil
+            covered = nil
+            return
+        }
         let window = PausePanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.title = rhythmText("Pausa de Sielio Focus", "Sielio Focus pause")
         window.appearance = model.preferences.appearance.native
@@ -163,13 +168,15 @@ import SwiftUI
         guard let window = panel else { covered = nil; return }
         window.ignoresMouseEvents = true
         panel = nil
-        NSAnimationContext.runAnimationGroup({ $0.duration = 0.24; window.animator().alphaValue = 0 }, completionHandler: {
-            Task { @MainActor in
-                window.orderOut(nil)
-                window.contentView = nil
-                if self.panel == nil { self.covered = nil }
-            }
-        })
+        // AppKit may skip the completion callback when a display is locked or
+        // the window never became visible. Never leave the next tab check waiting.
+        let duration = 0.24
+        NSAnimationContext.runAnimationGroup { $0.duration = duration; window.animator().alphaValue = 0 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+            window.orderOut(nil)
+            window.contentView = nil
+            if self.panel == nil { self.covered = nil }
+        }
     }
 }
 

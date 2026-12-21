@@ -6,6 +6,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Changed
 
+- The Mac pause now releases the panel even when AppKit skips an animation completion, so a later visit can show the pause again.
+
 - Build Sielio Focus.app for native and universal packages. Keep the original executable and bundle identifiers. The development preview has an ad hoc signature and no notarization.
 
 - Renamed the Mac, widget and iPhone interfaces to Sielio Focus. Existing preferences, activity history, app groups and bundle identifiers keep their original keys.
