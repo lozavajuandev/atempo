@@ -6,6 +6,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Changed
 
+- The iPhone home screen now shares the guide’s mountain, with a walker that climbs as the timer runs. Choose a duration, start a guided breath or adjust distractions from home. Screen Time and account settings are under Activity and account. The iPhone Dev app accepts `--focus-home` for an in-memory preview.
+
 - The Mac pause now releases the panel even when AppKit skips an animation completion, so a later visit can show the pause again.
 
 - Build Sielio Focus.app for native and universal packages. Keep the original executable and bundle identifiers. The development preview has an ad hoc signature and no notarization.

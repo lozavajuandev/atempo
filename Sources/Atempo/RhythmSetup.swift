@@ -227,6 +227,27 @@ private struct LandscapeBounds: PreferenceKey {
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
+struct RhythmBrand: View {
+    var font: Font.TextStyle = .title
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Canvas { context, size in
+                var rays = Path()
+                for ray in 0...22 {
+                    let a = Double(ray) * .pi / 22
+                    for r in [5.0, 17.0] {
+                        let p = CGPoint(x: size.width / 2 + cos(a) * r, y: size.height - 1 - sin(a) * r)
+                        if r == 5 { rays.move(to: p) } else { rays.addLine(to: p) }
+                    }
+                }
+                context.stroke(rays, with: .color(AtempoTheme.accent), lineWidth: 0.9)
+            }.frame(width: 36, height: 19).accessibilityHidden(true)
+            Text("Sielio Focus").font(.system(font, design: .serif))
+        }
+    }
+}
+
 struct RhythmSetup: View {
     private let initial: FocusRhythm
     private let reviewing: Bool
@@ -309,7 +330,7 @@ struct RhythmSetup: View {
             HStack(spacing: 0) {
                 VStack(spacing: 28) {
                     Spacer()
-                    brand
+                    RhythmBrand()
                     landscape.frame(height: 190)
                     progress
                     Spacer()
@@ -326,7 +347,7 @@ struct RhythmSetup: View {
                 ScrollViewReader { reader in
                     ScrollView {
                         VStack(spacing: 18) {
-                            brand
+                            RhythmBrand()
                             landscape.frame(height: step == .welcome ? 202 : 136)
                             content.padding(.horizontal, 25)
                         }.padding(.vertical, 10).id("top")
@@ -357,22 +378,6 @@ struct RhythmSetup: View {
         .anchorPreference(key: LandscapeBounds.self, value: .bounds) { $0 }
     }
 
-    private var brand: some View {
-        HStack(spacing: 8) {
-            Canvas { context, size in
-                var rays = Path()
-                for ray in 0...22 {
-                    let a = Double(ray) * .pi / 22
-                    for r in [5.0, 17.0] {
-                        let p = CGPoint(x: size.width / 2 + cos(a) * r, y: size.height - 1 - sin(a) * r)
-                        if r == 5 { rays.move(to: p) } else { rays.addLine(to: p) }
-                    }
-                }
-                context.stroke(rays, with: .color(AtempoTheme.accent), lineWidth: 0.9)
-            }.frame(width: 36, height: 19).accessibilityHidden(true)
-            Text("Sielio Focus").font(.system(.title, design: .serif))
-        }
-    }
     private var progress: some View {
         HStack(spacing: 7) {
             ForEach(route, id: \.self) { item in

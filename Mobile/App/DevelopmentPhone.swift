@@ -16,11 +16,12 @@ extension EnvironmentValues {
 struct DevelopmentPhone: View {
     @ObservedObject var account: AccountSession
     @State private var run = UUID()
+    @State private var previewHome = CommandLine.arguments.contains("--focus-home")
 
     var body: some View {
-        FocusView(account: account)
+        FocusView(account: account, previewHome: previewHome)
             .id(run)
-            .environment(\.restartDevelopment, { run = UUID() })
+            .environment(\.restartDevelopment, { previewHome = false; run = UUID() })
             #if targetEnvironment(macCatalyst)
             .environment(\.horizontalSizeClass, .compact)
             .background(PhoneWindow())
@@ -50,25 +51,34 @@ struct DevelopmentPicker: View {
     @Binding var selection: Set<String>
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        NavigationStack {
-            List {
-                Section(rhythmText("Dev · Apps de ejemplo", "Dev · Sample apps")) {
-                    ForEach(["Instagram", "TikTok", "YouTube", "WhatsApp"], id: \.self) { app in
-                        Toggle(app, isOn: Binding(get: { selection.contains(app) }, set: { selected in
-                            if selected { selection.insert(app) } else { selection.remove(app) }
-                        }))
-                    }
-                }
-                Text(rhythmText("Solo una simulación. Tus apps seguirán disponibles.",
-                                "Only a simulation. Your apps will stay available.")).font(.footnote)
-            }
-            .navigationTitle(rhythmText("Pausar apps", "Pause apps"))
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack {
+                    RhythmBrand(font: .title2)
+                    Spacer()
                     Button(rhythmText("Listo", "Done")) { dismiss() }
+                        .font(.body.weight(.semibold)).foregroundStyle(AtempoTheme.accent)
+                        .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
+                }.padding(.bottom, 18)
+                Text(rhythmText("Pausar apps", "Pause apps"))
+                    .font(.system(.title, design: .serif))
+                Text(rhythmText("Dev · Apps de ejemplo", "Dev · Sample apps"))
+                    .font(.subheadline).foregroundStyle(AtempoTheme.muted)
+                ForEach(["Instagram", "TikTok", "YouTube", "WhatsApp"], id: \.self) { app in
+                    Divider()
+                    Toggle(app, isOn: Binding(get: { selection.contains(app) }, set: { selected in
+                        if selected { selection.insert(app) } else { selection.remove(app) }
+                    }))
                 }
-            }
+                Divider()
+                Text(rhythmText("Solo una simulación. Tus apps seguirán disponibles.",
+                                "Only a simulation. Your apps will stay available."))
+                    .font(.footnote).foregroundStyle(AtempoTheme.muted)
+            }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(AtempoTheme.paper.ignoresSafeArea())
+        .foregroundStyle(AtempoTheme.ink)
     }
 }
 #endif

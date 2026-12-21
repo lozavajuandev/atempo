@@ -11,7 +11,15 @@ Desde la raíz del repositorio, ejecuta `./scripts/dev.sh iphone`. Se abre **Sie
 - Elige apps de ejemplo o simula el permiso denegado. Cuando el temporizador esté activo, puedes saltar a los últimos cinco segundos y comprobar el final. El historial de prueba se mantiene en memoria.
 - Para ejecutar con iOS, abre `Mobile/AtempoMobile.xcodeproj`, selecciona **AtempoDev** y elige un iPhone en Simulator con un entorno de ejecución instalado. La app Dev comparte el código de la interfaz y del temporizador. Las cuentas y los servicios reales de Tiempo en pantalla quedan fuera de esta prueba. Para probar el bloqueo real usa el esquema **Atempo** en un iPhone con firma y permisos.
 
+Para ir directo al inicio, cierra la ventana de iPhone Dev y ejecuta este comando desde la raíz después de compilar. La prueba arranca con 25 minutos, una referencia diaria de 120 minutos y tres apps de ejemplo. Usa **Dev → Repetir onboarding desde cero** para volver a la guía.
+
+```sh
+open -n "build/dev/Sielio Focus iPhone Dev.app" --args -AppleLanguages '(es)' --focus-home
+```
+
 ## Prototipo para iOS 17+
+
+En la pantalla de inicio puedes elegir la duración y ajustar **Pausar distracciones**. Durante la sesión, el caminante sube la montaña según el tiempo transcurrido. En la versión para dispositivo, **Actividad y cuenta** reúne el informe de Tiempo en pantalla y la cuenta opcional.
 
 Abre `AtempoMobile.xcodeproj` y selecciona el esquema Atempo. El proyecto generado está incluido. Tras cambiar archivos o destinos, regénéralo desde esta carpeta con `xcodegen generate`. El cliente y los informes de sesiones reutilizan Swift y AtempoCore. Para verificar tipos desde la raíz usa `./scripts/check-mobile.sh`. Para comprobar el empaquetado sin firma usa el SDK de dispositivo.
 

@@ -26,6 +26,7 @@ struct FocusView: View {
     @State private var showPicker = false
     @State private var confirmStop = false
     #if ATEMPO_DEV
+    var previewHome = false
     @State private var minutes = 25
     @State private var rhythmCompleted = false
     @State private var guidedStart = true
@@ -77,127 +78,54 @@ struct FocusView: View {
         return guidedStart ? rhythmText("Respirar y empezar", "Breathe and focus") : rhythmText("Empezar", "Start focus")
     }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @FocusState private var writingTask: Bool
+
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    VStack(spacing: 16) {
-                        if let running {
-                            if taskEnabled && !task.isEmpty {
-                                Text(task).font(.system(.title2, design: .serif)).lineLimit(2)
-                                    .accessibilityLabel(rhythmText("Tarea: \(task)", "Task: \(task)"))
-                            }
-                            Text(timerInterval: running.start...running.end, countsDown: true)
-                                .font(.system(size: 62, weight: .light)).monospacedDigit()
-                            #if ATEMPO_DEV
-                            Text(running.shield == nil ? rhythmText("Concentración", "Focus timer") :
-                                    rhythmText("Bloqueo simulado", "Simulated shield"))
-                            #else
-                            Text(running.shield == nil ? "Focus timer" : "Distractions paused")
-                            #endif
-                            Button(rhythmText("Terminar antes", "End early")) { confirmStop = true }
-                                .confirmationDialog(rhythmText("¿Terminar la sesión y desbloquear las apps?", "End focus and unblock apps?"), isPresented: $confirmStop) {
-                                    Button(rhythmText("Terminar la sesión", "End focus"), role: .destructive) { finish(at: Date()) }
+            GeometryReader { bounds in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        masthead.padding(.horizontal, 24).padding(.top, 8)
+                        if let breath {
+                            breathing(breath)
+                        } else {
+                            Spacer(minLength: 0)
+                            FocusLandscape(window: running)
+                                .frame(height: min(290, bounds.size.width * 0.53, max(150, bounds.size.height * 0.27)))
+                                .padding(.vertical, bounds.size.height < 720 ? 4 : 12)
+                            VStack(spacing: 0) {
+                                if let running {
+                                    countdown(running)
+                                } else {
+                                    setup
                                 }
-                        } else if let breath {
-                            BreathCue(start: breath, height: 210, font: .system(.title, design: .serif))
-                            Button(rhythmText("Cancelar", "Cancel")) { self.breath = nil }
-                        } else {
-                            if taskEnabled {
-                                TextField(rhythmText("¿Qué vas a hacer?", "What will you work on?"), text: $task)
-                                    .font(.system(.title2, design: .serif)).submitLabel(.done).padding(.bottom, 10)
-                                    .overlay(alignment: .bottom) { Rectangle().fill(AtempoTheme.line).frame(height: 1) }
-                            } else {
-                                Text(rhythmText("Un momento para ti", "A moment to focus")).font(.system(.title, design: .serif))
-                            }
-                            Picker("Minutes", selection: $minutes) {
-                                ForEach(FocusRhythm.sessions, id: \.self) { Text("\($0) min").tag($0) }
-                            }.pickerStyle(.segmented)
-                            Button(startTitle) {
-                                error = nil
-                                if guidedStart { breath = Date() } else { start() }
-                            }.buttonStyle(.borderedProminent).disabled(!loaded || requestingAccess)
-                            if guidedStart {
-                                Text(rhythmText("Una respiración y empieza tu sesión.", "One slow breath, then your timer begins."))
-                                    .font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                    }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 20)
-                }.listRowBackground(Color.clear)
-                if let error { Text(error).foregroundStyle(.red) }
-                if loaded && dailyFocusMinutes > 0 {
-                    TimelineView(.periodic(from: .now, by: 15)) { tick in
-                        let current = running?.session(through: tick.date)
-                        if let daily = DailyFocus(sessions: history + (current.map { [$0] } ?? []),
-                                                  reference: dailyFocusMinutes, now: tick.date) {
-                            DailyFocusLine(value: daily)
+                                if let error {
+                                    Label(error, systemImage: "exclamationmark.circle")
+                                        .font(.callout).foregroundStyle(AtempoTheme.accent)
+                                        .fixedSize(horizontal: false, vertical: true).padding(.top, 16)
+                                }
+                                if running == nil { options.padding(.top, 26) }
+                                today
+                            }.padding(.horizontal, 24)
+                            Spacer(minLength: 0)
                         }
                     }
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity, minHeight: max(0, bounds.size.height - 22))
+                    .padding(.bottom, 22)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: breath != nil)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: running != nil)
                 }
-                if running == nil && breath == nil {
-                    Section {
-                        Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { showingSetup = true }
-                            .disabled(!loaded || requestingAccess)
-                    }
-                    Section(rhythmText("Distracciones", "Distractions")) {
-                        if authorized {
-                            #if ATEMPO_DEV
-                            Button(rhythmText("Elegir apps de ejemplo", "Choose sample apps")) { showPicker = true }
-                            if !selection.isEmpty {
-                                Text(selection.sorted().joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
-                            }
-                            #else
-                            Button(rhythmText("Elegir apps, categorías y sitios", "Choose apps, categories and sites")) { showPicker = true }
-                            Text("\(count) apps · \(selection.categoryTokens.count) categories · \(selection.webDomainTokens.count) sites")
-                                .font(.footnote).foregroundStyle(.secondary)
-                            #endif
-                        } else {
-                            Button(rhythmText("Permitir Tiempo en pantalla", "Allow Screen Time access")) {
-                                requestAccessAndChoose()
-                            }.disabled(requestingAccess)
-                            Text(rhythmText("Es opcional. Tú eliges qué pausar y cuándo terminar.", "Optional. Choose what to pause during focus. You can end a session at any time."))
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                    #if ATEMPO_DEV
-                    Text(rhythmText("Dev · Tiempo en pantalla simulado. No se bloquean apps ni se envían datos.",
-                                    "Dev · Screen Time is simulated. No apps are blocked or data sent."))
-                        .font(.footnote).foregroundStyle(.secondary)
-                    #else
-                    if authorized {
-                        Section("Screen Time today · private on this device") {
-                            DeviceActivityReport(.init("Atempo.today"), filter: DeviceActivityFilter(
-                                segment: .daily(during: MetricsAggregator.day(containing: Date())), devices: .init([.iPhone])))
-                                .frame(height: 52)
-                        }
-                    }
-                    AccountSection(session: account, capture: snapshot).disabled(!loaded)
-                    #endif
-                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .navigationTitle("Sielio Focus")
+            .foregroundStyle(AtempoTheme.ink)
+            .background(AtempoTheme.paper.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
             #if ATEMPO_DEV
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Dev") {
-                        Button(rhythmText("Repetir onboarding desde cero", "Restart onboarding")) { restart() }
-                        if let running {
-                            Button(rhythmText("Saltar a los últimos 5 segundos", "Skip to the last 5 seconds")) {
-                                let start = Date().addingTimeInterval(5 - running.end.timeIntervalSince(running.start))
-                                self.running = FocusWindow(start: start, minutes: minutes, shield: running.shield)
-                            }
-                        } else if breath == nil {
-                            Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { showingSetup = true }
-                            Button(rhythmText("Simular permiso denegado", "Simulate denied access")) {
-                                authorized = false
-                                selection = []
-                                accessUnavailable()
-                            }
-                        }
-                    }
-                }
-            }
-            .fullScreenCover(isPresented: $showPicker) { DevelopmentPicker(selection: $selection) }
+            .fullScreenCover(isPresented: $showPicker) { DevelopmentPicker(selection: $selection).tint(AtempoTheme.accent) }
             #else
             .familyActivityPicker(isPresented: $showPicker, selection: $selection)
             #endif
@@ -222,6 +150,14 @@ struct FocusView: View {
                 }
             }
             .onAppear {
+                #if ATEMPO_DEV
+                if !loaded && previewHome {
+                    rhythmCompleted = true
+                    dailyFocusMinutes = 120
+                    authorized = true
+                    selection = ["Instagram", "TikTok", "YouTube"]
+                }
+                #endif
                 load()
                 if loaded && !rhythmCompleted && running == nil { showingSetup = true }
             }
@@ -240,6 +176,252 @@ struct FocusView: View {
                 do { try await Task.sleep(for: .seconds(max(0, running.end.timeIntervalSinceNow))) } catch { return }
                 reconcile()
             }
+        }.tint(AtempoTheme.accent)
+    }
+
+    private var masthead: some View {
+        HStack(spacing: 12) {
+            RhythmBrand(font: .title2).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            #if ATEMPO_DEV
+            Menu {
+                Button(rhythmText("Repetir onboarding desde cero", "Restart onboarding")) { restart() }
+                if let running {
+                    Button(rhythmText("Saltar a los últimos 5 segundos", "Skip to the last 5 seconds")) {
+                        let start = Date().addingTimeInterval(5 - running.end.timeIntervalSince(running.start))
+                        self.running = FocusWindow(start: start, minutes: minutes, shield: running.shield)
+                    }
+                } else if breath == nil {
+                    Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { showingSetup = true }
+                    Button(rhythmText("Simular permiso denegado", "Simulate denied access")) {
+                        authorized = false
+                        selection = []
+                        accessUnavailable()
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Text("Dev").font(.subheadline)
+                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                }.foregroundStyle(AtempoTheme.muted).frame(minWidth: 44, minHeight: 44)
+            }.buttonStyle(.plain)
+            #endif
+        }.frame(minHeight: 44)
+    }
+
+    private var setup: some View {
+        VStack(spacing: 0) {
+            if taskEnabled {
+                TextField(rhythmText("¿Qué vas a hacer?", "What will you work on?"), text: $task)
+                    .focused($writingTask).submitLabel(.done)
+                    .font(.system(.title, design: .serif)).multilineTextAlignment(.center)
+                    .padding(.bottom, 8)
+                    .overlay(alignment: .bottom) { rule }
+            } else {
+                Text(rhythmText("Un momento para ti", "A moment to focus"))
+                    .font(.system(.title, design: .serif)).multilineTextAlignment(.center)
+            }
+            durationChoices.padding(.top, 18)
+            Button {
+                writingTask = false
+                error = nil
+                if guidedStart { breath = Date() } else { start() }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: guidedStart ? "wind" : "play.fill").accessibilityHidden(true)
+                    Text(startTitle).fontWeight(.semibold).multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .foregroundStyle(AtempoTheme.onAccent)
+                .background(AtempoTheme.accent, in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain).disabled(!loaded || requestingAccess)
+            .opacity(loaded && !requestingAccess ? 1 : 0.5)
+            .padding(.top, 24)
+            if guidedStart {
+                Text(rhythmText("Primero, 8 segundos para respirar.", "First, 8 seconds to breathe."))
+                    .font(.footnote).foregroundStyle(AtempoTheme.muted)
+                    .multilineTextAlignment(.center).padding(.top, 12)
+            }
+        }
+    }
+
+    private var durationChoices: some View {
+        let columns = typeSize >= .accessibility4 ? 1 : (typeSize.isAccessibilitySize ? 2 : 4)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 10) {
+            ForEach(FocusRhythm.sessions, id: \.self) { value in
+                let selected = minutes == value
+                Button {
+                    writingTask = false
+                    minutes = value
+                } label: {
+                    VStack(spacing: 8) {
+                        Text("\(value) min").font(.body.weight(selected ? .semibold : .regular))
+                            .foregroundStyle(selected ? AtempoTheme.accent : AtempoTheme.muted)
+                            .lineLimit(1).minimumScaleFactor(0.76)
+                        Capsule().fill(selected ? AtempoTheme.accent : AtempoTheme.line)
+                            .frame(height: selected ? 2.5 : 1).frame(height: 3)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                .accessibilityLabel(rhythmText("\(value) minutos", "\(value) minutes"))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(rhythmText("Duración de la sesión", "Session length"))
+        .sensoryFeedback(.selection, trigger: minutes)
+    }
+
+    private var selectionSummary: String {
+        guard authorized else {
+            return rhythmText("Activar Tiempo en pantalla", "Allow Screen Time access")
+        }
+        #if ATEMPO_DEV
+        return selection.isEmpty ? rhythmText("Elegir apps de ejemplo", "Choose sample apps")
+                                 : selection.sorted().joined(separator: " · ")
+        #else
+        if !hasSelection { return rhythmText("Elegir apps, categorías y sitios", "Choose apps, categories and sites") }
+        let categories = selection.categoryTokens.count
+        let sites = selection.webDomainTokens.count
+        return rhythmText("Apps: \(count) · Categorías: \(categories) · Sitios: \(sites)",
+                          "Apps: \(count) · Categories: \(categories) · Sites: \(sites)")
+        #endif
+    }
+
+    private var rule: some View { Rectangle().fill(AtempoTheme.line).frame(height: 1) }
+
+    private var options: some View {
+        VStack(spacing: 0) {
+            rule
+            Button {
+                writingTask = false
+                requestAccessAndChoose()
+            } label: {
+                row("hand.raised", rhythmText("Pausar distracciones", "Pause distractions"), subtitle: selectionSummary)
+            }.disabled(requestingAccess)
+            rule
+            Button {
+                writingTask = false
+                showingSetup = true
+            } label: {
+                row("slider.horizontal.3", rhythmText("Revisar mi ritmo", "Review my rhythm"))
+            }.disabled(!loaded || requestingAccess)
+            #if !ATEMPO_DEV
+            rule
+            NavigationLink {
+                List {
+                    if authorized {
+                        Section(rhythmText("Tiempo en pantalla de hoy", "Screen Time today")) {
+                            DeviceActivityReport(.init("Atempo.today"), filter: DeviceActivityFilter(
+                                segment: .daily(during: MetricsAggregator.day(containing: Date())), devices: .init([.iPhone])))
+                                .frame(height: 52)
+                        }
+                    }
+                    AccountSection(session: account, capture: snapshot).disabled(!loaded)
+                }
+                .scrollContentBackground(.hidden).background(AtempoTheme.paper)
+                .navigationTitle(rhythmText("Actividad y cuenta", "Activity and account"))
+                .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
+            } label: {
+                row("chart.bar", rhythmText("Actividad y cuenta", "Activity and account"))
+            }
+            #endif
+            rule
+        }.buttonStyle(.plain)
+    }
+
+    private func row(_ icon: String, _ title: String, subtitle: String? = nil) -> some View {
+        HStack(spacing: 13) {
+            Image(systemName: icon).frame(width: 22).foregroundStyle(AtempoTheme.accent).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.body.weight(.medium))
+                if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(AtempoTheme.muted) }
+            }.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(AtempoTheme.muted).accessibilityHidden(true)
+        }.padding(.vertical, 15).frame(minHeight: 52).contentShape(Rectangle())
+    }
+
+    @ViewBuilder private var today: some View {
+        if loaded && dailyFocusMinutes > 0 {
+            TimelineView(.periodic(from: .now, by: 15)) { tick in
+                let current = running?.session(through: tick.date)
+                if let daily = DailyFocus(sessions: history + (current.map { [$0] } ?? []),
+                                          reference: dailyFocusMinutes, now: tick.date) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        if typeSize.isAccessibilitySize {
+                            VStack(alignment: .leading) { dailyTitle; dailyTime(daily) }
+                        } else {
+                            HStack { dailyTitle; Spacer(); dailyTime(daily) }
+                        }
+                        ProgressView(value: Double(min(daily.minutes, daily.reference)), total: Double(daily.reference))
+                            .tint(AtempoTheme.accent).accessibilityHidden(true)
+                        if daily.reached {
+                            Text(rhythmText("Puedes descansar cuando quieras.", "Take a break whenever you’re ready."))
+                        }
+                    }.font(.subheadline).foregroundStyle(AtempoTheme.muted)
+                    .accessibilityElement(children: .combine).padding(.top, 24)
+                }
+            }
+        }
+        #if ATEMPO_DEV
+        if running == nil {
+            Text(rhythmText("Dev · Bloqueo simulado. No se envían datos.", "Dev · Simulated blocking. No data is sent."))
+                .font(.caption).foregroundStyle(AtempoTheme.muted).multilineTextAlignment(.center).padding(.top, 22)
+        }
+        #endif
+    }
+
+    private var dailyTitle: some View {
+        Label(rhythmText("Foco de hoy", "Focus today"), systemImage: "sun.horizon")
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func dailyTime(_ value: DailyFocus) -> some View {
+        Text(rhythmText("\(value.minutes) de \(value.reference) min", "\(value.minutes) of \(value.reference) min"))
+            .monospacedDigit().fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func breathing(_ date: Date) -> some View {
+        VStack(spacing: 28) {
+            Spacer(minLength: 10)
+            BreathCue(start: date, height: 270, font: .system(.largeTitle, design: .serif))
+            Spacer(minLength: 12)
+            Text(rhythmText("Después, \(minutes) minutos de foco.", "Then, \(minutes) minutes of focus."))
+                .foregroundStyle(AtempoTheme.muted).multilineTextAlignment(.center)
+            Button(rhythmText("Cancelar", "Cancel")) { breath = nil }
+                .frame(minHeight: 44).buttonStyle(.plain).padding(.bottom, 24)
+        }.padding(.horizontal, 24)
+    }
+
+    private func countdown(_ window: FocusWindow) -> some View {
+        VStack(spacing: 12) {
+            Group {
+                if taskEnabled && !task.isEmpty {
+                    Text(task).accessibilityLabel(rhythmText("Tarea: \(task)", "Task: \(task)"))
+                } else {
+                    Text(rhythmText("Tiempo de foco", "Focus time"))
+                }
+            }.font(.system(.title, design: .serif)).multilineTextAlignment(.center).lineLimit(3)
+            Text(timerInterval: window.start...window.end, countsDown: true)
+                .font(.system(size: 76, weight: .light)).monospacedDigit().minimumScaleFactor(0.55)
+                .lineLimit(1).multilineTextAlignment(.center)
+            if window.shield != nil {
+                #if ATEMPO_DEV
+                Label(rhythmText("Bloqueo simulado", "Simulated blocking"), systemImage: "hand.raised")
+                #else
+                Label(rhythmText("Distracciones en pausa", "Distractions paused"), systemImage: "hand.raised")
+                #endif
+            }
+            Button(rhythmText("Terminar antes", "End early")) { confirmStop = true }
+                .padding(.horizontal, 24).frame(minHeight: 48)
+                .overlay(Capsule().stroke(AtempoTheme.line)).buttonStyle(.plain)
+                .padding(.vertical, 26)
+                .confirmationDialog(rhythmText("¿Terminar la sesión y desbloquear las apps?", "End focus and unblock apps?"), isPresented: $confirmStop) {
+                    Button(rhythmText("Terminar la sesión", "End focus"), role: .destructive) { finish(at: Date()) }
+                }
         }
     }
 
@@ -285,7 +467,7 @@ struct FocusView: View {
             }
             loaded = true
             reconcile()
-        } catch { self.error = "Couldn’t read your focus history. The original data has been kept." }
+        } catch { self.error = rhythmText("No se pudo leer tu historial. Tus datos se conservaron.", "Couldn’t read your focus history. The original data has been kept.") }
     }
 
     private func save() throws {
@@ -320,7 +502,7 @@ struct FocusView: View {
         } catch {
             clear(window)
             running = nil
-            self.error = "Couldn’t start focus. Check Screen Time access or try without blocking."
+            self.error = rhythmText("No se pudo iniciar la sesión. Revisa Tiempo en pantalla o prueba sin bloqueo.", "Couldn’t start focus. Check Screen Time access or try without blocking.")
         }
     }
 
@@ -341,11 +523,47 @@ struct FocusView: View {
         clear(window)
         if let session = window.session(through: date) { history.append(session) }
         running = nil
-        do { try save() } catch { self.error = "Couldn’t save this session." }
+        do { try save() } catch { self.error = rhythmText("No se pudo guardar la sesión.", "Couldn’t save this session.") }
     }
 
     private func snapshot(_ range: DateInterval) throws -> DeviceMetrics {
         guard loaded else { throw CocoaError(.fileReadUnknown) }
         return DeviceMetrics(activity: [], sessions: history, rules: [], range: range)
+    }
+}
+
+/// Keep the grain static. Only the walker needs animation during a focus window.
+private struct FocusLandscape: View {
+    let window: FocusWindow?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let moon = SetupMoon.frame(in: CGRect(origin: .zero, size: size))
+            MountainBackdrop()
+            MoonDust(fullness: 0.7, loose: 0)
+                .frame(width: moon.width * MoonDust.reach, height: moon.height * MoonDust.reach)
+                .position(x: moon.midX, y: moon.midY)
+            if let window {
+                let walking = !reduceMotion && phase == .active
+                TimelineView(.animation(minimumInterval: walking ? 1.0 / 24 : 1, paused: phase != .active)) { tick in
+                    let elapsed = max(0, tick.date.timeIntervalSince(window.start))
+                    let fraction = min(1, elapsed / max(1, window.end.timeIntervalSince(window.start)))
+                    walker(size, fraction: fraction, elapsed: elapsed, walking: walking && fraction < 1)
+                }
+            } else {
+                walker(size, fraction: 0, elapsed: 0, walking: false)
+            }
+        }.accessibilityHidden(true).allowsHitTesting(false)
+    }
+
+    private func walker(_ size: CGSize, fraction: Double, elapsed: Double, walking: Bool) -> some View {
+        let x = AscentTrail.start + fraction * (AscentTrail.summit - AscentTrail.start)
+        let height = min(size.height * 0.22, 44)
+        return Hiker(elapsed: elapsed, walking: walking, x: x, terrainSize: size)
+            .frame(width: height, height: height * 1.2)
+            .position(x: size.width * x, y: size.height * AscentTrail.altitudeY(x) - height * 0.5)
     }
 }

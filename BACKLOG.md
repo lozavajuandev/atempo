@@ -1,5 +1,12 @@
 # Backlog
 
+## Sielio Focus on iPhone — 2026-12-21
+
+- [x] Carry the mountain and walker into the timer. Keep the duration, guided start and distraction choices together. Group the report and account under Activity and account.
+- [x] Reviewed Catalyst views with sample data in English and Spanish, light and dark appearance, compact height, denied access, app selection, breathing and an active session. Added a Dev launch option for repeating the home preview.
+- [x] Passed 80 Mac and shared tests, built the Mac app, checked both mobile variants and built the unsigned device app with FocusMonitor and UsageReport.
+- [ ] Check VoiceOver, large type, Reduce Motion and Screen Time authorization, reporting and blocking on a signed physical iPhone.
+
 ## Website pauses on Mac — 2026-12-21
 
 - [x] Add independent site and browser choices under Focus. Reuse the foreground Automation query for Safari, Chrome and Dia. Never record activity from a blocking-only check. Suppress checks on breaks and invalidate pending decisions on consent, foreground and timer changes.
