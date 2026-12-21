@@ -35,7 +35,7 @@ import AppKit
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel.shared
     var body: some Scene {
-        Window(model.development ? "Atempo Dev" : "Atempo", id: "dashboard") {
+        Window(model.development ? "Sielio Focus Dev" : "Sielio Focus", id: "dashboard") {
             DashboardView().environmentObject(model)
                 .background(DashboardWindowRegistration(onAttach: delegate.registerDashboard))
                 .tint(AtempoTheme.accent).preferredColorScheme(model.preferences.appearance.scheme)
@@ -59,7 +59,7 @@ import AppKit
             HStack(spacing: 5) {
                 Image(nsImage: AtempoMark.menuImage).renderingMode(.template)
                 if model.timer.phase != .ready { Text(model.timerLabel).monospacedDigit() }
-            }.accessibilityLabel("Atempo, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
+            }.accessibilityLabel("Sielio Focus, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
         }
         .menuBarExtraStyle(.window)
         #endif

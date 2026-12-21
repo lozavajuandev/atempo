@@ -40,13 +40,13 @@ enum AtempoTheme {
         #endif
     }
 
-    static let paper = adaptive(light: 0xF7F4ED, dark: 0x100F0E)
-    static let surface = adaptive(light: 0xEDE8DD, dark: 0x1C1B18)
-    static let ink = adaptive(light: 0x25221D, dark: 0xF4F0E8)
-    static let muted = adaptive(light: 0x615B51, dark: 0xBEB8AE)
-    static let accent = adaptive(light: 0x705330, dark: 0xE2D5C0)
+    static let paper = adaptive(light: 0xF8F7F3, dark: 0x171817)
+    static let surface = adaptive(light: 0xEFEEE8, dark: 0x222420)
+    static let ink = adaptive(light: 0x222420, dark: 0xF7F6F0)
+    static let muted = adaptive(light: 0x5E6258, dark: 0xBDC1B7)
+    static let accent = adaptive(light: 0xA8411C, dark: 0xFFB185)
     static let onAccent = paper
-    static let line = adaptive(light: 0xCEC6B8, dark: 0x44413C)
+    static let line = adaptive(light: 0xD9D7CC, dark: 0x434640)
     static let focus = adaptive(light: 0x376551, dark: 0xABC7B3)
     static let violet = adaptive(light: 0x715780, dark: 0xBFB3C9)
     static let amber = adaptive(light: 0x924D26, dark: 0xD1A175)

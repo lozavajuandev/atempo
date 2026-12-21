@@ -175,7 +175,7 @@ struct FocusView: View {
                     #endif
                 }
             }
-            .navigationTitle("Atempo")
+            .navigationTitle("Sielio Focus")
             #if ATEMPO_DEV
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

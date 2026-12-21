@@ -105,8 +105,8 @@ struct BlockingSettings: View {
             Spacer()
             Button(rhythmText("Elegir apps…", "Choose apps…")) { choosing = true }
         }
-        Text(rhythmText("Atempo oculta la app y te invita a respirar. Nunca la cierra. Las páginas web siguen disponibles en el navegador.",
-                        "Atempo hides the app and invites you to breathe. It never quits it. Websites stay available in your browser."))
+        Text(rhythmText("Sielio Focus oculta la app y te invita a respirar. Nunca la cierra. Las páginas web siguen disponibles en el navegador.",
+                        "Sielio Focus hides the app and invites you to breathe. It never quits it. Websites stay available in your browser."))
             .font(.caption).foregroundStyle(AtempoTheme.muted)
             .sheet(isPresented: $choosing) {
                 VStack(alignment: .leading, spacing: 16) {

@@ -44,7 +44,8 @@ struct DashboardView: View {
             .safeAreaInset(edge: .top) {
                 HStack(spacing: 9) {
                     AtempoMark().foregroundStyle(AtempoTheme.accent).frame(width: 32, height: 22)
-                    Text("Atempo").font(AtempoTheme.heading(24)).tracking(-0.6)
+                    Text("Sielio Focus").font(AtempoTheme.heading(22)).tracking(-0.6)
+                        .lineLimit(1).minimumScaleFactor(0.78)
                 }.foregroundStyle(AtempoTheme.ink).padding(.top, 18).padding(.bottom, 24)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
             }
@@ -115,7 +116,7 @@ struct DashboardView: View {
                         hasProfile: model.preferences.selectedProfile != nil,
                         websiteDetails: !model.preferences.enabledBrowsers.isEmpty, save: model.finishOnboarding)
         }
-        .alert("Atempo needs attention", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert("Sielio Focus needs attention", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             if model.storageFailed { Button("Retry storage") { model.retryStorage() } }
             Button("Dismiss", role: .cancel) { model.errorMessage = nil }
         } message: { Text(model.errorMessage ?? "") }
@@ -357,7 +358,7 @@ struct MenuBarView: View {
                 Button("Settings") { open(.settings) }
                 Spacer()
                 Button { NSApplication.shared.terminate(nil) } label: { Image(systemName: "power") }
-                    .help("Quit Atempo").accessibilityLabel("Quit Atempo")
+                    .help("Quit Sielio Focus").accessibilityLabel("Quit Sielio Focus")
             }.buttonStyle(.borderless)
             Button(model.preferences.trackingEnabled ? "Pause tracking" : "Resume tracking") {
                 model.changePreferences { $0.trackingEnabled.toggle() }

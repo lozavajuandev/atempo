@@ -72,7 +72,7 @@ struct AccountSection: View {
     }
 
     @ViewBuilder private var credentials: some View {
-        Text("An account is optional. Connect to your own Atempo server to combine time across devices. Signing in shares no history.")
+        Text("An account is optional. Connect to your own Sielio Focus server to combine time across devices. Signing in shares no history.")
             .font(.callout).foregroundStyle(.secondary)
         TextField("Sync server", text: $address)
             .autocorrectionDisabled()

@@ -1,6 +1,8 @@
-# Atempo
+# Sielio Focus
 
-Atempo is an open-source alternative to Rize for personal time tracking on Mac. See where your day went with automatic foreground app tracking, optional website breakdowns and focus sessions. App and site details stay on your Mac. No account is required. There is no telemetry. Independent of Rize.
+Sielio Focus is an open-source app for managing your digital time. See where your day went with automatic foreground app tracking, optional website breakdowns and focus sessions. App and site details stay on your Mac. No account is required. There is no telemetry.
+
+[dev by Jay Jay](https://juanjoselozano.com) · [Sielio Inbox](https://github.com/lozavajuandev/acoro)
 
 **Development preview.** Build from source to try it. The focus guide supports English and Spanish. The rest of the Mac interface is primarily in English. There is no notarized download yet.
 
@@ -23,7 +25,7 @@ The **Dev** menu in the guide jumps to any step. From the main window, **Dev →
 ```sh
 ./scripts/test.sh
 ./scripts/build-app.sh
-open dist/Atempo.app
+open "dist/Sielio Focus.app"
 ```
 
 The script uses `/Applications/Xcode.app/Contents/Developer` by default, without changing `xcode-select`. Override `DEVELOPER_DIR` if Xcode is elsewhere. Builds and module caches stay under `build/`. The resulting app uses an ad hoc signature for local development.
@@ -33,7 +35,7 @@ Open `Atempo.xcodeproj` and select the shared **Atempo** scheme for Xcode debugg
 To explore with clearly labeled sample data and no activity collection:
 
 ```sh
-open dist/Atempo.app --args --preview
+open "dist/Sielio Focus.app" --args --preview
 ```
 
 Quit the existing app before switching between preview and normal mode. Launch the bundled app, rather than its raw executable, for notifications and macOS permission identity.
@@ -43,9 +45,9 @@ Quit the existing app before switching between preview and normal mode. Launch t
 - Configurable focus, short break, and long break intervals; manual starts; pause/resume; completion notifications.
 - Local focus profiles: create/edit/duplicate/delete in Settings and select beside the timer. Each session keeps the profile name and durations used at its start.
 - Menu bar timer and full Today/Reports/Settings window.
-- Atempo sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. In **Settings → Appearance** you can hide the Dock icon and reopen the window from the menu bar.
+- Sielio Focus sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. In **Settings → Appearance** you can hide the Dock icon and reopen the window from the menu bar.
 - In **Settings → Appearance → Theme** choose **System** (default), **Light** or **Dark**. This changes the dashboard, menu panel and timer widgets without changing macOS or interrupting a session. The choice is local to the app. Preview mode keeps changes in memory.
-- Choose **Small** or **Medium** under **Desktop widget** to keep the timer on your desktop while Atempo runs. Drag it to move it. Choose **Off** to remove it. In preview mode these changes last only until you quit.
+- Choose **Small** or **Medium** under **Desktop widget** to keep the timer on your desktop while Sielio Focus runs. Drag it to move it. Choose **Off** to remove it. In preview mode these changes last only until you quit.
 - Block distracting apps during focus. Choose them in the guide or under **Settings → Focus**. Opening one hides it, without quitting it, and shows the mountain with room for one breath. Go back to your task, or pause the session and open the app. No extra macOS permission is needed. Websites are not blocked.
 - Foreground app time with idle, sleep, and inactive-session exclusion.
 - Optional Safari, Chrome, and Dia hostname tracking through Automation permission.
@@ -76,17 +78,17 @@ The app includes a WidgetKit extension for the macOS widget gallery. Live galler
 
 For a public release, provide `ATEMPO_SIGN_IDENTITY` with a Developer ID Application certificate and `ATEMPO_TEAM_ID` with its ten-character team identifier. With `ATEMPO_NOTARY_PROFILE` set to an existing notarytool keychain profile, the packaging script submits the zip and staples the app. Credentials are never stored in this repository. Signing/notarization is unperformed until those credentials exist.
 
-Run `./scripts/build-universal.sh` for an Apple silicon + Intel app at `dist/Atempo-universal.app`. Set `ATEMPO_UNIVERSAL=1` when running `scripts/package-release.sh` to package that build. Default Swift package builds target the current machine's architecture. CI artifacts are development builds, not notarized releases.
+Run `./scripts/build-universal.sh` for an Apple silicon + Intel app at `dist/universal/Sielio Focus.app`. Set `ATEMPO_UNIVERSAL=1` when running `scripts/package-release.sh` to package that build. Default Swift package builds target the current machine's architecture. CI artifacts are development builds, not notarized releases.
 
 ## Source distribution
 
-Run `./scripts/package-source.sh` from a Git checkout to create `dist/Atempo-source.zip` from HEAD. The archive includes the native app, tests, build scripts and license. It can build the Mac app without Git. The bilingual Astro landing page lives in a separate repository, `atempo-landing`, and links directly to the public app repository.
+Run `./scripts/package-source.sh` from a Git checkout to create `dist/Sielio-Focus-source.zip` from HEAD. The archive includes the native app, tests, build scripts and license. It can build the Mac app without Git. The bilingual Astro landing page lives in a separate repository, `atempo-landing`, and links directly to the public app repository.
 
 ## En español
 
-Atempo es una alternativa de código abierto a Rize para uso personal en Mac. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La guía de inicio está en español e inglés. Puedes volver a **Settings → Focus → Revisar mi ritmo** para ajustar la duración, las pausas, el registro de apps y el tiempo diario de concentración. La mayor parte de la interfaz de Mac sigue en inglés. La versión de desarrollo incorpora una [cuenta opcional](Sync/README.md) y un [prototipo gratuito para iPhone](Mobile/README.md).
+Sielio Focus es una app de código abierto para gestionar tu tiempo digital. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La guía de inicio está en español e inglés. Puedes volver a **Settings → Focus → Revisar mi ritmo** para ajustar la duración, las pausas, el registro de apps y el tiempo diario de concentración. La mayor parte de la interfaz de Mac sigue en inglés. La versión de desarrollo incorpora una [cuenta opcional](Sync/README.md) y un [prototipo gratuito para iPhone](Mobile/README.md).
 
-Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior y Xcode 15 o posterior. Ejecuta `./scripts/test.sh`, luego `./scripts/build-app.sh` y por último `open dist/Atempo.app --args --preview`. La vista previa usa datos ficticios. Cierra Atempo y vuelve a abrir la app sin argumentos para elegir entre usar solo el temporizador o activar el registro. Pausa el registro para navegar en privado, ya que la app no siempre reconoce las ventanas privadas.
+Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior y Xcode 15 o posterior. Ejecuta `./scripts/test.sh`, luego `./scripts/build-app.sh` y por último `open "dist/Sielio Focus.app" --args --preview`. La vista previa usa datos ficticios. Cierra Sielio Focus y vuelve a abrir la app sin argumentos para elegir entre usar solo el temporizador o activar el registro. Pausa el registro para navegar en privado, ya que la app no siempre reconoce las ventanas privadas.
 
 ## Repository workflow
 

@@ -51,8 +51,8 @@ struct SettingsView: View {
         }
         if !model.development {
             Section("Menu bar") {
-                Toggle("Show Atempo in the Dock", isOn: preference(\.showInDock))
-                Text("With the Dock icon hidden, open Atempo from the sunrise in the menu bar.")
+                Toggle("Show Sielio Focus in the Dock", isOn: preference(\.showInDock))
+                Text("With the Dock icon hidden, open Sielio Focus from the sunrise in the menu bar.")
                     .font(.caption).foregroundStyle(AtempoTheme.muted)
             }
         }
@@ -62,7 +62,7 @@ struct SettingsView: View {
                     Text(size.rawValue.capitalized).tag(size)
                 }
             }.pickerStyle(.segmented)
-            Text("Drag the timer on your desktop to move it. It stays visible on the desktop while Atempo is open.")
+            Text("Drag the timer on your desktop to move it. It stays visible on the desktop while Sielio Focus is open.")
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
         }
     }
@@ -124,7 +124,7 @@ struct SettingsView: View {
         }
         Section("Startup") {
             Toggle("Launch at login", isOn: Binding(get: { model.loginEnabled }, set: model.setLaunchAtLogin)).disabled(model.preview)
-            Text("Closing the window keeps the menu bar running. Quit Atempo to stop tracking.").font(.caption).foregroundStyle(AtempoTheme.muted)
+            Text("Closing the window keeps the menu bar running. Quit Sielio Focus to stop tracking.").font(.caption).foregroundStyle(AtempoTheme.muted)
         }
     }
 
@@ -146,7 +146,7 @@ struct SettingsView: View {
                 Button("Delete history…", role: .destructive) { confirmDelete = true }.disabled(model.preview || model.storageFailed)
             }
         }
-        Section { Text("Atempo 0.1.0 · GPL-3.0 · macOS 14+").font(.caption).foregroundStyle(AtempoTheme.muted) }
+        Section { Text("Sielio Focus 0.1.0 · GPL-3.0 · macOS 14+").font(.caption).foregroundStyle(AtempoTheme.muted) }
     }
 
     private func preference<Value>(_ path: WritableKeyPath<Preferences, Value>) -> Binding<Value> {

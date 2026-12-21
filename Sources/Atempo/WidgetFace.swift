@@ -46,7 +46,7 @@ struct TimerWidgetFace: View {
         let progress = state?.progress(at: date) ?? 0
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(state?.title ?? "Atempo").font(.system(size: 17, design: .serif))
+                Text(state?.title ?? "Sielio Focus").font(.system(size: 17, design: .serif))
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 2)
                 if state?.paused == true { Image(systemName: "pause.fill").font(.caption2) }

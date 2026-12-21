@@ -25,7 +25,7 @@ extension AppModel {
         NSApp.appearance = model.preferences.appearance.native
         let policy: NSApplication.ActivationPolicy = model.preferences.showInDock ? .regular : .accessory
         if NSApp.activationPolicy() != policy, !NSApp.setActivationPolicy(policy) {
-            model.errorMessage = "Could not change Dock visibility. Try restarting Atempo."
+            model.errorMessage = "Could not change Dock visibility. Try restarting Sielio Focus."
         }
         let size = model.preferences.desktopWidget
         guard size != .off else {
@@ -38,7 +38,7 @@ extension AppModel {
                                       backing: .buffered, defer: false)
         let frame = NSSize(width: wide ? 338 : 158, height: 158)
         window.appearance = model.preferences.appearance.native
-        window.title = "Atempo timer"
+        window.title = "Sielio Focus timer"
         window.hasShadow = false
         window.isOpaque = false
         window.backgroundColor = .clear

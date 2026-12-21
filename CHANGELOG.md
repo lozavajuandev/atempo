@@ -4,6 +4,12 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ## [Unreleased]
 
+### Changed
+
+- Build Sielio Focus.app for native and universal packages. Keep the original executable and bundle identifiers. The development preview has an ad hoc signature and no notarization.
+
+- Renamed the Mac, widget and iPhone interfaces to Sielio Focus. Existing preferences, activity history, app groups and bundle identifiers keep their original keys.
+
 ### Added
 
 - 2026-12-18 — Block apps on Mac during focus. Pick them from a searchable grid in the guide or under Settings → Focus. Opening one hides it without quitting it and covers the display with the mountain, the hiker at the session’s current point and an invitation to take one breath. Go back to your task, or pause the session and open the app. Blocking ends with the session and during breaks or pauses. It needs no extra permission. Websites are not blocked. Tracking app time is now its own choice in the guide, shown as footprints on the trail.

@@ -370,7 +370,7 @@ struct RhythmSetup: View {
                 }
                 context.stroke(rays, with: .color(AtempoTheme.accent), lineWidth: 0.9)
             }.frame(width: 36, height: 19).accessibilityHidden(true)
-            Text("Atempo").font(.system(.title, design: .serif))
+            Text("Sielio Focus").font(.system(.title, design: .serif))
         }
     }
     private var progress: some View {

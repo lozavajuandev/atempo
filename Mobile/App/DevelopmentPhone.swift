@@ -35,7 +35,7 @@ private struct PhoneWindow: UIViewRepresentable {
             super.didMoveToWindow()
             guard let scene = window?.windowScene else { return }
             scene.titlebar?.toolbar = nil
-            scene.title = "Atempo · iPhone Dev"
+            scene.title = "Sielio Focus · iPhone Dev"
             scene.sizeRestrictions?.minimumSize = CGSize(width: 360, height: 620)
             scene.sizeRestrictions?.maximumSize = CGSize(width: 440, height: 940)
         }

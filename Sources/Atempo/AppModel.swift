@@ -59,7 +59,7 @@ import UserNotifications
         let seconds = Int(ceil(remaining))
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
-    var menuLabel: String { timer.phase == .ready ? "Atempo" : timerLabel }
+    var menuLabel: String { timer.phase == .ready ? "Sielio Focus" : timerLabel }
     var reportRange: DateInterval {
         ReportWindow(period: reportPeriod, containing: reportDate, now: now).period
     }
@@ -415,7 +415,7 @@ import UserNotifications
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             loginEnabled = SMAppService.mainApp.status == .enabled
-            if SMAppService.mainApp.status == .requiresApproval { errorMessage = "Approve Atempo in System Settings → General → Login Items." }
+            if SMAppService.mainApp.status == .requiresApproval { errorMessage = "Approve Sielio Focus in System Settings → General → Login Items." }
         } catch { errorMessage = "Launch at login could not be changed. \(error.localizedDescription)" }
     }
     func exportHistory() {

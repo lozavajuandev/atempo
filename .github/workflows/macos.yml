@@ -14,13 +14,13 @@ jobs:
       - name: Upload local build
         uses: actions/upload-artifact@v4
         with:
-          name: Atempo-macOS
-          path: dist/Atempo.zip
+          name: Sielio-Focus-macOS
+          path: dist/Sielio-Focus.zip
       - name: Package GPL source
         run: ./scripts/package-source.sh
       - name: Upload source archive
         uses: actions/upload-artifact@v4
         with:
-          name: Atempo-source
-          path: dist/Atempo-source.zip
+          name: Sielio-Focus-source
+          path: dist/Sielio-Focus-source.zip
           if-no-files-found: error

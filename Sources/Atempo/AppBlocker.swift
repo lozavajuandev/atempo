@@ -89,7 +89,7 @@ import SwiftUI
         if covered?.id != app.id { covered = app }
         guard panel == nil, let model, let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         let window = PausePanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.title = rhythmText("Pausa de Atempo", "Atempo pause")
+        window.title = rhythmText("Pausa de Sielio Focus", "Sielio Focus pause")
         window.appearance = model.preferences.appearance.native
         window.backgroundColor = NSColor(AtempoTheme.paper)
         window.hidesOnDeactivate = false
@@ -143,7 +143,7 @@ enum AppCatalog {
         var id: String { app.id }
     }
 
-    /// Pausing these would leave the person without a way to manage the Mac or Atempo.
+    /// Pausing these would leave the person without a way to manage the Mac or Sielio Focus.
     static func essential(_ id: String) -> Bool {
         let id = id.lowercased()
         return id.hasPrefix("org.atempo.") || ["com.apple.finder", "com.apple.systempreferences", "com.apple.apps.launcher",

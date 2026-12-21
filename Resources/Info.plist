@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Atempo</string>
-<key>CFBundleDisplayName</key><string>Atempo</string>
+<key>CFBundleName</key><string>Sielio Focus</string>
+<key>CFBundleDisplayName</key><string>Sielio Focus</string>
 <key>CFBundleIdentifier</key><string>org.atempo.Atempo</string>
 <key>CFBundleExecutable</key><string>Atempo</string>
 <key>CFBundlePackageType</key><string>APPL</string>
@@ -11,7 +11,7 @@
 <key>CFBundleIconFile</key><string>AtempoIcon.icns</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
-<key>NSAppleEventsUsageDescription</key><string>Atempo reads the active browser tab to measure website time. Only the hostname is saved on this Mac.</string>
+<key>NSAppleEventsUsageDescription</key><string>Sielio Focus reads the active browser tab to measure website time. Only the hostname is saved on this Mac.</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Atempo contributors. GPL-3.0.</string>

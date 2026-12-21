@@ -58,7 +58,7 @@ struct TimerWidgetView: View {
         StaticConfiguration(kind: TimerDisplay.widgetKind, provider: TimerProvider()) { entry in
             TimerWidgetView(entry: entry)
         }
-        .configurationDisplayName("Atempo")
+        .configurationDisplayName("Sielio Focus")
         .description("Keep your interval and the mountain in sight.")
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()

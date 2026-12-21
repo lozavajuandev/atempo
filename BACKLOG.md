@@ -1,5 +1,11 @@
 # Backlog
 
+## Sielio Focus display name — 2026-12-21
+
+- [x] Update the display name on Mac, widget and iPhone, preserving identifiers, history and settings. All 74 Mac tests passed and the Mac app built locally.
+- [x] Mounted the Sielio Focus preview DMG read-only and verified the app and widget names, ad hoc signature, both architectures and Applications link.
+- [ ] Verify on a physical iPhone. Obtain Developer ID signing and notarization for a stable release.
+
 ## App blocking on Mac — 2026-12-18
 
 - [x] Choose apps in the guide or Settings → Focus. Opening one during a running focus session hides it and shows the pause. It never quits an app. Breaks, paused sessions and the time between sessions leave apps alone.
