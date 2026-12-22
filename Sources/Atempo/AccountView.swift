@@ -161,9 +161,9 @@ struct AccountSection: View {
 
     private var title: String {
         #if os(macOS)
-        return rhythmText("Cuenta Sielio", "Sielio account")
+        return rhythmText("Sumar mis dispositivos", "Add up my devices")
         #else
-        // The page already carries the account's name.
+        // The page already carries that name.
         return rhythmText("iPhone y Mac", "iPhone and Mac")
         #endif
     }
@@ -185,8 +185,8 @@ struct AccountSection: View {
     }
 
     @ViewBuilder private var credentials: some View {
-        Text(rhythmText("La cuenta es opcional y suma el foco de tu iPhone y tu Mac. Usa la misma clave en ambos. Entrar no comparte nada todavía.",
-                        "An account is optional and adds up focus from your iPhone and Mac. Use the same key on both. Signing in shares nothing yet."))
+        Text(rhythmText("Suma el foco de tu iPhone y tu Mac con una clave privada, la misma en ambos. Es opcional y conectarla no comparte nada todavía.",
+                        "Add up focus from your iPhone and Mac with a private key, the same on both. It’s optional, and connecting shares nothing yet."))
             .font(.callout).foregroundStyle(.secondary)
         if creating {
             Text(rhythmText("Guarda esta clave en tu gestor de contraseñas. Quien la tenga puede leer o borrar el tiempo compartido. No se puede recuperar.",
@@ -194,10 +194,10 @@ struct AccountSection: View {
             Text(key).font(.system(.callout, design: .monospaced)).textSelection(.enabled).privacySensitive()
             Toggle(rhythmText("Ya guardé mi clave", "I saved my key"), isOn: $saved)
         } else {
-            SecureField(rhythmText("Clave de la cuenta", "Account key"), text: $key)
+            SecureField(rhythmText("Clave de tus dispositivos", "Device key"), text: $key)
         }
         HStack(spacing: 18) {
-            Button(creating ? rhythmText("Crear cuenta", "Create account") : rhythmText("Entrar", "Sign in")) {
+            Button(creating ? rhythmText("Usar esta clave", "Use this key") : rhythmText("Conectar", "Connect")) {
                 session.run {
                     try await session.connect(address: address, key: key, create: creating)
                     key = ""
@@ -205,7 +205,7 @@ struct AccountSection: View {
                     saved = false
                 }
             }.disabled(key.isEmpty || address.isEmpty || (creating && !saved))
-            Button(creating ? rhythmText("Cancelar", "Cancel") : rhythmText("Crear una cuenta…", "Create an account…")) {
+            Button(creating ? rhythmText("Cancelar", "Cancel") : rhythmText("Crear una clave…", "Create a key…")) {
                 creating.toggle()
                 saved = false
                 key = creating ? DeviceAccount.newKey() : ""
@@ -223,7 +223,7 @@ struct AccountSection: View {
 
     @ViewBuilder private func connected(_ account: DeviceAccount) -> some View {
         LabeledContent(rhythmText("Conectada a", "Connected to"), value: account.server.absoluteString)
-        Toggle(rhythmText("Sumar mis dispositivos", "Add up my devices"), isOn: Binding(get: { session.automatic }, set: { enabled in
+        Toggle(rhythmText("Sumar automáticamente", "Add up automatically"), isOn: Binding(get: { session.automatic }, set: { enabled in
             session.setAutomatic(enabled)
             session.keepInSync(every: 0, capture)
         }))
@@ -238,12 +238,12 @@ struct AccountSection: View {
             if !session.automatic {
                 Button(rhythmText("Solo leer", "Read only")) { session.run { try await session.refresh() } }
             }
-            Button(rhythmText("Salir", "Sign out")) { session.disconnect() }
+            Button(rhythmText("Desconectar", "Disconnect")) { session.disconnect() }
         }.modifier(AccountButtons())
         SharedTotals(session: session)
         DisclosureGroup(rhythmText("Gestionar lo compartido", "Manage shared data")) {
-            Text(rhythmText("Salir o borrar el historial local no borra las copias compartidas. Borrar una copia compartida conserva el historial de cada dispositivo.",
-                            "Signing out and deleting local history leave shared copies in place. Removing shared data keeps local history on every device."))
+            Text(rhythmText("Desconectar o borrar el historial local no borra las copias compartidas. Borrar una copia compartida conserva el historial de cada dispositivo.",
+                            "Disconnecting and deleting local history leave shared copies in place. Removing shared data keeps local history on every device."))
                 .font(.callout).foregroundStyle(.secondary)
             Button(rhythmText("Borrar la copia de este dispositivo…", "Remove this device’s copy…"), role: .destructive) { remove = true }
                 .confirmationDialog(rhythmText("¿Borrar el tiempo compartido de este dispositivo? También dejará de sumarse.",
@@ -252,10 +252,10 @@ struct AccountSection: View {
                         session.run { try await session.removeCopy() }
                     }
                 }
-            Button(rhythmText("Eliminar la cuenta…", "Delete account…"), role: .destructive) { delete = true }
-                .confirmationDialog(rhythmText("¿Eliminar la cuenta y el tiempo compartido de todos los dispositivos?",
-                                               "Delete the account and shared time from all devices?"), isPresented: $delete, titleVisibility: .visible) {
-                    Button(rhythmText("Eliminar cuenta", "Delete account"), role: .destructive) {
+            Button(rhythmText("Borrar todo lo compartido…", "Delete all shared data…"), role: .destructive) { delete = true }
+                .confirmationDialog(rhythmText("¿Borrar el tiempo compartido de todos los dispositivos? La clave dejará de servir.",
+                                               "Delete shared time from all devices? The key will stop working."), isPresented: $delete, titleVisibility: .visible) {
+                    Button(rhythmText("Borrar todo", "Delete all"), role: .destructive) {
                         session.run { try await account.deleteAccount(); session.disconnect() }
                     }
                 }

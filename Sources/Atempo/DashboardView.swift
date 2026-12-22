@@ -52,6 +52,7 @@ struct DashboardView: View {
             .navigationSplitViewColumnWidth(min: 175, ideal: 200, max: 240)
             .safeAreaInset(edge: .bottom) {
                 VStack(alignment: .leading, spacing: 8) {
+                    SielioRow(session: model.sielio) { model.showSettings(.data) }.padding(.bottom, 8)
                     if model.development {
                         Label("Dev · Local", systemImage: "hammer")
                             .foregroundStyle(AtempoTheme.accent)
@@ -319,7 +320,7 @@ private struct DailyFocusLine: View {
             Divider()
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(rhythmText("Cuenta Sielio", "Sielio account"))
+                    Text(rhythmText("Mis dispositivos", "My devices"))
                     Text(accountStatus(devices)).font(.callout).foregroundStyle(AtempoTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }

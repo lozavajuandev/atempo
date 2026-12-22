@@ -7,19 +7,19 @@ enum AccountError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .address: return rhythmText("Usa una dirección HTTPS o una dirección local de desarrollo.", "Use an HTTPS server address or a local development address.")
-        case .key: return rhythmText("Escribe la clave completa que guardaste al crear la cuenta.", "Enter the full account key saved when you created your account.")
-        case .denied: return rhythmText("Revisa la clave y el servidor. Puede que la cuenta se haya eliminado.", "Check your account key and server. This account may have been deleted.")
+        case .key: return rhythmText("Escribe la clave completa que guardaste al crearla.", "Enter the full key you saved when you created it.")
+        case .denied: return rhythmText("Revisa la clave y el servidor. Puede que alguien haya borrado lo compartido.", "Check your key and server. The shared time may have been deleted.")
         case .invalid: return rhythmText("No se pudo verificar una copia compartida. Tu historial local está a salvo.", "A snapshot could not be verified. Your local history is safe.")
         case .unavailable: return rhythmText("Sin conexión con el servidor. Tu tiempo se sigue contando aquí.", "Couldn’t reach the sync server. Your time still counts here.")
         case .limit: return rhythmText("La copia supera el límite de dispositivos o de tamaño del servidor.", "This snapshot exceeds the server’s device or size limit.")
         case .busy: return rhythmText("El servidor está ocupado. Se intentará de nuevo en unos minutos.", "The server is busy. It will try again in a few minutes.")
         case .rejected: return rhythmText("El servidor no pudo completar la petición. Inténtalo de nuevo.", "The server couldn’t complete the request. Please try again.")
-        case .vault: return rhythmText("No se pudo usar el llavero. Vuelve a entrar en tu cuenta.", "Couldn’t use the keychain. Sign in to your account again.")
+        case .vault: return rhythmText("No se pudo usar el llavero. Vuelve a entrar.", "Couldn’t use the keychain. Please sign in again.")
         }
     }
 }
 
-private final class NoRedirect: NSObject, URLSessionDataDelegate {
+final class NoRedirect: NSObject, URLSessionDataDelegate {
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
                     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
         completionHandler(response.expectedContentLength > 7 * 1024 * 1024 ? .cancel : .allow)
@@ -32,7 +32,7 @@ private final class NoRedirect: NSObject, URLSessionDataDelegate {
 }
 
 struct DeviceAccount {
-    /// Runs Sync/cloudflare. Nothing contacts it until someone creates or signs in to an account.
+    /// Runs Sync/cloudflare. Nothing contacts it until someone creates or enters a key.
     static let defaultServer = "https://focus-sync.sielio.workers.dev"
     let server: URL
     let device: String

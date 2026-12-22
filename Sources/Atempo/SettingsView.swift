@@ -130,10 +130,11 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var dataSettings: some View {
+        SielioSection(session: model.sielio).disabled(model.preview && !model.development)
         AccountSection(session: model.devices, capture: model.sharedSnapshot).disabled(model.preview && !model.development)
         Section("Local history") {
             Label("Stored on this Mac", systemImage: "internaldrive")
-            Text("App and site history stays on this Mac. Deleting local history leaves previously shared snapshots in your account.")
+            Text("App and site history stays on this Mac. Deleting local history leaves previously shared snapshots in place.")
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
             Button("Export CSV…") { model.exportHistory() }.disabled(model.storageFailed)
         }

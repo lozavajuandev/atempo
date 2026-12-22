@@ -493,8 +493,8 @@ struct RhythmSetup: View {
                 hint(rhythmText("Reserva media hora, ocho o las que necesites. También puedes dejar el día abierto.",
                                 "Set aside half an hour, eight, or whatever you need. You can also leave the day open."))
                 DailyGoalControl(minutes: $draft.daily).padding(.vertical, 6)
-                hint(rhythmText("Si pones una meta, al llegar verás una invitación a descansar. El reloj seguirá su curso. Con tu cuenta Sielio se suma el foco de tu iPhone y tu Mac.",
-                                "With a goal, you’ll see a gentle invitation to rest when you get there. The timer keeps running. Your Sielio account adds up focus from your iPhone and Mac."))
+                hint(rhythmText("Si pones una meta, al llegar verás una invitación a descansar. El reloj seguirá su curso. Después puedes sumar el foco de tu iPhone y tu Mac.",
+                                "With a goal, you’ll see a gentle invitation to rest when you get there. The timer keeps running. Later you can add up focus from your iPhone and Mac."))
             case .privacy:
                 privacy
             case .review:

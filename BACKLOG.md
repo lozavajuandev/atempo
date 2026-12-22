@@ -1,5 +1,14 @@
 # Backlog
 
+## One account for the suite — 2026-12-22
+
+- [x] Sign in on Mac with the Sielio account through the browser and a loopback address, with the name at the foot of the sidebar and Manage and Sign out under Data. Renamed the device key to “Add up my devices” on Mac and iPhone, without changing saved keys or the protocol.
+- [x] 121 tests passed, including strangers at the loopback address, starting over, cancelling, a bad exchange, offline and a session closed elsewhere. Type-checked the iPhone targets and built the Mac app.
+- [x] Ran the real code against a local copy of the account service with Chrome: sign up, return, the app listed on the account page, closing it there and noticing it here. Reviewed every state offscreen in light and dark.
+- [ ] On an unlocked display: sign in with Google in the installed app, and the keychain prompt after an update.
+- [ ] iPhone needs a return address of its own in the account service before it can sign in.
+- [ ] Decide whether the account should offer an easier way to carry the device key to another device, without Sielio being able to read it.
+
 ## Lunch — 2026-12-22
 
 - [x] Leave for lunch from the menu panel, the window, a break or the keyboard. The session waits, tracking stops and the menu bar shows the time to be back. Asks once when the time passes, and never starts anything by itself.

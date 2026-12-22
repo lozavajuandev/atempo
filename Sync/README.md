@@ -1,14 +1,14 @@
-# Optional Atempo accounts · development
+# Adding up devices · development
 
-Atempo works offline. Signing in proves possession of an account key and sends no history. **Add up my devices** uploads and reads snapshots automatically while the app is open. It is off by default. Without it, **Sync now** uploads and reads once, and **Read only** downloads the account's latest snapshots.
+Atempo works offline. This is separate from the Sielio account of the suite, which only carries a name and an email. Connecting proves possession of a private key and sends no history. In the protocol below, an account is the space that key opens. **Add up automatically** uploads and reads snapshots while the app is open. It is off by default. Without it, **Sync now** uploads and reads once, and **Read only** downloads the account's latest snapshots.
 
 ## Try it on two Macs
 
 1. On the host, run `python3 Sync/relay.py --database "$HOME/atempo-sync.sqlite"`. The standard-library test server binds to 127.0.0.1 on port 8743. Keep that terminal open.
 2. On another Mac with SSH access to the host, run `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8743:127.0.0.1:8743 user@host`. Replace the SSH destination with your own. Both apps can now use the same loopback address. A separate server on each computer would create separate accounts.
-3. In **Settings → Data → Sielio account** on the first Mac, select **Create an account…**, save the generated key in a password manager and confirm. Use that key under **Sign in** on the second one. The key cannot be recovered. Treat it like a password. Atempo keeps the signed-in session in memory until sign-out or quit, or in the system keychain while **Add up my devices** is on. An ad hoc signed Mac build may ask for keychain permission after each update.
-4. Turn on **Add up my devices** on each participating device. Today’s focus and the daily goal then match on all of them. Check the seven-day totals here and at the bottom of **Reports**. This rolling 168-hour summary is independent of the local report picker. A device can read other snapshots without uploading.
-5. **Manage shared data** can remove this device’s copy or delete the entire account. Neither action changes local tracking. If another device still displays a downloaded snapshot, sign out there to clear its memory.
+3. In **Settings → Data → Add up my devices** on the first Mac, select **Create a key…**, save the generated key in a password manager and confirm. Enter that key and select **Connect** on the second one. The key cannot be recovered. Treat it like a password. Atempo keeps the key in memory until you disconnect or quit, or in the system keychain while **Add up automatically** is on. An ad hoc signed Mac build may ask for keychain permission after each update.
+4. Turn on **Add up automatically** on each participating device. Today’s focus and the daily goal then match on all of them. Check the seven-day totals here and at the bottom of **Reports**. This rolling 168-hour summary is independent of the local report picker. A device can read other snapshots without uploading.
+5. **Manage shared data** can remove this device’s copy or delete everything shared. Neither action changes local tracking. If another device still displays a downloaded snapshot, disconnect it there to clear its memory.
 
 The Dev apps can join an account too. They share only their disposable sessions and never save the key. Use a separate test account so sample time does not mix with yours.
 

@@ -352,7 +352,7 @@ struct FocusView: View {
                 }
             }
             .buttonStyle(.plain).accessibilityElement(children: .combine)
-            .accessibilityHint(rhythmText("Cambia tu foco al día y tu cuenta", "Adjust your daily focus and account"))
+            .accessibilityHint(rhythmText("Cambia tu foco al día y tus dispositivos", "Adjust your daily focus and devices"))
             .padding(.top, 16)
         }
         #if ATEMPO_DEV
@@ -403,10 +403,10 @@ struct FocusView: View {
                 NavigationLink {
                     List { AccountSection(session: account, capture: snapshot) }
                         .scrollContentBackground(.hidden).background(AtempoTheme.paper)
-                        .navigationTitle(rhythmText("Cuenta Sielio", "Sielio account"))
+                        .navigationTitle(rhythmText("Mis dispositivos", "My devices"))
                         .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
                 } label: {
-                    row("laptopcomputer.and.iphone", rhythmText("Cuenta Sielio", "Sielio account"), subtitle: accountStatus(account))
+                    row("laptopcomputer.and.iphone", rhythmText("Mis dispositivos", "My devices"), subtitle: accountStatus(account))
                 }.buttonStyle(.plain)
                 rule
                 #if !ATEMPO_DEV

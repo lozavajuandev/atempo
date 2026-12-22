@@ -86,6 +86,6 @@ Separate activity with fine rules and generous space. Screen time uses sand, act
 
 ## Native behavior
 
-The sidebar starts at 200pt. The window supports 850 × 620 and larger. Keep keyboard access, VoiceOver labels, inline error recovery and sample-data labeling. Preserve native settings forms, permission prompts, confirmation dialogs and the Atempo sunrise as a monochrome menu bar template.
+The sidebar starts at 200pt. The Sielio account sits at its foot, as in Calendar: an initial and a name, or a quiet invitation to create one. The window supports 850 × 620 and larger. Keep keyboard access, VoiceOver labels, inline error recovery and sample-data labeling. Preserve native settings forms, permission prompts, confirmation dialogs and the Atempo sunrise as a monochrome menu bar template.
 
 Both the app and website follow the system by default. Each also offers an independent Light or Dark override. Dark uses the palette above. Light uses warm paper (#F7F4ED), dark ink (#25221D), brown accents (#705330) and stronger colors for chart marks and text. The mountain and the olive use dark strokes on light paper, including the moving canopy. Preserve the colors of photographs and app icons. The system menu bar icon remains a template in both modes.

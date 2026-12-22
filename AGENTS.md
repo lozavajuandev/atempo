@@ -9,6 +9,6 @@ Read `agent-harness/README.md`, `PRODUCT.md`, `DESIGN.md`, and `BACKLOG.md` befo
 - Update root `CHANGELOG.md` and `BACKLOG.md` with meaningful changes and evidence.
 - Run `./scripts/test.sh` and `./scripts/build-app.sh` before handing off implementation changes.
 - Do not replace failed storage with an empty database or discard errors silently.
-- The opt-in account is the only networking. Do not add telemetry, other accounts, or automatic updates.
+- Networking is opt-in and has two separate parts: the suite’s Sielio account, which only carries a name and an email, and adding up devices, encrypted with its own key. Never send time, apps or keys to the account. Do not add telemetry, other accounts, or automatic updates.
 - Do not publish, push, or claim signing/notarization without credentials and authorization.
 

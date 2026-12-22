@@ -12,7 +12,7 @@ Sielio Focus is an open-source app for managing your digital time. See where you
 
 ## New in development
 
-Try [optional accounts](Sync/README.md) under **Settings → Data** to combine encrypted activity and focus intervals across devices. The apps suggest a Sielio server on Cloudflare, and you can host your own. The [free iPhone prototype](Mobile/README.md) adds a breathing pause and voluntary Screen Time blocking. These experiments are outside the published Mac download.
+Create an optional Sielio account from the foot of the sidebar on Mac, for now with Google. It is the same one as in Calendar and Inbox, and carries only your name and email. Separately, **Settings → Data → Add up my devices** combines [encrypted activity and focus intervals](Sync/README.md) across devices with a private key. The apps suggest a Sielio server on Cloudflare, and you can host your own. The [free iPhone prototype](Mobile/README.md) adds a breathing pause and voluntary Screen Time blocking. These experiments are outside the published Mac download.
 
 ## Local development
 
@@ -69,7 +69,7 @@ Reports compare completed calendar periods in full. For the current period, comp
 
 ## Privacy and storage
 
-See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, and timer sessions are persisted. The optional account connects only when you request it. Private browsing is not automatically excluded across browsers; disable website blocking and pause tracking for private activity.
+See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, and timer sessions are persisted. The optional account and adding up devices connect only when you request it. Private browsing is not automatically excluded across browsers; disable website blocking and pause tracking for private activity.
 
 History is stored in `~/Library/Application Support/Atempo/history.store` and its SQLite companion files. Preferences are in the `org.atempo.Atempo` defaults domain. Early development installations reuse `Application Support/FocusApp` and import the previous preferences to preserve history. Do not manually remove storage while the app is running. Export first if you want a backup. A database failure stops collection and exposes a retry action; it does not silently create an empty replacement.
 
@@ -91,7 +91,7 @@ Run `./scripts/package-source.sh` from a Git checkout to create `dist/Sielio-Foc
 
 ## En español
 
-Sielio Focus es una app de código abierto para gestionar tu tiempo digital. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La guía de inicio está en español e inglés. Puedes volver a **Settings → Focus → Revisar mi ritmo** para ajustar la duración, las pausas, el registro de apps y el tiempo diario de concentración. La mayor parte de la interfaz de Mac sigue en inglés. La versión de desarrollo incorpora una [cuenta opcional](Sync/README.md) y un [prototipo gratuito para iPhone](Mobile/README.md).
+Sielio Focus es una app de código abierto para gestionar tu tiempo digital. Registra el tiempo por aplicación, permite activar los dominios por navegador y guarda el historial en tu equipo. La guía de inicio está en español e inglés. Puedes volver a **Settings → Focus → Revisar mi ritmo** para ajustar la duración, las pausas, el registro de apps y el tiempo diario de concentración. La mayor parte de la interfaz de Mac sigue en inglés. La versión de desarrollo incorpora la cuenta opcional de Sielio, la misma de Calendar e Inbox, una forma de [sumar tus dispositivos](Sync/README.md) con una clave privada y un [prototipo gratuito para iPhone](Mobile/README.md).
 
 En **Settings → Focus → Bloquear sitios web**, añade dominios, elige Safari, Chrome o Dia y permite Automatización al navegar durante una sesión. La pausa cubre los sitios elegidos y sus subdominios cuando detecta la pestaña activa. La página puede llegar a verse y el audio puede continuar. El registro de actividad es independiente.
 

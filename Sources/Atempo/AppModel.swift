@@ -58,6 +58,7 @@ import UserNotifications
     @Published var notificationStatus = "Not enabled"
     @Published var loginEnabled = false
     let devices: AccountSession
+    let sielio: SielioSession
     let preview: Bool
     private var store: HistoryStore?
     private var monitor = ActivityMonitor()
@@ -151,6 +152,7 @@ import UserNotifications
         self.development = development
         preview = development || ProcessInfo.processInfo.arguments.contains("--preview")
         devices = AccountSession(remembers: !preview)
+        sielio = SielioSession(remembers: !preview)
         super.init()
         do {
             if !preview { preferences = try Preferences.load() }
