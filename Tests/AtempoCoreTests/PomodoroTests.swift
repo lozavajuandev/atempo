@@ -117,6 +117,134 @@ final class PomodoroTests: XCTestCase {
         XCTAssertFalse(saved.isOpen)
         XCTAssertEqual(saved.planned, 1500)
     }
+    /// Completes the session or break that comes next and returns its kind.
+    private func finishNext(_ timer: inout PomodoroEngine, _ configuration: TimerConfiguration, kind: SessionKind? = nil) -> SessionKind? {
+        clock += 1000
+        timer.start(kind: kind, configuration: configuration, at: start.addingTimeInterval(clock), monotonic: clock)
+        return timer.tick(at: start.addingTimeInterval(clock + 500), monotonic: clock + 500)?.kind
+    }
+    private var clock: TimeInterval = 0
+
+    func testCyclesFollowTheChosenRounds() {
+        let three = TimerConfiguration(focus: 25, shortBreak: 1, longBreak: 15, rounds: 3)
+        XCTAssertEqual(three.cycle, 92)
+        var timer = PomodoroEngine()
+        let kinds = (0..<12).map { _ in finishNext(&timer, three) }
+        let cycle: [SessionKind] = [.focus, .shortBreak, .focus, .shortBreak, .focus, .longBreak]
+        XCTAssertEqual(kinds, cycle + cycle)
+        XCTAssertEqual(timer.round, 0)
+        XCTAssertEqual(timer.completedFocusCount, 6)
+
+        let short = TimerConfiguration(focus: 25, shortBreak: 5, longBreak: 15, rounds: 0)
+        XCTAssertNil(short.cycle)
+        for _ in 0..<9 {
+            XCTAssertEqual(finishNext(&timer, short), .focus)
+            XCTAssertEqual(finishNext(&timer, short), .shortBreak)
+        }
+        // A shorter cycle chosen later ends at the next session instead of starting over.
+        XCTAssertEqual(finishNext(&timer, three), .focus)
+        XCTAssertEqual(timer.nextKind, .longBreak)
+        // Skipping the long break also begins a new cycle.
+        XCTAssertEqual(finishNext(&timer, three, kind: .focus), .focus)
+        XCTAssertEqual(timer.round, 1)
+        XCTAssertEqual(timer.nextKind, .shortBreak)
+    }
+    func testCyclePositionSurvivesARestartAndOldCheckpoints() throws {
+        let three = TimerConfiguration(focus: 25, shortBreak: 1, longBreak: 15, rounds: 3)
+        var timer = PomodoroEngine()
+        for _ in 0..<4 { _ = finishNext(&timer, three) }
+        timer = PomodoroEngine(snapshot: try JSONDecoder().decode(TimerSnapshot.self, from: JSONEncoder().encode(timer.snapshot(at: start, monotonic: 0))))
+        XCTAssertEqual(timer.round, 2)
+        XCTAssertEqual(timer.rounds, 3)
+        _ = finishNext(&timer, three)
+        XCTAssertEqual(timer.nextKind, .longBreak)
+        let old = PomodoroEngine(snapshot: try JSONDecoder().decode(TimerSnapshot.self, from: Data(#"{"completedFocusCount":6,"nextKind":"focus"}"#.utf8)))
+        XCTAssertEqual(old.round, 2)
+        let due = PomodoroEngine(snapshot: try JSONDecoder().decode(TimerSnapshot.self, from: Data(#"{"completedFocusCount":8,"nextKind":"longBreak"}"#.utf8)))
+        XCTAssertEqual(due.round, 4)
+        let saved = try JSONDecoder().decode(TimerConfiguration.self, from: Data(#"{"focus":1500,"shortBreak":300,"longBreak":900}"#.utf8))
+        XCTAssertEqual(saved, TimerConfiguration())
+        XCTAssertFalse(FocusProfile(name: "Endless", timer: try JSONDecoder().decode(TimerConfiguration.self,
+            from: Data(#"{"focus":1500,"shortBreak":300,"longBreak":900,"rounds":99}"#.utf8))).isValid)
+    }
+    func testAddedMinutesKeepTheSessionAndCountOnce() {
+        var timer = PomodoroEngine()
+        timer.start(configuration: config, at: start, monotonic: 0)
+        timer.extend(by: 60)
+        XCTAssertNil(timer.tick(at: start.addingTimeInterval(30), monotonic: 30))
+        XCTAssertEqual(timer.remaining(at: 30, configuration: config), 55)
+        let finished = timer.end(at: start.addingTimeInterval(40), monotonic: 40)
+        XCTAssertEqual(finished?.completed, true, "The planned length was already done")
+        XCTAssertEqual(finished?.plannedDuration, 25)
+        XCTAssertEqual(finished?.elapsed ?? 0, 40, accuracy: 0.001)
+        XCTAssertEqual(timer.completedFocusCount, 1)
+    }
+    func testRestingEarlyCompletesTheSession() {
+        var timer = PomodoroEngine()
+        timer.start(configuration: config, at: start, monotonic: 0)
+        let finished = timer.wrapUp(at: start.addingTimeInterval(20), monotonic: 20)
+        XCTAssertEqual(finished?.completed, true)
+        XCTAssertEqual(finished?.elapsed ?? 0, 20, accuracy: 0.001)
+        XCTAssertEqual(timer.nextKind, .shortBreak)
+        XCTAssertNil(timer.wrapUp(at: start, monotonic: 30))
+    }
+    func testPostponingABreakReturnsToTheSameSession() throws {
+        let two = TimerConfiguration(focus: 25, shortBreak: 5, longBreak: 15, rounds: 2)
+        var timer = PomodoroEngine()
+        for _ in 0..<2 { _ = finishNext(&timer, two) }
+        timer.start(configuration: two, at: start, monotonic: 0)
+        let focus = try XCTUnwrap(timer.tick(at: start.addingTimeInterval(25), monotonic: 25))
+        XCTAssertEqual(timer.nextKind, .longBreak)
+        timer.start(configuration: two, at: start.addingTimeInterval(25), monotonic: 25)
+        let rest = timer.postpone(to: focus, by: 10, at: start.addingTimeInterval(28), monotonic: 28)
+        XCTAssertEqual(rest?.kind, .longBreak)
+        XCTAssertEqual(rest?.completed, false)
+        XCTAssertEqual(timer.session?.id, focus.id)
+        XCTAssertEqual(timer.session?.completed, false)
+        XCTAssertEqual(timer.completedFocusCount, 1)
+        XCTAssertEqual(timer.remaining(at: 28, configuration: two) ?? 0, 10, accuracy: 0.001)
+        let again = timer.tick(at: start.addingTimeInterval(39), monotonic: 39)
+        XCTAssertEqual(again?.elapsed ?? 0, 35, accuracy: 0.001)
+        XCTAssertEqual(again?.segments.count, 2, "The break in between is not focus")
+        XCTAssertEqual(timer.completedFocusCount, 2)
+        XCTAssertEqual(timer.nextKind, .longBreak, "The same break comes back")
+        XCTAssertNil(timer.postpone(to: focus, by: 10, at: start, monotonic: 50), "Only a break can be postponed")
+    }
+    func testSleepingDuringABreakStillRests() {
+        var timer = PomodoroEngine()
+        _ = finishNext(&timer, config)
+        timer.start(configuration: config, at: start, monotonic: 0)
+        XCTAssertNil(timer.pause(at: start.addingTimeInterval(1), monotonic: 1))
+        XCTAssertNil(timer.creditRest(since: start.addingTimeInterval(1), at: start.addingTimeInterval(3), monotonic: 1.5))
+        XCTAssertEqual(timer.phase, .running)
+        XCTAssertEqual(timer.elapsed(at: 1.5), 3, accuracy: 0.001)
+        XCTAssertNil(timer.pause(at: start.addingTimeInterval(3), monotonic: 1.5))
+        let rest = timer.creditRest(since: start.addingTimeInterval(3), at: start.addingTimeInterval(3600), monotonic: 2)
+        XCTAssertEqual(rest?.completed, true)
+        XCTAssertEqual(rest?.elapsed ?? 0, 5, accuracy: 0.001)
+        XCTAssertEqual(rest?.endedAt?.timeIntervalSince(start) ?? 0, 5, accuracy: 0.001)
+        timer.start(configuration: config, at: start, monotonic: 0)
+        XCTAssertNil(timer.pause(at: start.addingTimeInterval(1), monotonic: 1))
+        XCTAssertNil(timer.creditRest(since: start, at: start.addingTimeInterval(3600), monotonic: 2))
+        XCTAssertEqual(timer.phase, .paused, "Focus stays paused")
+    }
+    func testTheScreenGivesWarningOnlyBeforeItIsCovered() {
+        var timer = PomodoroEngine()
+        let plan = RestPlan(notice: 10)
+        timer.start(configuration: config, at: start, monotonic: 0)
+        XCTAssertNil(plan.warning(for: timer, at: 14))
+        XCTAssertEqual(plan.warning(for: timer, at: 15), 10)
+        XCTAssertEqual(plan.warning(for: timer, at: 24), 1)
+        XCTAssertNil(plan.warning(for: timer, at: 25))
+        XCTAssertNil(RestPlan(notice: 0).warning(for: timer, at: 24))
+        XCTAssertNil(RestPlan(notice: 30).warning(for: timer, at: 24), "The whole session would be a warning")
+        XCTAssertNil(RestPlan(style: .quiet, notice: 10).warning(for: timer, at: 24))
+        timer.extend(by: 60)
+        XCTAssertNil(plan.warning(for: timer, at: 24))
+        timer = PomodoroEngine()
+        timer.start(configuration: TimerConfiguration(focus: 0), at: start, monotonic: 0)
+        XCTAssertNil(plan.warning(for: timer, at: 43_195))
+    }
     func testLengthsStepByFiveFromAnySetting() {
         XCTAssertEqual(FocusRhythm.adjusted(25, by: 1), 30)
         XCTAssertEqual(FocusRhythm.adjusted(25, by: -1), 20)

@@ -605,7 +605,7 @@ private struct FocusLandscape: View {
                 .position(x: moon.midX, y: moon.midY)
             if let window {
                 let walking = !reduceMotion && phase == .active
-                TimelineView(.animation(minimumInterval: walking ? 1.0 / 24 : 1, paused: phase != .active)) { tick in
+                TimelineView(.animation(minimumInterval: walking ? 1.0 / 20 : 1, paused: phase != .active)) { tick in
                     let elapsed = max(0, tick.date.timeIntervalSince(window.start))
                     let fraction = AscentTrail.climbed(elapsed, planned: window.planned)
                     walker(size, fraction: fraction, elapsed: elapsed, walking: walking && fraction < 1)

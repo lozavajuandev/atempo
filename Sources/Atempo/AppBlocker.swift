@@ -12,7 +12,7 @@ import SwiftUI
     @Published private(set) var siteBrowser: SupportedBrowser?
     private var openingTab = false
     private var gate = PauseGate()
-    private var panel: NSPanel?
+    private var panel: CoverPanel?
     private weak var model: AppModel?
     private var quietUntil: TimeInterval = 0
     private var observer: NSObjectProtocol?
@@ -134,23 +134,11 @@ import SwiftUI
             covered = nil
             return
         }
-        let window = PausePanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.title = rhythmText("Pausa de Sielio Focus", "Sielio Focus pause")
-        window.appearance = model.preferences.appearance.native
-        window.backgroundColor = NSColor(AtempoTheme.paper)
-        window.hidesOnDeactivate = false
-        window.isReleasedWhenClosed = false
-        window.hasShadow = false
-        window.animationBehavior = .none
-        // Over the Dock and menu bar, and below system prompts.
-        window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        window.contentView = NSHostingView(rootView: PauseScene(blocker: self).environmentObject(model))
-        window.setFrame(screen.frame, display: true)
-        window.alphaValue = 0
+        let window = CoverPanel(over: screen.frame, title: rhythmText("Pausa de Sielio Focus", "Sielio Focus pause"),
+                                appearance: model.preferences.appearance, content: PauseScene(blocker: self).environmentObject(model))
         panel = window
         window.makeKeyAndOrderFront(nil)
-        NSAnimationContext.runAnimationGroup { $0.duration = 0.28; window.animator().alphaValue = 1 }
+        window.fadeIn(0.28)
         takeKeyboard()
     }
 
@@ -166,23 +154,60 @@ import SwiftUI
         openingTab = false
         siteBrowser = nil
         guard let window = panel else { covered = nil; return }
-        window.ignoresMouseEvents = true
         panel = nil
-        // AppKit may skip the completion callback when a display is locked or
-        // the window never became visible. Never leave the next tab check waiting.
-        let duration = 0.24
-        NSAnimationContext.runAnimationGroup { $0.duration = duration; window.animator().alphaValue = 0 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
-            window.orderOut(nil)
-            window.contentView = nil
-            if self.panel == nil { self.covered = nil }
+        window.fadeOut(0.24) { if self.panel == nil { self.covered = nil } }
+    }
+}
+
+extension NSPanel {
+    /// Fades in. With a locked or sleeping display the fade never advances, and a window left transparent
+    /// would still take every click, so it always ends up opaque.
+    func appear(in duration: TimeInterval, while wanted: @escaping @MainActor () -> Bool = { true }) {
+        NSAnimationContext.runAnimationGroup { $0.duration = duration; animator().alphaValue = 1 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.1) { [weak self] in
+            guard let self, wanted(), self.alphaValue < 1 else { return }
+            self.alphaValue = 1
         }
     }
 }
 
-/// Borderless windows refuse the keyboard by default. Return and Escape have to work here.
-private final class PausePanel: NSPanel {
+/// Covers one display without bringing Sielio Focus forward.
+final class CoverPanel: NSPanel {
+    convenience init(over frame: NSRect, title: String, appearance: Appearance, content: some View) {
+        self.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        self.title = title
+        self.appearance = appearance.native
+        backgroundColor = NSColor(AtempoTheme.paper)
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        hasShadow = false
+        animationBehavior = .none
+        // Over the Dock and menu bar, and below system prompts.
+        level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        contentView = NSHostingView(rootView: content)
+        setFrame(frame, display: true)
+        alphaValue = 0
+    }
+    /// Borderless windows refuse the keyboard by default. Return and Escape have to work here.
     override var canBecomeKey: Bool { true }
+    /// Someone may still be typing when the panel appears. Ignore those keys without a beep for each one.
+    override func noResponder(for eventSelector: Selector) {}
+
+    private var leaving = false
+    func fadeIn(_ duration: TimeInterval) { appear(in: duration) { [weak self] in self?.leaving == false } }
+    func fadeOut(_ duration: TimeInterval, then done: @escaping @MainActor () -> Void = {}) {
+        leaving = true
+        ignoresMouseEvents = true
+        // AppKit may skip the completion callback when a display is locked or
+        // the window never became visible. Never leave the next pause waiting.
+        NSAnimationContext.runAnimationGroup { $0.duration = duration; animator().alphaValue = 0 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+            self.orderOut(nil)
+            self.contentView = nil
+            done()
+        }
+    }
 }
 
 /// Apps installed on this Mac, read when the picker opens and kept in memory only.

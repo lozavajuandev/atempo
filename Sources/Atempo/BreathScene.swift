@@ -93,7 +93,7 @@ extension BreathGuide.Phase {
 }
 
 /// Words that follow the breath, announced to VoiceOver and felt on iPhone.
-private struct BreathWords: View {
+struct BreathWords: View {
     let phase: BreathGuide.Phase
     let font: Font
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

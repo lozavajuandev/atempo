@@ -6,6 +6,10 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Changed
 
+- The hiker has a new look everywhere he appears, on Mac, iPhone and the widget: a brimmed hat, a jacket, a pack with a bedroll and boots, shaded with the mountain’s own grain. His feet land heel first and stay planted, his knees bend with the slope and he plants the pole with each stride. He is also larger beside the timer.
+
+- A Mac that sleeps during a break now counts that time as rest instead of pausing the break. Focus still pauses. App and site time is not recorded while the break covers the screen.
+
 - The iPhone home screen now shares the guide’s mountain, with a walker that climbs as the timer runs. Choose a duration, start a guided breath or adjust distractions from home. Screen Time and account settings are under Activity and account. The iPhone Dev app accepts `--focus-home` for an in-memory preview.
 
 - The Mac pause now releases the panel even when AppKit skips an animation completion, so a later visit can show the pause again.
@@ -15,6 +19,10 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 - Renamed the Mac, widget and iPhone interfaces to Sielio Focus. Existing preferences, activity history, app groups and bundle identifiers keep their original keys.
 
 ### Added
+
+- 2026-12-22 — Breaks on Mac now start by themselves when focus ends and cover every display. The hiker walks in, asks for a rest and sits down while the moon fills, with the time left beside him. A small warning appears 30 seconds before, with one or five more minutes of focus or resting right away. During the break you can go back for five more minutes, skip it, or hide it with Escape. When it ends, the next session waits on the same screen. Choose how breaks arrive, the warning and whether the next focus starts by itself under **Settings → Focus → Breaks**, or keep starting them by hand as before.
+
+- 2026-12-22 — Set your own cycle on Mac: 1 to 12 focus sessions with short breaks and a long one at the end, or short breaks only. Change it with **Adjust** beside the timer, in the custom timer or in each profile. A strip shows the whole cycle to scale. The guide now offers one-minute breaks. Saved settings and profiles keep their lengths and the long break after four sessions.
 
 - 2026-12-22 — A sync server for Cloudflare Workers and D1 in `Sync/cloudflare`, with request limits, expiring copies and no request logs. Uploading now returns the other devices’ copies in the same request. Automatic adding up runs every five minutes instead of every minute, and still runs right after a session or goal changes. Both apps suggest the Sielio server, so signing in only needs the key. Self-hosting stays under **Use another server**.
 
@@ -49,6 +57,7 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 - 2026-10-09: Proposed 0.2/0.3/0.4 improvement roadmap with 27 feature/foundation/discovery tickets, dependencies, migration safeguards, and acceptance criteria. Initial priorities are local app icons, work schedules, and preference-based onboarding. Documentation only; features remain pending.
 
 ### Fixed
+- 2026-12-22: Full-screen pauses and breaks always end up opaque. With a locked display AppKit does not advance the fade, which could leave a transparent panel taking clicks.
 - 2026-12-17: Stop new tab queries for excluded browsers. Invalidate cached hostnames and outstanding results when capture eligibility changes. Build the local icon under `build/` without overwriting the tracked Xcode asset.
 - 2026-10-15: Reopening Atempo after closing its dashboard restores the existing window while keeping menu bar operation active; confirmed in native preview.
 - 2026-10-15: Simplified Settings into Focus, Tracking, Apps & sites, and Data. Profiles can be selected/edited directly, app rules can be searched and edited inline, and installed apps can be added with the native app picker instead of typing bundle IDs.

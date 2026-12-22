@@ -21,6 +21,7 @@ struct Preferences: Codable {
     var taskEnabled = false
     /// What the person wrote for the current session. It stays in these local settings.
     var task = ""
+    var rest = RestPlan()
     var blocking = BlockList()
     var sites = SiteBlockList()
     var rhythm: FocusRhythm {
@@ -37,6 +38,13 @@ struct Preferences: Codable {
     mutating func setFocus(minutes: Int) {
         guard minutes != rhythm.minutes else { return }
         timer.focus = Double(minutes * 60)
+        selectedProfileID = nil
+    }
+
+    /// Breaks and cycles changed beside the timer. Saved profiles keep theirs.
+    mutating func setRhythm(_ configuration: TimerConfiguration) {
+        guard configuration != timerConfiguration else { return }
+        timer = configuration
         selectedProfileID = nil
     }
 
@@ -68,7 +76,7 @@ struct Preferences: Codable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
         case profiles, selectedProfileID, showInDock, desktopWidget, appearance, dailyFocusMinutes, dailyFocusChanged
-        case guidedStart, taskEnabled, task, blocking, sites
+        case guidedStart, taskEnabled, task, rest, blocking, sites
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -89,6 +97,7 @@ struct Preferences: Codable {
         guidedStart = try values.decodeIfPresent(Bool.self, forKey: .guidedStart) ?? false
         taskEnabled = try values.decodeIfPresent(Bool.self, forKey: .taskEnabled) ?? false
         task = try values.decodeIfPresent(String.self, forKey: .task) ?? ""
+        rest = try values.decodeIfPresent(RestPlan.self, forKey: .rest) ?? RestPlan()
         blocking = try values.decodeIfPresent(BlockList.self, forKey: .blocking) ?? BlockList()
         sites = try values.decodeIfPresent(SiteBlockList.self, forKey: .sites) ?? SiteBlockList()
         guard sites.domains.allSatisfy({ SiteBlockList.domain($0) == $0 }) else {
@@ -99,7 +108,7 @@ struct Preferences: Codable {
         profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []
         selectedProfileID = try values.decodeIfPresent(UUID.self, forKey: .selectedProfileID)
         guard DailyGoal.isValid(dailyFocusMinutes), timer.focus.isFinite, timer.focus >= 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
-              timer.longBreak.isFinite, timer.longBreak > 0, (1...30).contains(idleMinutes),
+              timer.longBreak.isFinite, timer.longBreak > 0, TimerConfiguration.roundRange.contains(timer.rounds), rest.isValid, (1...30).contains(idleMinutes),
               profiles.allSatisfy(\.isValid), Set(profiles.map(\.id)).count == profiles.count,
               selectedProfileID == nil || selectedProfile != nil else {
             throw DecodingError.dataCorruptedError(forKey: .profiles, in: values, debugDescription: "Invalid focus profiles. Existing settings were not replaced.")

@@ -57,7 +57,7 @@ struct ProfileSettingsView: View {
                             .foregroundStyle(model.preferences.selectedProfileID == profile.id ? AtempoTheme.accent : AtempoTheme.muted)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(profile.name).font(.body.weight(.medium)).foregroundStyle(AtempoTheme.ink)
-                            Text("\(profile.timer.focus == 0 ? rhythmText("Libre", "Open") : "\(profile.timer.focus.minutes)m") focus · \(profile.timer.shortBreak.minutes)m / \(profile.timer.longBreak.minutes)m breaks")
+                            Text("\(profile.timer.focus == 0 ? rhythmText("Libre", "Open") : "\(profile.timer.focus.minutes)m") focus · \(profile.timer.shortBreak.minutes)m breaks" + (profile.timer.rounds > 0 ? " · \(profile.timer.longBreak.minutes)m after \(profile.timer.rounds)" : ""))
                                 .font(.caption).foregroundStyle(AtempoTheme.muted)
                         }
                     }.contentShape(Rectangle())
@@ -112,16 +112,12 @@ private struct FocusProfileEditor: View {
             TextField("Profile name", text: $profile.name)
             Text("Use 1–40 characters.").font(.caption).foregroundStyle(AtempoTheme.muted)
             FocusLengthRow(focus: $profile.timer.focus)
-            duration("Short break", path: \.shortBreak, range: 1...60)
-            duration("Long break", path: \.longBreak, range: 1...120)
+            CycleControls(timer: $profile.timer)
+            CycleStrip(timer: profile.timer)
             HStack {
                 Button("Save profile") { save(profile) }.disabled(!profile.isValid)
                 Button("Cancel", action: cancel)
             }
         }.padding(.vertical, 8)
-    }
-    private func duration(_ label: String, path: WritableKeyPath<TimerConfiguration, TimeInterval>, range: ClosedRange<Int>) -> some View {
-        Stepper("\(label): \(profile.timer[keyPath: path].minutes) minutes", value: Binding(
-            get: { profile.timer[keyPath: path].minutes }, set: { profile.timer[keyPath: path] = Double($0 * 60) }), in: range)
     }
 }

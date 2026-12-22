@@ -18,7 +18,7 @@ Try [optional accounts](Sync/README.md) under **Settings → Data** to combine e
 
 Run `./scripts/dev.sh` from the repository root to rebuild and launch both disposable apps. Use `./scripts/dev.sh mac` or `./scripts/dev.sh iphone` to relaunch just one. Set `ATEMPO_DEV_LANG=en` for English or `ATEMPO_DEV_BUILD_ONLY=1` to check builds without restarting a running copy. The default guide language is Spanish. Development bundles live in `build/dev/` and have separate identities from the personal app.
 
-The **Dev** menu in the guide jumps to any step. From the main window, **Dev → Restart onboarding** clears the trial session and choices. **Review my rhythm** keeps them. Mac can also load sample reports. On Mac, **See the pause for an app** shows the blocking screen without a session, and choosing apps to block hides them for real while a trial session runs. Website pauses in Mac Dev also use real browser Automation when explicitly enabled. Development runs do not track real activity, request Screen Time access, sync personal data or overwrite the personal app. The [iPhone guide](Mobile/README.md) covers Catalyst and Simulator.
+The **Dev** menu in the guide jumps to any step. From the main window, **Dev → Restart onboarding** clears the trial session and choices. **Review my rhythm** keeps them. Mac can also load sample reports. On Mac, **See the pause for an app** shows the blocking screen without a session, **End focus in 15 s** runs the warning and a one-minute break, and choosing apps to block hides them for real while a trial session runs. Website pauses in Mac Dev also use real browser Automation when explicitly enabled. Development runs do not track real activity, request Screen Time access, sync personal data or overwrite the personal app. The [iPhone guide](Mobile/README.md) covers Catalyst and Simulator.
 
 ## Build and run
 
@@ -43,7 +43,9 @@ Quit the existing app before switching between preview and normal mode. Launch t
 
 ## Features
 
-- Configurable focus, short break, and long break intervals; manual starts; pause/resume; completion notifications.
+- Configurable focus, short break, and long break intervals; pause/resume; completion notifications.
+- Breaks start when focus ends and cover every display until they are over, with a warning first. Postpone, skip or hide one with Escape. Under **Settings → Focus → Breaks** choose to rest without covering the screen or to start breaks yourself, how long before to be warned, and whether the next focus starts by itself. Nothing detects calls or shared screens, so postpone the break when you need to.
+- Cycles of 1 to 12 focus sessions with a long break at the end, or short breaks only. Use **Adjust** beside the timer, the custom timer or a profile.
 - Session lengths beside the timer: 25, 30 or 45 minutes, any other from 5 minutes to 3 hours, or an open session that counts up until you finish.
 - Local focus profiles: create/edit/duplicate/delete in Settings and select beside the timer. Each session keeps the profile name and durations used at its start.
 - Menu bar timer and full Today/Reports/Settings window.

@@ -90,6 +90,7 @@ struct DashboardView: View {
                             Button(rhythmText("Ver la pausa de una app", "See the pause for an app")) {
                                 AppBlocker.shared.rehearse(model.preferences.blocking.apps.first ?? BlockedApp(id: "com.apple.Music", name: rhythmText("Música", "Music")))
                             }
+                            Button(rhythmText("Terminar el foco en 15 s", "End focus in 15 s")) { model.rehearseRest() }
                             #endif
                             Button(rhythmText("Probar informes con ejemplos", "Try sample reports")) {
                                 model.resetDevelopment(samples: true)
@@ -126,7 +127,6 @@ struct DashboardView: View {
 struct TimerView: View {
     @EnvironmentObject private var model: AppModel
     var compact = false
-    var cycleProgress: Int { model.timer.nextKind == .longBreak || model.timer.session?.kind == .longBreak ? 4 : model.timer.completedFocusCount % 4 }
     private var rhythm: TimerConfiguration {
         model.timer.session?.profile?.timer ?? model.preferences.timerConfiguration
     }
@@ -176,7 +176,7 @@ struct TimerView: View {
                     }
                 }
                 if !compact {
-                    let length = (model.timer.session?.kind == .focus ? model.timer.session?.plannedDuration : nil) ?? rhythm.focus
+                    let length = (model.timer.session?.kind == .focus ? model.timer.session?.target : nil) ?? rhythm.focus
                     Text((length == 0 ? rhythmText("Sin límite", "No limit") : "\(length.minutes) min focus")
                          + " · \(rhythm.shortBreak.minutes) min break")
                         .font(.subheadline).foregroundStyle(AtempoTheme.muted)
@@ -207,21 +207,11 @@ struct TimerView: View {
                     Text("\(model.timer.elapsed(at: model.monotonic).durationLabel) elapsed").monospacedDigit()
                 }.font(.subheadline).foregroundStyle(AtempoTheme.muted)
                 if let left = model.remaining {
-                    ProgressView(value: 1 - left / max(model.timer.session?.plannedDuration ?? 1, 1))
+                    ProgressView(value: 1 - left / max(model.timer.session?.target ?? 1, 1))
                         .accessibilityLabel("Session progress")
                 }
             }
-            if !compact {
-                HStack(spacing: 9) {
-                    ForEach(0..<4) { index in
-                        Circle().fill(index < cycleProgress ? AtempoTheme.accent : AtempoTheme.line)
-                            .frame(width: 7, height: 7).accessibilityHidden(true)
-                    }
-                    Text("\(cycleProgress) of 4 sessions")
-                    Spacer()
-                    Text("\(rhythm.longBreak.minutes) min break after four")
-                }.font(.caption).foregroundStyle(AtempoTheme.muted)
-            }
+            if !compact { CycleLine() }
         }.foregroundStyle(AtempoTheme.ink)
     }
 }

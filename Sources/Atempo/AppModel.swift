@@ -31,6 +31,19 @@ import UserNotifications
     @Published var task = ""
     /// When the breath before a session began. The timer has not started yet.
     @Published private(set) var breath: Date?
+    /// What the break screen shows. Nil leaves the display alone.
+    @Published private(set) var rest: RestStage?
+    enum RestStage: Equatable {
+        case resting
+        /// The break is over and the next session waits for the person.
+        case ready
+        /// A look at the screen from Settings. It never touches the timer.
+        case sample(Date)
+    }
+    /// The session before this break, in case it needs a few more minutes.
+    private var focusBeforeRest: FocusSession?
+    /// When the Mac went to sleep in the middle of a break.
+    private var restingSince: Date?
     @Published var destination: Destination? = .today
     @Published var settingsPane: SettingsPane = .focus
     @Published var reportDate = Date() { didSet { reloadHistory() } }
@@ -166,6 +179,7 @@ import UserNotifications
         preferences.appearance = appearance
         timer = PomodoroEngine()
         breath = nil
+        rest = nil
         task = ""
         activity = []
         sessions = []
@@ -212,6 +226,7 @@ import UserNotifications
     private func pulse() {
         now = Date()
         if let finished = timer.tick(at: now, monotonic: monotonic) { complete(finished) }
+        closeSample(at: now)
         if preview && !development { return }
         shareTime()
         sampleActivity()
@@ -231,7 +246,7 @@ import UserNotifications
         let previous = capture.browser
         // A nonactivating pause panel leaves the browser in front. Do not charge
         // time spent breathing to a tab the person cannot see.
-        let visible = AppBlocker.shared.siteBrowser == nil ? foreground : nil
+        let visible = AppBlocker.shared.siteBrowser == nil && rest == nil ? foreground : nil
         capture.update(foreground: visible, preferences: preferences,
                        active: active && idle < Double(preferences.idleMinutes * 60))
         if capture.browser != previous { lastBrowserQuery = .distantPast }
@@ -242,7 +257,7 @@ import UserNotifications
             idleThreshold: Double(preferences.idleMinutes * 60), available: available)
         trackingStatus = collectionFailed ? "Tracking stopped — storage error" : !preferences.trackingEnabled ? "Tracking paused" :
             isSleeping || !isSessionActive ? "Tracking paused — Mac inactive" : idle >= Double(preferences.idleMinutes * 60) ? "Idle — time excluded" :
-            AppBlocker.shared.siteBrowser != nil ? "Website paused" :
+            AppBlocker.shared.siteBrowser != nil ? "Website paused" : rest != nil ? "On a break" :
             identity == nil ? "Excluded activity" : "Tracking \(identity?.domain ?? identity?.appName ?? "activity")"
     }
     private var siteCheck: SiteCheck? {
@@ -361,7 +376,60 @@ import UserNotifications
             if task != preferences.task { changePreferences { $0.task = task } }
         }
         timer.start(kind: kind, configuration: preferences.timerConfiguration, at: Date(), monotonic: monotonic, profile: preferences.selectedProfile)
+        rest = kind != .focus && preferences.rest.style == .screen ? .resting : nil
         checkpoint()
+    }
+
+    // MARK: Breaks
+
+    /// Seconds until the screen is covered, once it is time to say so.
+    var restWarning: TimeInterval? { preferences.rest.warning(for: timer, at: monotonic) }
+    var canPostponeRest: Bool { rest == .resting && focusBeforeRest?.isOpen == false }
+    func extendFocus(minutes: Int) { timer.extend(by: Double(minutes * 60)); checkpoint() }
+    func restNow() { if let finished = timer.wrapUp(at: Date(), monotonic: monotonic) { complete(finished) } }
+    /// Goes straight to the next session, with its breath when there is one.
+    func skipRest() {
+        guard rest == .resting else { rest = nil; return }
+        if let finished = timer.end(at: Date(), monotonic: monotonic) { complete(finished, notifying: false, following: false) }
+        rest = .ready
+        begin(.focus)
+    }
+    func postponeRest(minutes: Int) {
+        guard canPostponeRest, let focus = focusBeforeRest,
+              let interrupted = timer.postpone(to: focus, by: Double(minutes * 60), at: Date(), monotonic: monotonic) else { return }
+        rest = nil
+        sessions.removeAll { $0.id == focus.id }
+        sessions.append(interrupted)
+        pendingSessions.append(interrupted)
+        checkpoint()
+    }
+    /// The break goes on in the menu bar, or the next session waits there.
+    func hideRest() { breath = nil; rest = nil }
+    #if ATEMPO_DEV
+    /// The warning, the break and the way back in under two minutes.
+    func rehearseRest() {
+        end(following: false)
+        breath = nil
+        timer.start(kind: .focus, configuration: TimerConfiguration(focus: 15, shortBreak: 60), at: Date(), monotonic: monotonic)
+        changePreferences { $0.timer.shortBreak = 60; $0.selectedProfileID = nil; $0.rest = RestPlan(notice: 10) }
+    }
+    #endif
+    func showRestSample() { if rest == nil { rest = .sample(Date()) } }
+    /// A sample gives the screen back when its minute is over, like any break.
+    func closeSample(at date: Date) {
+        if case .sample(let began) = rest, date.timeIntervalSince(began) >= preferences.timerConfiguration.shortBreak { rest = nil }
+    }
+    /// Focus leads to its break and a break to the next focus, without a trip to the window.
+    private func follow(_ session: FocusSession) {
+        let plan = preferences.rest, present = !isSleeping && isSessionActive
+        if session.kind == .focus {
+            focusBeforeRest = session
+            if plan.style != .manual && present { begin(timer.nextKind) }
+        } else {
+            let continues = plan.continues && present
+            rest = plan.style == .screen && (!continues || preferences.guidedStart) ? .ready : nil
+            if continues { begin(.focus) }
+        }
     }
     @discardableResult func saveProfile(_ profile: FocusProfile) -> Bool {
         var value = profile
@@ -379,19 +447,37 @@ import UserNotifications
         }
     }
     func pause() {
+        hold()
+        if timer.phase == .paused && rest == .resting { rest = nil }
+    }
+    private func hold() {
         if let finished = timer.pause(at: Date(), monotonic: monotonic) { complete(finished) }
         else { checkpoint() }
     }
-    func resume() { timer.resume(at: Date(), monotonic: monotonic); checkpoint() }
-    func end() { if let finished = timer.end(at: Date(), monotonic: monotonic) { complete(finished, notifying: false) } }
-    private func complete(_ session: FocusSession, notifying: Bool = true) {
+    func resume() {
+        timer.resume(at: Date(), monotonic: monotonic)
+        if timer.phase == .running, timer.session?.kind != .focus, preferences.rest.style == .screen { rest = .resting }
+        checkpoint()
+    }
+    func end(following: Bool = true) {
+        if let finished = timer.end(at: Date(), monotonic: monotonic) { complete(finished, notifying: false, following: following) }
+        if !following { rest = nil }
+    }
+    private func complete(_ session: FocusSession, notifying: Bool = true, following: Bool = true) {
         sessions.removeAll { $0.id == session.id }; sessions.append(session)
         pendingSessions.append(session)
         checkpoint(finished: session)
+        if following { if session.completed { follow(session) } else { rest = nil } }
         guard notifying, session.completed, !preview else { return }
+        // The break screen already says it. A sound still reaches someone looking away.
+        if rest != nil || preferences.rest.style == .screen && timer.phase == .running {
+            if preferences.soundEnabled { NSSound(named: "Glass")?.play() }
+            return
+        }
         let content = UNMutableNotificationContent()
         content.title = "\(session.kind.title) complete"
-        content.body = "Ready for \(timer.nextKind.title.lowercased())? Start it when you're ready."
+        content.body = timer.phase == .running ? "\(timerTitle) started" + (remaining.map { ", \($0.durationLabel)." } ?? ".")
+            : "Ready for \(timer.nextKind.title.lowercased())? Start it when you're ready."
         if preferences.soundEnabled { content.sound = .default }
         let request = UNNotificationRequest(identifier: session.id.uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { _ in /* Denied notifications do not prevent the timer from working. */ }
@@ -400,10 +486,15 @@ import UserNotifications
         monitor.stop(at: Date(), monotonic: monotonic)
         if sleep { isSleeping = true }
         breath = nil
-        pause(); checkpoint(finalize: true); capture.invalidate()
+        if timer.phase == .running, timer.session?.kind != .focus { restingSince = Date() }
+        hold(); checkpoint(finalize: true); capture.invalidate()
     }
     private func wake() {
         isSleeping = false; capture.invalidate()
+        if isSessionActive, let since = restingSince {
+            restingSince = nil
+            if let finished = timer.creditRest(since: since, at: Date(), monotonic: monotonic) { complete(finished) } else { checkpoint() }
+        }
         updateForeground()
     }
     func checkpoint(finished: FocusSession? = nil, finalize: Bool = false) {
@@ -502,7 +593,7 @@ import UserNotifications
     }
     func deleteHistory(in range: DateInterval?) {
         guard let store, !preview else { return }
-        end(); monitor.stop(at: Date(), monotonic: monotonic); checkpoint(finalize: true)
+        end(following: false); monitor.stop(at: Date(), monotonic: monotonic); checkpoint(finalize: true)
         guard !collectionFailed else { return }
         do {
             try store.deleteHistory(in: range)
@@ -510,7 +601,7 @@ import UserNotifications
             DesktopPresentation.shared.syncWidget(self)
         } catch { failStorage(error) }
     }
-    func shutdown() { if !preview { monitor.stop(at: Date(), monotonic: monotonic); pause(); checkpoint(finalize: true) } }
+    func shutdown() { if !preview { monitor.stop(at: Date(), monotonic: monotonic); hold(); checkpoint(finalize: true) } }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .sound])

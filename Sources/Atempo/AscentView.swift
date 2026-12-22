@@ -4,7 +4,7 @@ import AtempoCore
 extension AscentTrail {
     static func progress(_ timer: PomodoroEngine, at uptime: TimeInterval) -> Double {
         guard let session = timer.session else { return timer.nextKind == .focus ? 0 : 1 }
-        return AscentTrail.climbed(timer.elapsed(at: uptime), planned: session.plannedDuration)
+        return AscentTrail.climbed(timer.elapsed(at: uptime), planned: session.target)
     }
 }
 
@@ -22,11 +22,12 @@ struct AscentView: View {
             let animate = visible && timer.phase == .running && !reduceMotion && (compact || phase == .active)
             ZStack {
                 MountainBackdrop()
-                TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !animate)) { _ in
+                // His stride is slow, so more frames would only use more power.
+                TimelineView(.animation(minimumInterval: compact ? 1.0 / 15 : 1.0 / 20, paused: !animate)) { _ in
                     let now = ProcessInfo.processInfo.systemUptime
                     let progress = AscentTrail.progress(timer, at: now)
                     let x = AscentTrail.start + progress * (AscentTrail.summit - AscentTrail.start)
-                    let height = min(h * 0.19, compact ? 21 : 36)
+                    let height = min(h * 0.23, compact ? 26 : 50)
                     Hiker(elapsed: timer.elapsed(at: now), walking: animate && progress < 1,
                           x: x, terrainSize: CGSize(width: w, height: h))
                         .frame(width: height, height: height * 1.2)

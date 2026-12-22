@@ -1,5 +1,16 @@
 # Backlog
 
+## Breaks that take the screen — 2026-12-22
+
+- [x] Breaks start when focus ends and cover every display, with a warning, more minutes, skip, hide and a waiting next session. Three ways for a break to arrive, optional automatic focus, and cycles of 1 to 12 sessions or short breaks only, in the timer, custom settings and profiles.
+- [x] Redrew the hiker with a real stride, tested for planted feet, bone lengths and jerks on every slope. Reviewed eight points of the stride, standing, seated and sizes from 21 to 300 points in both appearances.
+- [x] 110 tests passed, including cycles, added minutes, a postponed break, sleep during a break, older settings and checkpoints, the breath before focus and samples. Type-checked every iPhone target and built the Mac app.
+- [x] Drove the real panels through whole cycles on frames outside the displays: warning, two curtains, one display removed, the waiting session, the long break, five more minutes and automatic focus. This found curtains stuck at zero opacity while the Mac was locked, now fixed. Reviewed offscreen renders in Spanish and English, light and dark, wide and vertical.
+- [x] Ran the break twice on an unlocked Mac mini over another app, with a disposable session. The warning left the keyboard alone, the curtain faded in evenly, covered the display, took the keyboard without switching apps and gave the screen back when skipped. This found the next session’s time showing while the screen faded away, now fixed and checked offscreen.
+- [ ] On an unlocked display: a whole break to its end, full-screen apps, several real displays, Escape and Return, Reduce Motion, VoiceOver, and real sleep and wake.
+- [ ] Decide whether a break should wait during a call or a shared screen. Nothing detects them today, so the break covers them unless it is postponed.
+- [ ] Decide whether iPhone should offer breaks. It has none yet.
+
 ## Cloudflare sync server — 2026-12-22
 
 - [x] Worker and D1 schema with the existing protocol, one request per sync, 12 devices of 256 KiB, limits per address, 30-day expiry and a yearly cleanup of empty accounts.

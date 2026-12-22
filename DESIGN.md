@@ -58,13 +58,19 @@ Use one question at a time. Each step has a fixed place on the trail, so the hik
 
 Opening a blocked app on Mac shows the mountain instead, across the whole display. The hiker stands still at the point this session has reached. Name the app, say one calm sentence and make breathing the primary action. The breath uses the same scene as the guide: the moon rises, fills and empties once, then everything returns to its place. Afterwards show the person’s own task as the heading and the time left, with going back as the primary action. Pausing the session to open the app appears only after the breath, in plain words. Escape always goes back. Never count attempts, scold or close an app. In pickers, a blocked app fades and loses its color, with a pause badge.
 
+## A break
+
+When focus ends, the mountain covers every display. The hiker walks in from the edge, asks for a rest in one short sentence and sits down on a stone. The moon gathers its grains as the break passes and is full when it ends. Keep the words near him, then the time left, then quiet ways out: more focus, skipping and hiding. None of them is a primary action, because resting needs no button. Suggest one small thing to do away from the screen. When the break is over he stands up and starting focus becomes the primary action. Warn before covering the screen with a small panel that never takes the keyboard. Ignore keys for a moment after the screen changes, since someone may still be typing. Escape always gives the screen back. Reduce Motion shows him already seated.
+
 ## Focus
 
 Keep the time on the left and the mountain on the right. The hiker follows elapsed focus time, holds position when paused, climbs ever more slowly without arriving in a session with no limit, and stays at the summit until the next interval starts. Reduce Motion removes the walking cycle. The minute and second readout remains available in every state.
 
 During breaks, the dashboard shows the local olive illustration with a silent foliage loop. Keep the original still with Reduce Motion or unavailable playback. Omit the olive from the compact menu and let the menu size itself to fit the timer and profile controls.
 
-Use one high-contrast primary action, human-readable sentence case and a visible check for profile selection. Four small dots and an explicit count describe the current cycle. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
+Use one high-contrast primary action, human-readable sentence case and a visible check for profile selection. Small dots, one for each session of the cycle, and an explicit count describe where it is. Settings draw the whole cycle to scale, with focus in the accent and rest in sage. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
+
+The hiker is a small person, not an icon. Keep the brimmed hat, the pack with its bedroll and the pole, since they still read at 21 points. The jacket uses the accent and the pack uses sage, with ink trousers and brown boots. The far leg and arm are quieter so each limb reads apart. Shade the jacket, the pack and his stone with fine dots like the mountain, and leave them out at icon sizes. His face stays plain. A planted foot never slides along the trail.
 
 ## The day
 

@@ -73,15 +73,15 @@ struct SettingsView: View {
             Text(rhythmText("Ajusta las sesiones, las pausas y tu foco al día.", "Adjust your sessions, breaks and daily focus time."))
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
         }
+        Section(rhythmText("Descansos", "Breaks")) { BreakSettings() }
         Section(rhythmText("Bloquear apps", "Block apps")) { BlockingSettings() }
         Section(rhythmText("Bloquear sitios web", "Block websites")) { SiteBlockingSettings() }
         Section("Profiles") { ProfileSettingsView() }
         Section("Custom timer") {
             FocusLengthRow(focus: preference(\.timer.focus))
-            durationStepper("Short break", keyPath: \.shortBreak, range: 1...60)
-            durationStepper("Long break", keyPath: \.longBreak, range: 1...120)
-            Text("Used when Custom is selected. New sessions start manually; every fourth focus is followed by a long break.")
-                .font(.caption).foregroundStyle(AtempoTheme.muted)
+            CycleControls(timer: preference(\.timer))
+            CycleStrip(timer: model.preferences.timer)
+            Text("Used when Custom is selected.").font(.caption).foregroundStyle(AtempoTheme.muted)
         }
         Section("Sound & notifications") {
             Toggle("Completion sound", isOn: preference(\.soundEnabled))
@@ -152,9 +152,5 @@ struct SettingsView: View {
 
     private func preference<Value>(_ path: WritableKeyPath<Preferences, Value>) -> Binding<Value> {
         Binding(get: { model.preferences[keyPath: path] }, set: { value in model.changePreferences { $0[keyPath: path] = value } })
-    }
-    private func durationStepper(_ label: String, keyPath: WritableKeyPath<TimerConfiguration, TimeInterval>, range: ClosedRange<Int>) -> some View {
-        Stepper("\(label): \(Int(model.preferences.timer[keyPath: keyPath] / 60)) min", value: Binding(
-            get: { Int(model.preferences.timer[keyPath: keyPath] / 60) }, set: { value in model.changePreferences { $0.timer[keyPath: keyPath] = Double(value * 60) } }), in: range)
     }
 }

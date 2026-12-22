@@ -543,7 +543,9 @@ struct RhythmSetup: View {
         Text(rhythmText("Concentración", "Focus")).font(.headline)
         SessionLengthControl(minutes: $draft.minutes)
         #if os(macOS)
-        minutePicker(rhythmText("Pausa corta", "Short break"), value: $draft.rest, options: [5, 10, 15])
+        minutePicker(rhythmText("Pausa corta", "Short break"), value: $draft.rest, options: [1, 5, 10, 15])
+        hint(rhythmText("El descanso empieza solo y ocupa la pantalla. En Ajustes puedes cambiarlo y elegir cada cuánto llega uno largo.",
+                        "Breaks start by themselves and cover the screen. Settings lets you change that and how often a long one comes."))
         if hasProfile && changesTimer {
             hint(rhythmText("Se usará el temporizador personalizado. Tu perfil se conserva.", "This switches to Custom. Your saved profile stays intact."))
         }

@@ -54,4 +54,6 @@ enum AtempoTheme {
     static let cyan = adaptive(light: 0x336578, dark: 0x96BAC7)
     static let rock = adaptive(light: 0x574739, dark: 0xFAEBD3)
     static let backpack = adaptive(light: 0xF3EADB, dark: 0x3B332B)
+    static let skin = adaptive(light: 0xD39B74, dark: 0xC48B66)
+    static let hair = adaptive(light: 0x2C231D, dark: 0x6B4A37)
 }
