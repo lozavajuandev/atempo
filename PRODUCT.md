@@ -22,7 +22,7 @@ An optional task note and an optional 8-second breath before focus. Voluntary ap
 GPL-3.0. Local-first tracking requires no account. An optional account adds up focus across devices with encrypted snapshots via a self-hosted relay, by hand or automatically after a separate opt-in. This is the only network feature. Focus and voluntary app blocking are free and work independently of accounts. Mac can pause whole apps or check the active tab of selected browsers for chosen domains during focus. Website blocking requires separate opt-in and browser Automation permission. No AI, telemetry, teams, projects, calendar integration or imported Apple Screen Time history. Website tracking requires opt-in browser Automation permission and stores hostnames only.
 
 ## Defaults
-25-minute focus, 5-minute short break, 15-minute long break every four completions. Manual next session. Five-minute idle threshold. Sleep pauses the timer; idle only affects activity measurements. Retain history until deleted.
+Session lengths of 25, 30 or 45 minutes, any other from 5 minutes to 3 hours, or open. An open session counts up until the person finishes and stops by itself after 12 hours. Defaults: 25-minute focus, 5-minute short break, 15-minute long break every four completions. Manual next session. Five-minute idle threshold. Sleep pauses the timer; idle only affects activity measurements. Retain history until deleted.
 
 ## Success
 Accurate non-overlapping active time, reliable timer, legible native reports, and explicit permission/storage states.

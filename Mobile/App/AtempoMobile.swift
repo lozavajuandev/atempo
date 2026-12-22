@@ -216,12 +216,12 @@ struct FocusView: View {
             #if ATEMPO_DEV
             Menu {
                 Button(rhythmText("Repetir onboarding desde cero", "Restart onboarding")) { restart() }
-                if let running {
+                if let running, !running.isOpen {
                     Button(rhythmText("Saltar a los últimos 5 segundos", "Skip to the last 5 seconds")) {
                         let start = Date().addingTimeInterval(5 - running.end.timeIntervalSince(running.start))
                         self.running = FocusWindow(start: start, minutes: minutes, shield: running.shield)
                     }
-                } else if breath == nil {
+                } else if running == nil, breath == nil {
                     Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { showingSetup = true }
                     Button(rhythmText("Simular 45 min de foco en tu Mac", "Simulate 45 min of focus on your Mac")) {
                         account.rehearse(minutes: 45)
@@ -254,7 +254,8 @@ struct FocusView: View {
                 Text(rhythmText("Un momento para ti", "A moment to focus"))
                     .font(.system(.title, design: .serif)).multilineTextAlignment(.center)
             }
-            durationChoices.padding(.top, 18)
+            SessionLengthControl(minutes: Binding(get: { minutes }, set: { writingTask = false; minutes = $0 }))
+                .padding(.top, 18)
             Button {
                 writingTask = false
                 error = nil
@@ -279,32 +280,6 @@ struct FocusView: View {
                     .multilineTextAlignment(.center).padding(.top, 12)
             }
         }
-    }
-
-    private var durationChoices: some View {
-        let columns = typeSize >= .accessibility4 ? 1 : (typeSize.isAccessibilitySize ? 2 : 4)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 10) {
-            ForEach(FocusRhythm.sessions, id: \.self) { value in
-                let selected = minutes == value
-                Button {
-                    writingTask = false
-                    minutes = value
-                } label: {
-                    VStack(spacing: 8) {
-                        Text("\(value) min").font(.body.weight(selected ? .semibold : .regular))
-                            .foregroundStyle(selected ? AtempoTheme.accent : AtempoTheme.muted)
-                            .lineLimit(1).minimumScaleFactor(0.76)
-                        Capsule().fill(selected ? AtempoTheme.accent : AtempoTheme.line)
-                            .frame(height: selected ? 2.5 : 1).frame(height: 3)
-                    }.frame(minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(.plain)
-                .accessibilityLabel(rhythmText("\(value) minutos", "\(value) minutes"))
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(rhythmText("Duración de la sesión", "Session length"))
-        .sensoryFeedback(.selection, trigger: minutes)
     }
 
     private var selectionSummary: String {
@@ -457,7 +432,8 @@ struct FocusView: View {
             Spacer(minLength: 10)
             BreathCue(start: date, height: 270, font: .system(.largeTitle, design: .serif))
             Spacer(minLength: 12)
-            Text(rhythmText("Después, \(minutes) minutos de foco.", "Then, \(minutes) minutes of focus."))
+            Text(minutes == 0 ? rhythmText("Después, foco sin límite de tiempo.", "Then, focus with no time limit.")
+                 : rhythmText("Después, \(focusTime(minutes)) de foco.", "Then, \(focusTime(minutes)) of focus."))
                 .foregroundStyle(AtempoTheme.muted).multilineTextAlignment(.center)
             Button(rhythmText("Cancelar", "Cancel")) { breath = nil }
                 .frame(minHeight: 44).buttonStyle(.plain).padding(.bottom, 24)
@@ -473,9 +449,13 @@ struct FocusView: View {
                     Text(rhythmText("Tiempo de foco", "Focus time"))
                 }
             }.font(.system(.title, design: .serif)).multilineTextAlignment(.center).lineLimit(3)
-            Text(timerInterval: window.start...window.end, countsDown: true)
+            Text(timerInterval: window.start...window.end, countsDown: !window.isOpen)
                 .font(.system(size: 76, weight: .light)).monospacedDigit().minimumScaleFactor(0.55)
                 .lineLimit(1).multilineTextAlignment(.center)
+            if window.isOpen {
+                Text(rhythmText("Sin límite. Termina cuando quieras.", "No limit. Finish whenever you like."))
+                    .foregroundStyle(AtempoTheme.muted).multilineTextAlignment(.center)
+            }
             if window.shield != nil {
                 #if ATEMPO_DEV
                 Label(rhythmText("Bloqueo simulado", "Simulated blocking"), systemImage: "hand.raised")
@@ -483,7 +463,9 @@ struct FocusView: View {
                 Label(rhythmText("Distracciones en pausa", "Distractions paused"), systemImage: "hand.raised")
                 #endif
             }
-            Button(rhythmText("Terminar antes", "End early")) { confirmStop = true }
+            Button(window.isOpen ? rhythmText("Terminar", "Finish") : rhythmText("Terminar antes", "End early")) {
+                if window.isOpen { finish(at: Date()) } else { confirmStop = true }
+            }
                 .padding(.horizontal, 24).frame(minHeight: 48)
                 .overlay(Capsule().stroke(AtempoTheme.line)).buttonStyle(.plain)
                 .padding(.vertical, 26)
@@ -552,7 +534,7 @@ struct FocusView: View {
             #if !ATEMPO_DEV
             if let name = window.shield {
                 let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
-                let schedule = DeviceActivitySchedule(intervalStart: Calendar.current.dateComponents(parts, from: now),
+                let schedule = DeviceActivitySchedule(intervalStart: Calendar.current.dateComponents(parts, from: window.monitoringStart),
                     intervalEnd: Calendar.current.dateComponents(parts, from: window.end), repeats: false)
                 try DeviceActivityCenter().startMonitoring(.init(name), during: schedule)
             }
@@ -625,7 +607,7 @@ private struct FocusLandscape: View {
                 let walking = !reduceMotion && phase == .active
                 TimelineView(.animation(minimumInterval: walking ? 1.0 / 24 : 1, paused: phase != .active)) { tick in
                     let elapsed = max(0, tick.date.timeIntervalSince(window.start))
-                    let fraction = min(1, elapsed / max(1, window.end.timeIntervalSince(window.start)))
+                    let fraction = AscentTrail.climbed(elapsed, planned: window.planned)
                     walker(size, fraction: fraction, elapsed: elapsed, walking: walking && fraction < 1)
                 }
             } else {

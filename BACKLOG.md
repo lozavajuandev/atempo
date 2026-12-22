@@ -1,5 +1,11 @@
 # Backlog
 
+## Session lengths — 2026-12-22
+
+- [x] 25, 30 and 45 minutes, another length from 5 minutes to 3 hours, and open sessions on Mac, the menu panel, the widget, iPhone and the guide.
+- [x] 91 tests passed, including restart and pause during an open session, the 12-hour stop, older saved windows, profiles and the widget clock. Type-checked every iPhone target and reviewed offscreen renders with sample data in both languages, large type and dark appearance.
+- [ ] On a signed iPhone: blocking for sessions shorter than 15 minutes. Screen Time rejects shorter monitoring, so the schedule starts in the past. Also check that an open session unblocks at the end and after 12 hours.
+
 ## Longer days and one total across devices — 2026-12-22
 
 - [x] Daily goal from half an hour to twelve, or no limit, in the guide, Today on Mac and Your day on iPhone. Opt-in automatic adding up through the account, with a shared goal.

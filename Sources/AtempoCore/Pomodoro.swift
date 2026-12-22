@@ -5,11 +5,12 @@ public enum SessionKind: String, Codable, Sendable { case focus, shortBreak, lon
 }
 public enum TimerPhase: String, Codable, Sendable { case ready, running, paused }
 public struct TimerConfiguration: Codable, Equatable, Sendable {
+    /// Zero has no limit: focus counts up until the person ends it.
     public var focus: TimeInterval
     public var shortBreak: TimeInterval
     public var longBreak: TimeInterval
     public init(focus: TimeInterval = 25 * 60, shortBreak: TimeInterval = 5 * 60, longBreak: TimeInterval = 15 * 60) {
-        self.focus = max(1, focus); self.shortBreak = max(1, shortBreak); self.longBreak = max(1, longBreak)
+        self.focus = focus == 0 ? 0 : max(1, focus); self.shortBreak = max(1, shortBreak); self.longBreak = max(1, longBreak)
     }
     public func duration(for kind: SessionKind) -> TimeInterval {
         switch kind { case .focus: return focus; case .shortBreak: return shortBreak; case .longBreak: return longBreak }
@@ -25,6 +26,11 @@ public struct FocusSession: Codable, Identifiable, Equatable, Sendable {
     public var completed: Bool
     public var profile: FocusProfile?
     public var elapsed: TimeInterval { segments.reduce(0) { $0 + $1.duration } }
+    /// An open session has no planned length. Ending it is finishing it.
+    public var isOpen: Bool { plannedDuration == 0 }
+    /// A forgotten open session stops here, so it cannot fill several days or keep apps blocked.
+    public static let openLimit: TimeInterval = 12 * 3600
+    public var limit: TimeInterval { isOpen ? Self.openLimit : plannedDuration }
     public init(id: UUID = UUID(), kind: SessionKind, startedAt: Date, plannedDuration: TimeInterval,
                 segments: [TimeSpan] = [], endedAt: Date? = nil, completed: Bool = false, profile: FocusProfile? = nil) {
         self.id = id; self.kind = kind; self.startedAt = startedAt; self.plannedDuration = plannedDuration
@@ -55,10 +61,16 @@ public struct PomodoroEngine: Sendable {
     public func elapsed(at monotonic: TimeInterval) -> TimeInterval {
         guard let session else { return 0 }
         let live = segmentMonotonic.map { max(0, monotonic - $0) } ?? 0
-        return min(session.plannedDuration, session.elapsed + live)
+        return min(session.limit, session.elapsed + live)
     }
-    public func remaining(at monotonic: TimeInterval, configuration: TimerConfiguration) -> TimeInterval {
-        max(0, (session?.plannedDuration ?? configuration.duration(for: nextKind)) - elapsed(at: monotonic))
+    /// What this session, or the next one, is set to last. Zero has no limit.
+    public func planned(_ configuration: TimerConfiguration) -> TimeInterval {
+        session?.plannedDuration ?? configuration.duration(for: nextKind)
+    }
+    /// Nil when there is no limit to count down to.
+    public func remaining(at monotonic: TimeInterval, configuration: TimerConfiguration) -> TimeInterval? {
+        let planned = planned(configuration)
+        return planned == 0 ? nil : max(0, planned - elapsed(at: monotonic))
     }
     public mutating func start(kind: SessionKind? = nil, configuration: TimerConfiguration, at date: Date, monotonic: TimeInterval,
                                profile: FocusProfile? = nil) {
@@ -73,7 +85,7 @@ public struct PomodoroEngine: Sendable {
         phase = .running; segmentStart = date; segmentMonotonic = monotonic
     }
     @discardableResult public mutating func tick(at date: Date, monotonic: TimeInterval) -> FocusSession? {
-        guard phase == .running, let run = session, elapsed(at: monotonic) >= run.plannedDuration else { return nil }
+        guard phase == .running, let run = session, elapsed(at: monotonic) >= run.limit else { return nil }
         closeSegment(monotonic: monotonic)
         session?.completed = true
         let endedAt = session?.segments.last?.end ?? date
@@ -88,8 +100,9 @@ public struct PomodoroEngine: Sendable {
     }
     public mutating func end(at date: Date, monotonic: TimeInterval) -> FocusSession? {
         if let complete = tick(at: date, monotonic: monotonic) { return complete }
-        guard session != nil else { return nil }
+        guard let run = session else { return nil }
         closeSegment(monotonic: monotonic); session?.endedAt = date
+        if run.isOpen { session?.completed = true }
         return finish()
     }
     public func snapshot(at date: Date, monotonic: TimeInterval) -> TimerSnapshot {
@@ -99,7 +112,7 @@ public struct PomodoroEngine: Sendable {
     }
     private mutating func closeSegment(monotonic: TimeInterval) {
         if let start = segmentStart, let reference = segmentMonotonic, let run = session {
-            let duration = min(max(0, monotonic - reference), max(0, run.plannedDuration - run.elapsed))
+            let duration = min(max(0, monotonic - reference), max(0, run.limit - run.elapsed))
             if duration > 0 { session?.segments.append(TimeSpan(start: start, end: start.addingTimeInterval(duration))) }
         }
         segmentStart = nil; segmentMonotonic = nil

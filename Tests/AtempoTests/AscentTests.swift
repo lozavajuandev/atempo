@@ -58,4 +58,20 @@ final class AscentTests: XCTestCase {
         XCTAssertTrue(AtempoMark.menuImage.isTemplate)
         XCTAssertEqual(AtempoMark.menuImage.size, CGSize(width: 22, height: 16))
     }
+
+    func testOpenSessionClimbsWithoutArrivingAndWidgetCountsUp() throws {
+        var timer = PomodoroEngine()
+        timer.start(configuration: TimerConfiguration(focus: 0), at: start, monotonic: 0)
+        XCTAssertEqual(AscentTrail.progress(timer, at: 2700), 0.5)
+        XCTAssertLessThan(AscentTrail.progress(timer, at: 40_000), 1)
+        let running = TimerDisplay(title: "Focus", duration: 0, remaining: 60, deadline: nil, paused: false, since: start)
+        XCTAssertEqual(running.seconds(at: start.addingTimeInterval(4000)), 4000)
+        XCTAssertEqual(running.progress(at: start.addingTimeInterval(2700)), 0.5)
+        let later = TimerDisplay(title: "Focus", duration: 0, remaining: 90, deadline: nil, paused: false, since: start.addingTimeInterval(0.2))
+        XCTAssertTrue(running.matches(later))
+        let paused = TimerDisplay(title: "Focus", duration: 0, remaining: 90, deadline: nil, paused: true)
+        XCTAssertFalse(running.matches(paused))
+        XCTAssertEqual(paused.seconds(at: start.addingTimeInterval(4000)), 90)
+        XCTAssertEqual([0, 1500, 3599, 3600, 45_296].map { TimeInterval($0).clock }, ["00:00", "25:00", "59:59", "1:00:00", "12:34:56"])
+    }
 }

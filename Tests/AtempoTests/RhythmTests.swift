@@ -111,4 +111,21 @@ final class RhythmTests: XCTestCase {
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data(#"{"dailyFocusMinutes":-30}"#.utf8)))
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data(#"{"dailyFocusMinutes":2000}"#.utf8)))
     }
+
+    func testSessionLengthsIncludeNoLimitAndLeaveProfilesAlone() throws {
+        var preferences = Preferences()
+        let profile = FocusProfile(name: "Practice", timer: TimerConfiguration(focus: 1800))
+        preferences.profiles = [profile, FocusProfile(name: "Open", timer: TimerConfiguration(focus: 0))]
+        preferences.selectedProfileID = profile.id
+        preferences.setFocus(minutes: 30)
+        XCTAssertEqual(preferences.selectedProfile, profile, "Choosing the same length keeps the profile")
+        preferences.setFocus(minutes: 0)
+        XCTAssertNil(preferences.selectedProfileID)
+        XCTAssertEqual(preferences.profiles.first, profile)
+        let restored = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences))
+        XCTAssertEqual(restored.timerConfiguration.focus, 0)
+        XCTAssertEqual(restored.rhythm.minutes, 0)
+        XCTAssertEqual(restored.profiles.count, 2)
+        XCTAssertFalse(FocusProfile(name: "Too long", timer: TimerConfiguration(focus: 20_000)).isValid)
+    }
 }

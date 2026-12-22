@@ -57,7 +57,7 @@ struct ProfileSettingsView: View {
                             .foregroundStyle(model.preferences.selectedProfileID == profile.id ? AtempoTheme.accent : AtempoTheme.muted)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(profile.name).font(.body.weight(.medium)).foregroundStyle(AtempoTheme.ink)
-                            Text("\(profile.timer.focus.minutes)m focus · \(profile.timer.shortBreak.minutes)m / \(profile.timer.longBreak.minutes)m breaks")
+                            Text("\(profile.timer.focus == 0 ? rhythmText("Libre", "Open") : "\(profile.timer.focus.minutes)m") focus · \(profile.timer.shortBreak.minutes)m / \(profile.timer.longBreak.minutes)m breaks")
                                 .font(.caption).foregroundStyle(AtempoTheme.muted)
                         }
                     }.contentShape(Rectangle())
@@ -90,6 +90,19 @@ struct ProfileSettingsView: View {
     }
 }
 
+/// A precise length, down to the minute, or no limit at all.
+struct FocusLengthRow: View {
+    @Binding var focus: TimeInterval
+    var body: some View {
+        Toggle(rhythmText("Foco sin límite de tiempo", "Focus without a time limit"),
+               isOn: Binding(get: { focus == 0 }, set: { focus = $0 ? 0 : 1500 }))
+        if focus > 0 {
+            Stepper("Focus: \(focus.minutes) min", value: Binding(get: { focus.minutes }, set: { focus = Double($0 * 60) }),
+                    in: 1...FocusRhythm.range.upperBound)
+        }
+    }
+}
+
 private struct FocusProfileEditor: View {
     @State var profile: FocusProfile
     var save: (FocusProfile) -> Void
@@ -98,7 +111,7 @@ private struct FocusProfileEditor: View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("Profile name", text: $profile.name)
             Text("Use 1–40 characters.").font(.caption).foregroundStyle(AtempoTheme.muted)
-            duration("Focus", path: \.focus, range: 1...120)
+            FocusLengthRow(focus: $profile.timer.focus)
             duration("Short break", path: \.shortBreak, range: 1...60)
             duration("Long break", path: \.longBreak, range: 1...120)
             HStack {

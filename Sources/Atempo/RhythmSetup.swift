@@ -540,7 +540,8 @@ struct RhythmSetup: View {
     }
     @ViewBuilder private var durationControls: some View {
         hint(rhythmText("Deja espacio para levantarte, mirar lejos o tomar agua.", "Leave room to stretch, look outside or get a glass of water."))
-        minutePicker(rhythmText("Concentración", "Focus"), value: $draft.minutes, options: FocusRhythm.sessions)
+        Text(rhythmText("Concentración", "Focus")).font(.headline)
+        SessionLengthControl(minutes: $draft.minutes)
         #if os(macOS)
         minutePicker(rhythmText("Pausa corta", "Short break"), value: $draft.rest, options: [5, 10, 15])
         if hasProfile && changesTimer {
@@ -579,7 +580,7 @@ struct RhythmSetup: View {
     }
     @ViewBuilder private var review: some View {
         let off = rhythmText("No", "Off")
-        LabeledContent(rhythmText("Concentración", "Focus"), value: "\(draft.minutes) min")
+        LabeledContent(rhythmText("Concentración", "Focus"), value: SessionLengthControl.name(draft.minutes))
         #if os(macOS)
         LabeledContent(rhythmText("Pausa corta", "Short break"), value: "\(draft.rest) min")
         #endif

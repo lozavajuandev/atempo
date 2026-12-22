@@ -5,6 +5,12 @@ enum AscentTrail {
     static let start = 0.16
     static let summit = 0.82
 
+    /// How far the walker has climbed. With no planned length each step gets closer to the summit without reaching it.
+    static func climbed(_ elapsed: Double, planned: Double) -> Double {
+        let time = max(0, elapsed)
+        return planned == 0 ? time / (time + 2700) : min(1, time / planned)
+    }
+
     static func altitudeY(_ x: Double) -> Double {
         let t = (x - start) / (summit - start)
         if t < 0 { return 0.775 - 0.12 * t }

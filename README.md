@@ -25,6 +25,7 @@ The **Dev** menu in the guide jumps to any step. From the main window, **Dev →
 ```sh
 ./scripts/test.sh
 ./scripts/build-app.sh
+./scripts/install-local.sh  # optional: replace the copy in ~/Applications, keeping history and settings
 open "dist/Sielio Focus.app"
 ```
 
@@ -43,6 +44,7 @@ Quit the existing app before switching between preview and normal mode. Launch t
 ## Features
 
 - Configurable focus, short break, and long break intervals; manual starts; pause/resume; completion notifications.
+- Session lengths beside the timer: 25, 30 or 45 minutes, any other from 5 minutes to 3 hours, or an open session that counts up until you finish.
 - Local focus profiles: create/edit/duplicate/delete in Settings and select beside the timer. Each session keeps the profile name and durations used at its start.
 - Menu bar timer and full Today/Reports/Settings window.
 - Sielio Focus sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. In **Settings → Appearance** you can hide the Dock icon and reopen the window from the menu bar.

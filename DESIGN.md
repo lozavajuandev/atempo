@@ -60,7 +60,7 @@ Opening a blocked app on Mac shows the mountain instead, across the whole displa
 
 ## Focus
 
-Keep the time on the left and the mountain on the right. The hiker follows elapsed focus time, holds position when paused and stays at the summit until the next interval starts. Reduce Motion removes the walking cycle. The minute and second readout remains available in every state.
+Keep the time on the left and the mountain on the right. The hiker follows elapsed focus time, holds position when paused, climbs ever more slowly without arriving in a session with no limit, and stays at the summit until the next interval starts. Reduce Motion removes the walking cycle. The minute and second readout remains available in every state.
 
 During breaks, the dashboard shows the local olive illustration with a silent foliage loop. Keep the original still with Reduce Motion or unavailable playback. Omit the olive from the compact menu and let the menu size itself to fit the timer and profile controls.
 

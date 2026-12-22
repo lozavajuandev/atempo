@@ -30,7 +30,8 @@ struct TimerProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<TimerEntry>) -> Void) {
         let entry = current()
         var entries = [entry]
-        if let end = entry.state?.deadline, end > entry.date {
+        // The clock updates itself. These entries move the walker, for at most twelve hours without a limit.
+        if let end = entry.state?.deadline ?? entry.state?.since?.addingTimeInterval(43200), end > entry.date {
             var next = entry.date.addingTimeInterval(300)
             while next < end {
                 entries.append(TimerEntry(date: next, state: entry.state))

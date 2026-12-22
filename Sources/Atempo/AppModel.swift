@@ -64,11 +64,11 @@ import UserNotifications
 
     var monotonic: TimeInterval { ProcessInfo.processInfo.systemUptime }
     var timerTitle: String { (timer.session?.kind ?? timer.nextKind).title }
-    var remaining: TimeInterval { timer.remaining(at: monotonic, configuration: preferences.timerConfiguration) }
-    var timerLabel: String {
-        let seconds = Int(ceil(remaining))
-        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
-    }
+    /// Nil during a session without a limit.
+    var remaining: TimeInterval? { timer.remaining(at: monotonic, configuration: preferences.timerConfiguration) }
+    /// Counts down to the limit, or up when there is none.
+    var timerLabel: String { (remaining.map { ceil($0) } ?? timer.elapsed(at: monotonic)).clock }
+    func setFocus(minutes: Int) { changePreferences { $0.setFocus(minutes: minutes) } }
     var menuLabel: String { timer.phase == .ready ? "Sielio Focus" : timerLabel }
     var reportRange: DateInterval {
         ReportWindow(period: reportPeriod, containing: reportDate, now: now).period
@@ -247,7 +247,7 @@ import UserNotifications
     }
     private var siteCheck: SiteCheck? {
         guard (!preview || development), !isSleeping, isSessionActive, !collectionFailed,
-              preferences.sites.enabled, timer.phase == .running, remaining > 0,
+              preferences.sites.enabled, timer.phase == .running, remaining ?? 1 > 0,
               AppBlocker.shared.covered == nil, Self.idleSeconds() < Double(preferences.idleMinutes * 60) else { return nil }
         return SiteCheck(front: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
                          preferences: preferences, timer: timer, generation: siteGeneration)
@@ -383,12 +383,12 @@ import UserNotifications
         else { checkpoint() }
     }
     func resume() { timer.resume(at: Date(), monotonic: monotonic); checkpoint() }
-    func end() { if let finished = timer.end(at: Date(), monotonic: monotonic) { complete(finished) } }
-    private func complete(_ session: FocusSession) {
+    func end() { if let finished = timer.end(at: Date(), monotonic: monotonic) { complete(finished, notifying: false) } }
+    private func complete(_ session: FocusSession, notifying: Bool = true) {
         sessions.removeAll { $0.id == session.id }; sessions.append(session)
         pendingSessions.append(session)
         checkpoint(finished: session)
-        guard session.completed, !preview else { return }
+        guard notifying, session.completed, !preview else { return }
         let content = UNMutableNotificationContent()
         content.title = "\(session.kind.title) complete"
         content.body = "Ready for \(timer.nextKind.title.lowercased())? Start it when you're ready."

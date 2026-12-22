@@ -4,7 +4,7 @@ import AtempoCore
 extension AscentTrail {
     static func progress(_ timer: PomodoroEngine, at uptime: TimeInterval) -> Double {
         guard let session = timer.session else { return timer.nextKind == .focus ? 0 : 1 }
-        return min(1, max(0, timer.elapsed(at: uptime) / session.plannedDuration))
+        return AscentTrail.climbed(timer.elapsed(at: uptime), planned: session.plannedDuration)
     }
 }
 

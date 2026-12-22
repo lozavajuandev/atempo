@@ -18,7 +18,7 @@ struct PauseScene: View {
 
     private var app: BlockedApp { blocker.covered ?? BlockedApp(id: "", name: "") }
     private var task: String { model.preferences.taskEnabled ? model.task : "" }
-    private var minutesLeft: Int { max(1, Int(ceil(model.remaining / 60))) }
+    private var minutesLeft: Int? { model.remaining.map { max(1, Int(ceil($0 / 60))) } }
 
     var body: some View {
         GeometryReader { proxy in
@@ -83,8 +83,11 @@ struct PauseScene: View {
         guard breathed else {
             return rhythmText("Date un momento para recordar qué querías hacer.", "Take a moment to remember what you set out to do.")
         }
-        let left = minutesLeft == 1 ? rhythmText("Queda 1 minuto de esta sesión.", "There is 1 minute left in this session.")
-            : rhythmText("Quedan \(minutesLeft) minutos de esta sesión.", "There are \(minutesLeft) minutes left in this session.")
+        let left = switch minutesLeft {
+        case nil: rhythmText("Tu sesión sigue abierta, sin prisa.", "Your session is still open. There’s no rush.")
+        case 1?: rhythmText("Queda 1 minuto de esta sesión.", "There is 1 minute left in this session.")
+        case let minutes?: rhythmText("Quedan \(minutes) minutos de esta sesión.", "There are \(minutes) minutes left in this session.")
+        }
         return left + " " + rhythmText("Ten paciencia contigo: basta con un paso pequeño.", "Be patient with yourself. One small step is enough.")
     }
 

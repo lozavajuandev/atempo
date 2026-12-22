@@ -8,11 +8,11 @@ enum DesktopWidgetSize: String, Codable, CaseIterable {
 
 extension AppModel {
     var widgetState: TimerDisplay {
-        let seconds = remaining
-        let duration = timer.session?.plannedDuration ?? preferences.timerConfiguration.duration(for: timer.nextKind)
-        return TimerDisplay(title: timerTitle, duration: duration, remaining: seconds,
-                            deadline: timer.phase == .running ? Date().addingTimeInterval(seconds) : nil,
-                            paused: timer.phase == .paused, appearance: preferences.appearance)
+        let running = timer.phase == .running, elapsed = timer.elapsed(at: monotonic), left = remaining
+        return TimerDisplay(title: timerTitle, duration: timer.planned(preferences.timerConfiguration), remaining: left ?? elapsed,
+                            deadline: running ? left.map { Date().addingTimeInterval($0) } : nil,
+                            paused: timer.phase == .paused, appearance: preferences.appearance,
+                            since: running && left == nil ? Date().addingTimeInterval(-elapsed) : nil)
     }
 }
 

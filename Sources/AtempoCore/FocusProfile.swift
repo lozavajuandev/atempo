@@ -13,7 +13,7 @@ public struct FocusProfile: Codable, Equatable, Identifiable, Sendable {
     public var isValid: Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return !trimmed.isEmpty && trimmed.count <= 40 &&
-            timer.focus.isFinite && (60...7200).contains(timer.focus) &&
+            timer.focus.isFinite && (timer.focus == 0 || (60...10800).contains(timer.focus)) &&
             timer.shortBreak.isFinite && (60...3600).contains(timer.shortBreak) &&
             timer.longBreak.isFinite && (60...7200).contains(timer.longBreak)
     }

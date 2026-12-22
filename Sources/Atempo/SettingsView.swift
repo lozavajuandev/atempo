@@ -77,7 +77,7 @@ struct SettingsView: View {
         Section(rhythmText("Bloquear sitios web", "Block websites")) { SiteBlockingSettings() }
         Section("Profiles") { ProfileSettingsView() }
         Section("Custom timer") {
-            durationStepper("Focus", keyPath: \.focus, range: 1...120)
+            FocusLengthRow(focus: preference(\.timer.focus))
             durationStepper("Short break", keyPath: \.shortBreak, range: 1...60)
             durationStepper("Long break", keyPath: \.longBreak, range: 1...120)
             Text("Used when Custom is selected. New sessions start manually; every fourth focus is followed by a long break.")

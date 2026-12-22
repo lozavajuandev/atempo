@@ -94,20 +94,7 @@ struct DailyGoalControl: View {
                 }.frame(maxWidth: .infinity).accessibilityElement(children: .combine)
                 step(1, "plus", rhythmText("Media hora más", "Half an hour more"))
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: typeSize.isAccessibilitySize ? 2 : 3), spacing: 8) {
-                ForEach(DailyGoal.choices, id: \.self) { value in
-                    let selected = minutes == value
-                    Button { set(value) } label: {
-                        VStack(spacing: 8) {
-                            Text(Self.name(value)).font(.body.weight(selected ? .semibold : .regular))
-                                .foregroundStyle(selected ? AtempoTheme.accent : AtempoTheme.muted)
-                                .lineLimit(1).minimumScaleFactor(0.76)
-                            Capsule().fill(selected ? AtempoTheme.accent : AtempoTheme.line)
-                                .frame(height: selected ? 2.5 : 1).frame(height: 3)
-                        }.frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
+            ChoiceGrid(columns: typeSize.isAccessibilitySize ? 2 : 3, values: DailyGoal.choices, selected: minutes, name: Self.name, pick: set)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(rhythmText("Foco al día", "Daily focus"))
@@ -131,6 +118,103 @@ struct DailyGoalControl: View {
     }
     private func set(_ value: Int) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { minutes = value }
+    }
+}
+
+/// Underlined choices shared by the daily goal and the session length.
+private struct ChoiceGrid<Value: Hashable>: View {
+    let columns: Int
+    let values: [Value]
+    let selected: Value
+    let name: (Value) -> String
+    let pick: (Value) -> Void
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 8) {
+            ForEach(values, id: \.self) { value in
+                let current = value == selected
+                Button { pick(value) } label: {
+                    VStack(spacing: 8) {
+                        Text(name(value)).fontWeight(current ? .semibold : .regular)
+                            .foregroundStyle(current ? AtempoTheme.accent : AtempoTheme.muted)
+                            .lineLimit(1).minimumScaleFactor(0.76)
+                        Capsule().fill(current ? AtempoTheme.accent : AtempoTheme.line)
+                            .frame(height: current ? 2.5 : 1).frame(height: 3)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityAddTraits(current ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// How long one session lasts: a common length, any other up to three hours, or no limit.
+struct SessionLengthControl: View {
+    @Binding var minutes: Int
+    @State private var adjusting = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private enum Choice: Hashable { case length(Int), other, open }
+
+    static func name(_ minutes: Int) -> String {
+        minutes == 0 ? rhythmText("Libre", "Open") : "\(minutes) min"
+    }
+    private var selected: Choice {
+        minutes == 0 ? .open : adjusting || !FocusRhythm.sessions.contains(minutes) ? .other : .length(minutes)
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ChoiceGrid(columns: typeSize >= .accessibility4 ? 1 : typeSize.isAccessibilitySize ? 2 : 5,
+                       values: FocusRhythm.sessions.map(Choice.length) + [.other, .open], selected: selected, name: name) { choice in
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                    adjusting = choice == .other
+                    switch choice {
+                    case .length(let value): minutes = value
+                    case .open: minutes = 0
+                    case .other: if minutes == 0 { minutes = 60 }
+                    }
+                }
+            }
+            if selected == .other {
+                HStack(spacing: 8) {
+                    step(-1, "minus", rhythmText("Cinco minutos menos", "Five minutes less"))
+                    Text(focusTime(minutes)).font(.system(.title2, design: .serif)).monospacedDigit()
+                        .contentTransition(reduceMotion ? .identity : .numericText()).frame(minWidth: 130)
+                    step(1, "plus", rhythmText("Cinco minutos más", "Five minutes more"))
+                }
+            } else if minutes == 0 {
+                Text(rhythmText("El reloj avanza hasta que decidas terminar.", "The timer counts up until you decide to finish."))
+                    .font(.callout).foregroundStyle(AtempoTheme.muted).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(rhythmText("Duración de la sesión", "Session length"))
+        #if os(iOS)
+        .sensoryFeedback(.selection, trigger: minutes)
+        #endif
+    }
+
+    private func name(_ choice: Choice) -> String {
+        switch choice {
+        case .length(let value): Self.name(value)
+        case .other: rhythmText("Otro", "Other")
+        case .open: Self.name(0)
+        }
+    }
+    private func step(_ direction: Int, _ symbol: String, _ label: String) -> some View {
+        let next = FocusRhythm.adjusted(minutes, by: direction)
+        return Button {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { adjusting = true; minutes = next }
+        } label: {
+            Image(systemName: symbol).font(.body.weight(.medium)).frame(width: 44, height: 44)
+                .overlay(Circle().stroke(AtempoTheme.line)).contentShape(Circle())
+        }
+        .buttonStyle(.plain).foregroundStyle(AtempoTheme.accent)
+        .disabled(next == minutes).opacity(next == minutes ? 0.35 : 1)
+        .accessibilityLabel(label).accessibilityValue(focusTime(minutes))
+        .buttonRepeatBehavior(.enabled)
     }
 }
 

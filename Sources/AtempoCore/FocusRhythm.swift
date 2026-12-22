@@ -16,7 +16,15 @@ public enum FocusAid: String, CaseIterable, Sendable {
 
 /// Draft only. Neither changing steps nor picking an aid writes user preferences.
 public struct FocusRhythm: Equatable, Sendable {
-    public static let sessions = [20, 25, 45, 60]
+    /// One tap each. Any other length in `range` is a choice too, and zero has no limit.
+    public static let sessions = [25, 30, 45]
+    public static let range = 5...180
+    public static let step = 5
+    /// The next length up or down, landing on multiples of five even from an older setting.
+    public static func adjusted(_ minutes: Int, by direction: Int) -> Int {
+        let next = direction > 0 ? (minutes / step + 1) * step : (minutes - 1) / step * step
+        return min(range.upperBound, max(range.lowerBound, next))
+    }
     public var minutes: Int
     public var rest: Int
     public var daily: Int

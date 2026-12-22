@@ -1,15 +1,27 @@
 import SwiftUI
 import Security
 
+extension TimeInterval {
+    /// Minutes and seconds, with hours once there are any.
+    var clock: String {
+        let total = Int(self), hours = total / 3600
+        return hours == 0 ? String(format: "%02d:%02d", total / 60, total % 60)
+            : String(format: "%d:%02d:%02d", hours, total / 60 % 60, total % 60)
+    }
+}
+
 /// Shared with WidgetKit. No activity, identifiers, profile names, or history.
 struct TimerDisplay: Codable, Equatable {
     static let widgetKind = "org.atempo.timer"
     let title: String
+    /// Zero counts up without a limit. `remaining` then holds the time so far.
     let duration: TimeInterval
     let remaining: TimeInterval
     let deadline: Date?
     let paused: Bool
     var appearance: Appearance? = nil // Earlier snapshots follow the system.
+    /// When a running session without a limit would have started, leaving out its pauses.
+    var since: Date? = nil
 
     static var file: URL? {
         guard let task = SecTaskCreateFromSelf(nil),
@@ -20,18 +32,19 @@ struct TimerDisplay: Codable, Equatable {
     }
 
     func seconds(at date: Date) -> TimeInterval {
-        max(0, min(duration, deadline?.timeIntervalSince(date) ?? remaining))
+        if duration == 0 { return max(0, since.map { date.timeIntervalSince($0) } ?? remaining) }
+        return max(0, min(duration, deadline?.timeIntervalSince(date) ?? remaining))
     }
 
     func progress(at date: Date) -> Double {
-        1 - seconds(at: date) / max(1, duration)
+        AscentTrail.climbed(duration == 0 ? seconds(at: date) : duration - seconds(at: date), planned: duration)
     }
 
     func matches(_ other: Self) -> Bool {
         guard title == other.title, duration == other.duration, paused == other.paused,
               appearance == other.appearance else { return false }
-        if let deadline, let end = other.deadline { return abs(deadline.timeIntervalSince(end)) < 1 }
-        return deadline == other.deadline && remaining == other.remaining
+        if let running = deadline ?? since, let next = other.deadline ?? other.since { return abs(running.timeIntervalSince(next)) < 1 }
+        return deadline == other.deadline && since == other.since && remaining == other.remaining
     }
 }
 
@@ -55,9 +68,10 @@ struct TimerWidgetFace: View {
                 Group {
                     if liveCountdown, let end = state.deadline, end > date {
                         Text(timerInterval: date...end, countsDown: true)
+                    } else if liveCountdown, let since = state.since {
+                        Text(timerInterval: since...since.addingTimeInterval(86400), countsDown: false)
                     } else {
-                        let s = Int(ceil(seconds))
-                        Text(String(format: "%02d:%02d", s / 60, s % 60))
+                        Text((state.duration == 0 ? seconds : ceil(seconds)).clock)
                     }
                 }
                 .font(.system(size: wide ? 36 : 29, weight: .light)).monospacedDigit()

@@ -130,6 +130,14 @@ struct TimerView: View {
     private var rhythm: TimerConfiguration {
         model.timer.session?.profile?.timer ?? model.preferences.timerConfiguration
     }
+    private var choosesLength: Bool { model.timer.phase == .ready && model.timer.nextKind == .focus && model.breath == nil }
+    private var spokenTime: String {
+        guard let left = model.remaining else {
+            return rhythmText("\(model.timer.elapsed(at: model.monotonic).minutes) minutos de foco, sin límite",
+                              "\(model.timer.elapsed(at: model.monotonic).minutes) minutes of focus, no limit")
+        }
+        return "\(model.timerTitle), \(Int(ceil(left / 60))) minutes remaining"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 12 : 20) {
@@ -151,7 +159,7 @@ struct TimerView: View {
                     .font(.system(size: compact ? 52 : 80, weight: .light)).monospacedDigit().tracking(-2)
                     .lineLimit(1).minimumScaleFactor(0.65)
                     .frame(maxWidth: compact ? 136 : 218, alignment: .leading)
-                    .accessibilityLabel("\(model.timerTitle), \(Int(ceil(model.remaining / 60))) minutes remaining")
+                    .accessibilityLabel(spokenTime)
                 HStack(spacing: 16) {
                     if model.timer.phase == .ready {
                         Button { model.start() } label: {
@@ -164,11 +172,13 @@ struct TimerView: View {
                         } else {
                             Button("Resume") { model.resume() }.buttonStyle(BrandedActionStyle())
                         }
-                        Button("End early") { model.end() }.buttonStyle(.borderless)
+                        Button(model.timer.session?.isOpen == true ? rhythmText("Terminar", "Finish") : "End early") { model.end() }.buttonStyle(.borderless)
                     }
                 }
                 if !compact {
-                    Text("\(rhythm.focus.minutes) min focus · \(rhythm.shortBreak.minutes) min break")
+                    let length = (model.timer.session?.kind == .focus ? model.timer.session?.plannedDuration : nil) ?? rhythm.focus
+                    Text((length == 0 ? rhythmText("Sin límite", "No limit") : "\(length.minutes) min focus")
+                         + " · \(rhythm.shortBreak.minutes) min break")
                         .font(.subheadline).foregroundStyle(AtempoTheme.muted)
                 }
                 }
@@ -184,6 +194,10 @@ struct TimerView: View {
                 }
             }
             BlockingLine(compact: compact)
+            if choosesLength {
+                SessionLengthControl(minutes: Binding(get: { rhythm.focus.minutes }, set: model.setFocus))
+                    .font(compact ? .callout : .body).frame(maxWidth: compact ? nil : 480)
+            }
             if model.timer.phase == .ready {
                 ProfileSelectionView(compact: compact)
             } else {
@@ -192,8 +206,10 @@ struct TimerView: View {
                     Spacer()
                     Text("\(model.timer.elapsed(at: model.monotonic).durationLabel) elapsed").monospacedDigit()
                 }.font(.subheadline).foregroundStyle(AtempoTheme.muted)
-                ProgressView(value: 1 - model.remaining / max(model.timer.session?.plannedDuration ?? 1, 1))
-                    .accessibilityLabel("Session progress")
+                if let left = model.remaining {
+                    ProgressView(value: 1 - left / max(model.timer.session?.plannedDuration ?? 1, 1))
+                        .accessibilityLabel("Session progress")
+                }
             }
             if !compact {
                 HStack(spacing: 9) {

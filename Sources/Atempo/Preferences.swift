@@ -33,6 +33,13 @@ struct Preferences: Codable {
                            daily: dailyFocusMinutes, aids: aids, blocked: blocking.apps)
     }
 
+    /// A quick choice beside the timer. Saved profiles keep their own length.
+    mutating func setFocus(minutes: Int) {
+        guard minutes != rhythm.minutes else { return }
+        timer.focus = Double(minutes * 60)
+        selectedProfileID = nil
+    }
+
     mutating func completeSetup(_ draft: FocusRhythm?) {
         onboardingCompleted = true
         guard let draft else { return }
@@ -91,7 +98,7 @@ struct Preferences: Codable {
         rules = try values.decodeIfPresent([TrackingRule].self, forKey: .rules) ?? []
         profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []
         selectedProfileID = try values.decodeIfPresent(UUID.self, forKey: .selectedProfileID)
-        guard DailyGoal.isValid(dailyFocusMinutes), timer.focus.isFinite, timer.focus > 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
+        guard DailyGoal.isValid(dailyFocusMinutes), timer.focus.isFinite, timer.focus >= 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
               timer.longBreak.isFinite, timer.longBreak > 0, (1...30).contains(idleMinutes),
               profiles.allSatisfy(\.isValid), Set(profiles.map(\.id)).count == profiles.count,
               selectedProfileID == nil || selectedProfile != nil else {
