@@ -25,9 +25,11 @@ targets:
     sources:
       - App
       - ../Sources/Atempo/DeviceAccount.swift
+      - ../Sources/Atempo/AccountCredentials.swift
       - ../Sources/Atempo/AccountView.swift
       - ../Sources/Atempo/Appearance.swift
       - ../Sources/Atempo/BreathScene.swift
+      - ../Sources/Atempo/DayView.swift
       - ../Sources/Atempo/MountainArt.swift
       - ../Sources/Atempo/RhythmSetup.swift
     settings:
@@ -49,9 +51,11 @@ targets:
     sources:
       - App
       - ../Sources/Atempo/DeviceAccount.swift
+      - ../Sources/Atempo/AccountCredentials.swift
       - ../Sources/Atempo/AccountView.swift
       - ../Sources/Atempo/Appearance.swift
       - ../Sources/Atempo/BreathScene.swift
+      - ../Sources/Atempo/DayView.swift
       - ../Sources/Atempo/MountainArt.swift
       - ../Sources/Atempo/RhythmSetup.swift
     settings:

@@ -240,10 +240,7 @@ struct TodayView: View {
                 TimerView()
                 Divider()
                 MetricSummary(report: model.today)
-                if !model.storageFailed, model.preferences.dailyFocusMinutes > 0,
-                   let daily = DailyFocus(sessions: model.liveSessions, reference: model.preferences.dailyFocusMinutes, now: model.now) {
-                    DailyFocusLine(value: daily)
-                }
+                if !model.storageFailed { DailyFocusLine(devices: model.devices) }
                 Divider()
                 if model.storageFailed {
                     HStack { Label("Storage unavailable. Tracking stopped.", systemImage: "exclamationmark.triangle")
@@ -281,6 +278,48 @@ struct TodayView: View {
                 }
             }.padding(32)
         }
+    }
+}
+
+/// Today against the time someone set aside, wherever it happened.
+private struct DailyFocusLine: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var devices: AccountSession
+    @State private var editing = false
+
+    var body: some View {
+        let daily = model.dailyFocus
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Label(rhythmText("Foco de hoy · \(daily.label)", "Focus today · \(daily.label)"), systemImage: "sun.horizon")
+                    .monospacedDigit()
+                Spacer(minLength: 0)
+                Button(rhythmText("Cambiar", "Adjust")) { editing = true }.buttonStyle(.borderless)
+                    .accessibilityLabel(rhythmText("Cambiar el foco al día", "Adjust daily focus"))
+                    .popover(isPresented: $editing, arrowEdge: .bottom) { editor }
+            }.foregroundStyle(AtempoTheme.ink)
+            DayProgress(value: daily, elsewhere: elsewhereName(devices.others)).foregroundStyle(AtempoTheme.muted)
+        }.font(.callout)
+    }
+
+    private var editor: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(rhythmText("¿Cuánto foco quieres hoy?", "How much focus feels right?")).font(AtempoTheme.heading(21))
+            DailyGoalControl(minutes: Binding(get: { model.preferences.dailyFocusMinutes }, set: model.setDailyGoal))
+            Divider()
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(rhythmText("Cuenta Sielio", "Sielio account"))
+                    Text(accountStatus(devices)).font(.callout).foregroundStyle(AtempoTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Button(devices.account == nil ? rhythmText("Conectar…", "Connect…") : rhythmText("Ver…", "View…")) {
+                    editing = false
+                    model.showSettings(.data)
+                }
+            }
+        }.padding(22).frame(width: 340).background(AtempoTheme.paper).foregroundStyle(AtempoTheme.ink)
     }
 }
 

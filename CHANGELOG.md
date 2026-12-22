@@ -16,6 +16,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Added
 
+- 2026-12-22 — Set aside up to twelve hours of focus a day, or leave the day without a limit. Today’s total is always visible. Adjust it from Today on Mac or from the new Your day page on iPhone. With a Sielio account, turn on **Add up my devices** to combine today’s focus from iPhone and Mac automatically. Overlaps count once and the latest goal applies to every device. It is off by default, stays encrypted and keeps the key in the system keychain. The account screens are now in Spanish and English. Both Dev apps can join a test account with their disposable sessions.
+
 - 2026-12-21 — Sielio Focus can pause selected websites and their subdomains on Mac during focus. Choose browsers independently of tracking. Open a fresh tab or pause the timer and return to the original after a breath.
 
 - 2026-12-18 — Block apps on Mac during focus. Pick them from a searchable grid in the guide or under Settings → Focus. Opening one hides it without quitting it and covers the display with the mountain, the hiker at the session’s current point and an invitation to take one breath. Go back to your task, or pause the session and open the app. Blocking ends with the session and during breaks or pauses. It needs no extra permission. Websites are not blocked. Tracking app time is now its own choice in the guide, shown as footprints on the trail.

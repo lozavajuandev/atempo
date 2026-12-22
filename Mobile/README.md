@@ -8,10 +8,10 @@ Desde la raíz del repositorio, ejecuta `./scripts/dev.sh iphone`. Se abre **Sie
 
 - **Dev · 1 / 5** muestra el paso actual. El total cambia según lo que elijas en el segundo paso. El menú permite saltar a cualquier paso o volver al inicio de la guía.
 - **Dev → Repetir onboarding desde cero** crea una sesión de prueba limpia. **Revisar mi ritmo** mantiene los ajustes de la sesión.
-- Elige apps de ejemplo o simula el permiso denegado. Cuando el temporizador esté activo, puedes saltar a los últimos cinco segundos y comprobar el final. El historial de prueba se mantiene en memoria.
-- Para ejecutar con iOS, abre `Mobile/AtempoMobile.xcodeproj`, selecciona **AtempoDev** y elige un iPhone en Simulator con un entorno de ejecución instalado. La app Dev comparte el código de la interfaz y del temporizador. Las cuentas y los servicios reales de Tiempo en pantalla quedan fuera de esta prueba. Para probar el bloqueo real usa el esquema **Atempo** en un iPhone con firma y permisos.
+- Elige apps de ejemplo o simula el permiso denegado. Cuando el temporizador esté activo, puedes saltar a los últimos cinco segundos y comprobar el final. El historial de prueba se mantiene en memoria. **Simular 45 min de foco en tu Mac** enseña el total combinado sin usar una cuenta.
+- Para ejecutar con iOS, abre `Mobile/AtempoMobile.xcodeproj`, selecciona **AtempoDev** y elige un iPhone en Simulator con un entorno de ejecución instalado. La app Dev comparte el código de la interfaz y del temporizador. Los servicios reales de Tiempo en pantalla quedan fuera de esta prueba. La cuenta funciona con las sesiones de prueba. Usa una distinta de la tuya. Para probar el bloqueo real usa el esquema **Atempo** en un iPhone con firma y permisos.
 
-Para ir directo al inicio, cierra la ventana de iPhone Dev y ejecuta este comando desde la raíz después de compilar. La prueba arranca con 25 minutos, una referencia diaria de 120 minutos y tres apps de ejemplo. Usa **Dev → Repetir onboarding desde cero** para volver a la guía.
+Para ir directo al inicio, cierra la ventana de iPhone Dev y ejecuta este comando desde la raíz después de compilar. La prueba arranca con 25 minutos, una meta diaria de 2 horas y tres apps de ejemplo. Usa **Dev → Repetir onboarding desde cero** para volver a la guía.
 
 ```sh
 open -n "build/dev/Sielio Focus iPhone Dev.app" --args -AppleLanguages '(es)' --focus-home
@@ -19,7 +19,7 @@ open -n "build/dev/Sielio Focus iPhone Dev.app" --args -AppleLanguages '(es)' --
 
 ## Prototipo para iOS 17+
 
-En la pantalla de inicio puedes elegir la duración y ajustar **Pausar distracciones**. Durante la sesión, el caminante sube la montaña según el tiempo transcurrido. En la versión para dispositivo, **Actividad y cuenta** reúne el informe de Tiempo en pantalla y la cuenta opcional.
+En la pantalla de inicio puedes elegir la duración y ajustar **Pausar distracciones**. Durante la sesión, el caminante sube la montaña según el tiempo transcurrido. Toca **Foco de hoy** para abrir **Tu día**: el total, la meta y la cuenta Sielio. En la versión para dispositivo también está el informe de Tiempo en pantalla.
 
 Abre `AtempoMobile.xcodeproj` y selecciona el esquema Atempo. El proyecto generado está incluido. Tras cambiar archivos o destinos, regénéralo desde esta carpeta con `xcodegen generate`. El cliente y los informes de sesiones reutilizan Swift y AtempoCore. Para verificar tipos desde la raíz usa `./scripts/check-mobile.sh`. Para comprobar el empaquetado sin firma usa el SDK de dispositivo.
 
@@ -31,13 +31,13 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
 
 ### Primer uso
 
-La guía empieza con dos respiraciones lentas, que se pueden saltar, y después pregunta cómo quieres mejorar tu foco: una tarea a la vez, bloquear apps, sesiones de calma o temporizadores. Cada opción cambia un ajuste real y añade solo los pasos que necesita. La tarea se escribe antes de empezar y se queda en este iPhone. La guía se puede omitir con **Más tarde**. Para volver a abrirla, toca **Revisar mi ritmo** cuando el temporizador esté en reposo. Al guardar se recuerdan la duración y la preferencia de respiración. La referencia diaria es opcional y solo suma los minutos de concentración de este iPhone. Al alcanzarla se sugiere descansar sin detener la sesión.
+La guía empieza con dos respiraciones lentas, que se pueden saltar, y después pregunta cómo quieres mejorar tu foco: una tarea a la vez, bloquear apps, sesiones de calma o temporizadores. Cada opción cambia un ajuste real y añade solo los pasos que necesita. La tarea se escribe antes de empezar y se queda en este iPhone. La guía se puede omitir con **Más tarde**. Para volver a abrirla, toca **Revisar mi ritmo** cuando el temporizador esté en reposo. Al guardar se recuerdan la duración y la preferencia de respiración. El día empieza sin límite. Puedes poner una meta de media hora a doce horas. Al alcanzarla se sugiere descansar sin detener la sesión. Con la cuenta Sielio se suma también el foco de tu Mac, sin contar dos veces lo simultáneo.
 
 **Guardar y elegir apps** abre el flujo de Tiempo en pantalla. Si deniegas el permiso, el temporizador sigue disponible. Elegir **Solo temporizador** descarta la selección al guardar y conserva los permisos del sistema.
 
 1. Elige 20, 25, 45 o 60 minutos. Antes de comenzar puedes cancelar o seguir una respiración guiada de ocho segundos, cuatro al inhalar y cuatro al exhalar. Salir de la pantalla durante esa preparación cancela el inicio.
 2. Sin permiso de Tiempo en pantalla puedes usar el temporizador. Con autorización individual, el selector nativo permite escoger apps, categorías y sitios. La selección queda en memoria. El bloqueo se aplica al iniciar el temporizador, tras la respiración si la activaste, y solo si el sistema acepta el horario. Terminar antes retira las restricciones de Atempo. La extensión FocusMonitor limpia la configuración al finalizar el intervalo aunque la app esté cerrada. iOS controla la ejecución y hay que comprobar el momento real del desbloqueo en un dispositivo.
-3. El informe UsageReport muestra el total diario filtrado para iPhone dentro de la extensión. No envía información al servidor. Las sesiones propias se conservan localmente y se recortan al guardar. La cuenta [opcional](../Sync/README.md) solo comparte los intervalos de concentración de Atempo en el iPhone.
+3. El informe UsageReport muestra el total diario filtrado para iPhone dentro de la extensión. No envía información al servidor. Las sesiones propias se conservan localmente y se recortan al guardar. La cuenta [opcional](../Sync/README.md) solo comparte los intervalos de concentración, la meta diaria y el tipo de dispositivo. Con **Sumar mis dispositivos** activado lo hace mientras la app está en primer plano. Si una sesión termina con la app cerrada, el Mac la completa cuando vuelves a abrirla.
 4. Para probar en un iPhone, configura un equipo de Apple y tres identificadores de paquete disponibles con Family Controls, firma la app y sus dos extensiones e instala en un dispositivo. Para distribuirla, el titular del equipo solicita a Apple la [autorización de distribución para cada destino](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
 
 ## Pruebas pendientes y siguiente entrega gratuita

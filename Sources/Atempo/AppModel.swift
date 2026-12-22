@@ -19,7 +19,7 @@ import UserNotifications
         }
     }
     @Published private(set) var timer = PomodoroEngine() {
-        didSet { if oldValue.phase != timer.phase { siteGeneration += 1 } }
+        didSet { if oldValue.phase != timer.phase { siteGeneration += 1; devices.syncSoon() } }
     }
     @Published private(set) var activity: [ActivityInterval] = []
     @Published private(set) var sessions: [FocusSession] = []
@@ -38,7 +38,7 @@ import UserNotifications
     @Published private(set) var analytics: AnalyticsReport?
     @Published var notificationStatus = "Not enabled"
     @Published var loginEnabled = false
-    let devices = AccountSession()
+    let devices: AccountSession
     let preview: Bool
     private var store: HistoryStore?
     private var monitor = ActivityMonitor()
@@ -79,12 +79,30 @@ import UserNotifications
         return sessions.filter { $0.id != current?.id } + (current.map { [$0] } ?? [])
     }
     func sharedSnapshot(in range: DateInterval) throws -> DeviceMetrics {
+        func shared(_ activity: [ActivityInterval], _ sessions: [FocusSession]) -> DeviceMetrics {
+            DeviceMetrics(activity: activity, sessions: sessions, rules: preferences.rules, range: range,
+                          goal: preferences.dailyGoal, platform: "mac")
+        }
+        // The Dev app can join an account with its own disposable sessions.
+        if development { return shared(liveActivity, liveSessions) }
         guard !preview, let store, !storageFailed else { throw CocoaError(.fileReadUnknown) }
-        let captured = try store.activity(in: range) + monitor.intervals
         let current = timer.snapshot(at: now, monotonic: monotonic).session
         let saved = try store.sessions(in: [range]).filter { $0.id != current?.id }
-        return DeviceMetrics(activity: captured, sessions: saved + (current.map { [$0] } ?? []),
-                             rules: preferences.rules, range: range)
+        return shared(try store.activity(in: range) + monitor.intervals, saved + (current.map { [$0] } ?? []))
+    }
+    var dailyFocus: DailyFocus {
+        DailyFocus(sessions: liveSessions, others: devices.others, reference: preferences.dailyFocusMinutes, now: now)
+    }
+    func setDailyGoal(_ minutes: Int) {
+        if changePreferences({ $0.dailyGoal = $0.dailyGoal.changing(to: minutes, at: Date()) }) { devices.syncSoon() }
+    }
+    private func shareTime() {
+        if let goal = devices.sharedGoal, goal.changed > preferences.dailyGoal.changed {
+            changePreferences { $0.dailyGoal = goal }
+        }
+        guard !isSleeping, !collectionFailed else { return }
+        let watched = timer.phase == .running || NSApplication.shared.isActive
+        devices.keepInSync(every: watched ? 60 : 600, sharedSnapshot)
     }
     func report(in range: DateInterval) -> MetricsReport {
         MetricsAggregator.report(activity: liveActivity, sessions: liveSessions, rules: preferences.rules, range: range)
@@ -113,6 +131,7 @@ import UserNotifications
     init(development: Bool) {
         self.development = development
         preview = development || ProcessInfo.processInfo.arguments.contains("--preview")
+        devices = AccountSession(remembers: !preview)
         super.init()
         do {
             if !preview { preferences = try Preferences.load() }
@@ -194,6 +213,7 @@ import UserNotifications
         now = Date()
         if let finished = timer.tick(at: now, monotonic: monotonic) { complete(finished) }
         if preview && !development { return }
+        shareTime()
         sampleActivity()
         queryBrowserIfNeeded()
         if development { return }
@@ -315,6 +335,7 @@ import UserNotifications
             return true
         }
         guard changePreferences({ $0.completeSetup(draft) }) else { return false }
+        devices.syncSoon()
         if !preferences.taskEnabled { task = "" }
         showOnboarding = false
         return true

@@ -9,6 +9,6 @@ Read `agent-harness/README.md`, `PRODUCT.md`, `DESIGN.md`, and `BACKLOG.md` befo
 - Update root `CHANGELOG.md` and `BACKLOG.md` with meaningful changes and evidence.
 - Run `./scripts/test.sh` and `./scripts/build-app.sh` before handing off implementation changes.
 - Do not replace failed storage with an empty database or discard errors silently.
-- Do not add networking, telemetry, accounts, or automatic updates.
+- The opt-in account is the only networking. Do not add telemetry, other accounts, or automatic updates.
 - Do not publish, push, or claim signing/notarization without credentials and authorization.
 

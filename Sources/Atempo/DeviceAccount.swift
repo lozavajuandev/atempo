@@ -3,16 +3,17 @@ import Foundation
 import AtempoCore
 
 enum AccountError: LocalizedError {
-    case address, key, denied, invalid, unavailable, limit, rejected
+    case address, key, denied, invalid, unavailable, limit, rejected, vault
     var errorDescription: String? {
         switch self {
-        case .address: return "Use an HTTPS server address or a local development address."
-        case .key: return "Enter the full account key saved when you created your account."
-        case .denied: return "Check your account key and server. This account may have been deleted."
-        case .invalid: return "A snapshot could not be verified. Your local history is safe."
-        case .unavailable: return "Couldn’t reach the sync server. Check its address and try again."
-        case .limit: return "This snapshot exceeds the server’s device or size limit."
-        case .rejected: return "The server couldn’t complete the request. Please try again."
+        case .address: return rhythmText("Usa una dirección HTTPS o una dirección local de desarrollo.", "Use an HTTPS server address or a local development address.")
+        case .key: return rhythmText("Escribe la clave completa que guardaste al crear la cuenta.", "Enter the full account key saved when you created your account.")
+        case .denied: return rhythmText("Revisa la clave y el servidor. Puede que la cuenta se haya eliminado.", "Check your account key and server. This account may have been deleted.")
+        case .invalid: return rhythmText("No se pudo verificar una copia compartida. Tu historial local está a salvo.", "A snapshot could not be verified. Your local history is safe.")
+        case .unavailable: return rhythmText("Sin conexión con el servidor. Tu tiempo se sigue contando aquí.", "Couldn’t reach the sync server. Your time still counts here.")
+        case .limit: return rhythmText("La copia supera el límite de dispositivos o de tamaño del servidor.", "This snapshot exceeds the server’s device or size limit.")
+        case .rejected: return rhythmText("El servidor no pudo completar la petición. Inténtalo de nuevo.", "The server couldn’t complete the request. Please try again.")
+        case .vault: return rhythmText("No se pudo usar el llavero. Vuelve a entrar en tu cuenta.", "Couldn’t use the keychain. Sign in to your account again.")
         }
     }
 }
@@ -91,17 +92,17 @@ struct DeviceAccount {
         try await request("PUT", "devices/" + device, body: bytes.base64EncodedData())
     }
 
-    func snapshots() async throws -> [DeviceMetrics] {
+    func snapshots() async throws -> [String: DeviceMetrics] {
         let data = try await request("GET", "devices")
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .millisecondsSince1970
         do {
             let records = try decoder.decode([String: Data].self, from: data)
             guard records.count <= 12 else { throw AccountError.invalid }
-            return try records.map { id, bytes in
-                let plain = try AES.GCM.open(AES.GCM.SealedBox(combined: bytes),
-                                             using: encryption, authenticating: Data(id.utf8))
-                return try decoder.decode(DeviceMetrics.self, from: plain)
+            return try records.reduce(into: [:]) { result, record in
+                let plain = try AES.GCM.open(AES.GCM.SealedBox(combined: record.value),
+                                             using: encryption, authenticating: Data(record.key.utf8))
+                result[record.key] = try decoder.decode(DeviceMetrics.self, from: plain)
             }
         } catch { throw AccountError.invalid }
     }

@@ -70,7 +70,7 @@ struct SettingsView: View {
     @ViewBuilder private var focusSettings: some View {
         Section(rhythmText("Tu ritmo", "Your rhythm")) {
             Button(rhythmText("Revisar mi ritmo…", "Review my rhythm…")) { model.showOnboarding = true }
-            Text(rhythmText("Ajusta las sesiones, las pausas y tu referencia diaria.", "Adjust your sessions, breaks and daily focus time."))
+            Text(rhythmText("Ajusta las sesiones, las pausas y tu foco al día.", "Adjust your sessions, breaks and daily focus time."))
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
         }
         Section(rhythmText("Bloquear apps", "Block apps")) { BlockingSettings() }
@@ -130,7 +130,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var dataSettings: some View {
-        AccountSection(session: model.devices, capture: model.sharedSnapshot).disabled(model.preview)
+        AccountSection(session: model.devices, capture: model.sharedSnapshot).disabled(model.preview && !model.development)
         Section("Local history") {
             Label("Stored on this Mac", systemImage: "internaldrive")
             Text("App and site history stays on this Mac. Deleting local history leaves previously shared snapshots in your account.")

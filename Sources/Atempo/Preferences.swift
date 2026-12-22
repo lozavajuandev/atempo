@@ -12,6 +12,11 @@ struct Preferences: Codable {
     var trackingEnabled = false
     var onboardingCompleted = false
     var dailyFocusMinutes = 0
+    var dailyFocusChanged: Date?
+    var dailyGoal: DailyGoal {
+        get { DailyGoal(minutes: dailyFocusMinutes, changed: dailyFocusChanged) }
+        set { dailyFocusMinutes = newValue.minutes; dailyFocusChanged = newValue.changed }
+    }
     var guidedStart = false
     var taskEnabled = false
     /// What the person wrote for the current session. It stays in these local settings.
@@ -43,7 +48,7 @@ struct Preferences: Codable {
         guidedStart = draft.aids.contains(.calm)
         taskEnabled = draft.aids.contains(.task)
         if !taskEnabled { task = "" }
-        dailyFocusMinutes = draft.daily
+        dailyGoal = dailyGoal.changing(to: draft.daily, at: Date())
     }
     var enabledBrowsers: Set<String> = []
     var rules: [TrackingRule] = []
@@ -55,7 +60,7 @@ struct Preferences: Codable {
     init() {}
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
-        case profiles, selectedProfileID, showInDock, desktopWidget, appearance, dailyFocusMinutes
+        case profiles, selectedProfileID, showInDock, desktopWidget, appearance, dailyFocusMinutes, dailyFocusChanged
         case guidedStart, taskEnabled, task, blocking, sites
     }
     init(from decoder: Decoder) throws {
@@ -73,6 +78,7 @@ struct Preferences: Codable {
         trackingEnabled = try values.decodeIfPresent(Bool.self, forKey: .trackingEnabled) ?? false
         onboardingCompleted = try values.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? false
         dailyFocusMinutes = try values.decodeIfPresent(Int.self, forKey: .dailyFocusMinutes) ?? 0
+        dailyFocusChanged = try values.decodeIfPresent(Date.self, forKey: .dailyFocusChanged)
         guidedStart = try values.decodeIfPresent(Bool.self, forKey: .guidedStart) ?? false
         taskEnabled = try values.decodeIfPresent(Bool.self, forKey: .taskEnabled) ?? false
         task = try values.decodeIfPresent(String.self, forKey: .task) ?? ""
@@ -85,7 +91,7 @@ struct Preferences: Codable {
         rules = try values.decodeIfPresent([TrackingRule].self, forKey: .rules) ?? []
         profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []
         selectedProfileID = try values.decodeIfPresent(UUID.self, forKey: .selectedProfileID)
-        guard FocusRhythm.dailyChoices.contains(dailyFocusMinutes), timer.focus.isFinite, timer.focus > 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
+        guard DailyGoal.isValid(dailyFocusMinutes), timer.focus.isFinite, timer.focus > 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
               timer.longBreak.isFinite, timer.longBreak > 0, (1...30).contains(idleMinutes),
               profiles.allSatisfy(\.isValid), Set(profiles.map(\.id)).count == profiles.count,
               selectedProfileID == nil || selectedProfile != nil else {

@@ -26,7 +26,8 @@ final class DevelopmentTests: XCTestCase {
         model.resetDevelopment()
         XCTAssertTrue(model.liveSessions.isEmpty)
         XCTAssertTrue(model.liveActivity.isEmpty)
-        XCTAssertThrowsError(try model.sharedSnapshot(in: DateInterval(start: Date(), duration: 60)))
+        let shared = try model.sharedSnapshot(in: DateInterval(start: .distantPast, end: Date()))
+        XCTAssertTrue(shared.focus.isEmpty && shared.active.isEmpty, "Only disposable sessions can be shared")
         XCTAssertEqual(UserDefaults.standard.data(forKey: Preferences.key), persisted)
     }
 

@@ -2,49 +2,155 @@ import SwiftUI
 import AtempoCore
 
 @MainActor final class AccountSession: ObservableObject {
+    typealias Capture = (DateInterval) throws -> DeviceMetrics
+
     @Published private(set) var account: DeviceAccount?
-    @Published private(set) var snapshots: [DeviceMetrics] = []
+    @Published private(set) var snapshots: [String: DeviceMetrics] = [:]
     @Published private(set) var refreshed: Date?
     @Published private(set) var busy = false
     @Published private(set) var message: String?
+    /// The person asked this device to share its time and stay signed in.
+    @Published private(set) var automatic = false
 
+    /// Disposable copies and previews never touch the keychain.
+    private let remembers: Bool
+    private var credentials: AccountCredentials?
+    private var current: Task<Void, Never>?
+    private var syncing = false
+    private var attempted: Date?
+    private static let automaticKey = "syncAutomatic"
+
+    init(remembers: Bool) {
+        self.remembers = remembers
+        guard remembers, UserDefaults.standard.bool(forKey: Self.automaticKey) else { return }
+        Task {
+            // macOS can ask for permission here after an update. Keep that wait off the main thread.
+            let saved = await Task.detached { Result { try AccountCredentials.load() } }.value
+            guard account == nil else { return }
+            do {
+                guard let saved = try saved.get() else { throw AccountError.vault }
+                account = try client(saved)
+                credentials = saved
+                automatic = true
+            } catch { message = AccountError.vault.localizedDescription }
+        }
+    }
+
+    /// Time from the account's other devices. This one always reads its own history instead.
+    var others: [DeviceMetrics] {
+        snapshots.filter { $0.key != account?.device }.map(\.value)
+    }
+    var sharedGoal: DailyGoal? { automatic ? DailyGoal.latest(others.compactMap(\.goal)) : nil }
+
+    /// One request at a time. A tap waits for a background sync instead of getting lost.
     func run(_ operation: @escaping @MainActor () async throws -> Void) {
         guard !busy else { return }
         busy = true
         message = nil
-        Task {
-            defer { busy = false }
-            do { try await operation() }
-            catch { message = error.localizedDescription }
+        enqueue(operation) { self.busy = false }
+    }
+
+    private func enqueue(_ operation: @escaping @MainActor () async throws -> Void, then finish: @escaping @MainActor () -> Void) {
+        let previous = current
+        current = Task {
+            await previous?.value
+            do {
+                try await operation()
+                message = nil
+            } catch { message = error.localizedDescription }
+            finish()
         }
     }
 
-    func connect(address: String, key: String, create: Bool) async throws {
+    private func client(_ credentials: AccountCredentials) throws -> DeviceAccount {
         let defaults = UserDefaults.standard
         let installation = defaults.string(forKey: "syncInstallation").flatMap(UUID.init(uuidString:)) ?? UUID()
-        let client = try DeviceAccount(address: address, key: key, installation: installation)
-        try await client.signIn(create: create)
         defaults.set(installation.uuidString, forKey: "syncInstallation")
-        account = client
+        return try DeviceAccount(address: credentials.address, key: credentials.key, installation: installation)
     }
 
-    func refresh(_ client: DeviceAccount) async throws {
-        snapshots = try await client.snapshots()
+    func connect(address: String, key: String, create: Bool) async throws {
+        let entered = AccountCredentials(address: address, key: key)
+        let client = try client(entered)
+        try await client.signIn(create: create)
+        account = client
+        credentials = entered
+    }
+
+    func refresh() async throws {
+        guard let client = account else { return }
+        let latest = try await client.snapshots()
+        // Signing out while the request was on its way discards the answer.
+        guard account?.device == client.device else { return }
+        snapshots = latest
         refreshed = Date()
     }
 
+    func sync(_ capture: Capture) async throws {
+        guard let client = account else { return }
+        let now = Date()
+        try await client.publish(capture(DateInterval(start: now.addingTimeInterval(-604800), end: now)))
+        try await refresh()
+    }
+
+    /// Safe to call often. It only reaches the server when sharing is on and the last attempt is old enough.
+    func keepInSync(every interval: TimeInterval, _ capture: @escaping Capture) {
+        guard automatic, !syncing, !busy, attempted.map({ Date().timeIntervalSince($0) >= interval }) ?? true else { return }
+        attempted = Date()
+        syncing = true
+        enqueue({ if self.automatic { try await self.sync(capture) } }, then: { self.syncing = false })
+    }
+    /// Something other devices care about just changed.
+    func syncSoon() { attempted = nil }
+
+    func setAutomatic(_ enabled: Bool) {
+        guard enabled != automatic else { return }
+        if remembers {
+            do {
+                if enabled, let credentials { try credentials.save() } else { AccountCredentials.clear() }
+            } catch {
+                message = error.localizedDescription
+                return
+            }
+            UserDefaults.standard.set(enabled, forKey: Self.automaticKey)
+        }
+        automatic = enabled
+        syncSoon()
+    }
+
+    func removeCopy() async throws {
+        setAutomatic(false)
+        try await account?.removeDevice()
+        try await refresh()
+    }
+
     func disconnect() {
+        setAutomatic(false)
         account = nil
-        snapshots = []
+        credentials = nil
+        snapshots = [:]
         refreshed = nil
         message = nil
     }
+
+    #if ATEMPO_DEV
+    /// Pretend the Mac app finished a session today. Nothing leaves the disposable copy.
+    func rehearse(minutes: Int) {
+        let now = Date()
+        let day = DateInterval(start: Calendar.current.startOfDay(for: now), end: now)
+        let start = now.addingTimeInterval(-Double(minutes * 60))
+        let session = FocusSession(kind: .focus, startedAt: start, plannedDuration: Double(minutes * 60),
+                                   segments: [TimeSpan(start: start, end: now)])
+        snapshots["rehearsal"] = DeviceMetrics(activity: [], sessions: [session], rules: [], range: day, platform: "mac")
+        refreshed = now
+    }
+    #endif
 }
 
 struct AccountSection: View {
     @ObservedObject var session: AccountSession
-    let capture: (DateInterval) throws -> DeviceMetrics
-    #if os(macOS)
+    let capture: AccountSession.Capture
+    #if os(macOS) || targetEnvironment(macCatalyst)
     @State private var address = "http://127.0.0.1:8743"
     #else
     @State private var address = ""
@@ -55,8 +161,17 @@ struct AccountSection: View {
     @State private var delete = false
     @State private var remove = false
 
+    private var title: String {
+        #if os(macOS)
+        return rhythmText("Cuenta Sielio", "Sielio account")
+        #else
+        // The page already carries the account's name.
+        return rhythmText("iPhone y Mac", "iPhone and Mac")
+        #endif
+    }
+
     var body: some View {
-        Section("Across devices") {
+        Section(title) {
             Group {
                 if let account = session.account {
                     connected(account)
@@ -72,22 +187,24 @@ struct AccountSection: View {
     }
 
     @ViewBuilder private var credentials: some View {
-        Text("An account is optional. Connect to your own Sielio Focus server to combine time across devices. Signing in shares no history.")
+        Text(rhythmText("La cuenta es opcional y suma el foco de tu iPhone y tu Mac. Usa la misma clave en ambos. Entrar no comparte nada todavía.",
+                        "An account is optional and adds up focus from your iPhone and Mac. Use the same key on both. Signing in shares nothing yet."))
             .font(.callout).foregroundStyle(.secondary)
-        TextField("Sync server", text: $address)
+        TextField(rhythmText("Servidor", "Sync server"), text: $address)
             .autocorrectionDisabled()
             #if os(iOS)
             .keyboardType(.URL).textInputAutocapitalization(.never)
             #endif
         if creating {
-            Text("Save this private key in your password manager. Anyone with it can read or erase shared time. Lost keys can’t be recovered.")
+            Text(rhythmText("Guarda esta clave en tu gestor de contraseñas. Quien la tenga puede leer o borrar el tiempo compartido. No se puede recuperar.",
+                            "Save this private key in your password manager. Anyone with it can read or erase shared time. Lost keys can’t be recovered."))
             Text(key).font(.system(.callout, design: .monospaced)).textSelection(.enabled).privacySensitive()
-            Toggle("I saved my key", isOn: $saved)
+            Toggle(rhythmText("Ya guardé mi clave", "I saved my key"), isOn: $saved)
         } else {
-            SecureField("Account key", text: $key)
+            SecureField(rhythmText("Clave de la cuenta", "Account key"), text: $key)
         }
         HStack(spacing: 18) {
-            Button(creating ? "Create account" : "Sign in") {
+            Button(creating ? rhythmText("Crear cuenta", "Create account") : rhythmText("Entrar", "Sign in")) {
                 session.run {
                     try await session.connect(address: address, key: key, create: creating)
                     key = ""
@@ -95,57 +212,63 @@ struct AccountSection: View {
                     saved = false
                 }
             }.disabled(key.isEmpty || address.isEmpty || (creating && !saved))
-            Button(creating ? "Cancel" : "Create an account…") {
+            Button(creating ? rhythmText("Cancelar", "Cancel") : rhythmText("Crear una cuenta…", "Create an account…")) {
                 creating.toggle()
                 saved = false
                 key = creating ? DeviceAccount.newKey() : ""
             }
-        }
-        #if os(macOS)
-        .buttonStyle(.bordered)
-        #else
-        .buttonStyle(.borderless)
-        #endif
+        }.modifier(AccountButtons())
     }
 
     @ViewBuilder private func connected(_ account: DeviceAccount) -> some View {
-        LabeledContent("Signed in until quit", value: account.server.absoluteString)
-        Text("Sync replaces this device’s shared time with the last seven days. Only encrypted time intervals leave this device. App names and sites stay here. Refresh reads other devices without uploading.")
+        LabeledContent(rhythmText("Conectada a", "Connected to"), value: account.server.absoluteString)
+        Toggle(rhythmText("Sumar mis dispositivos", "Add up my devices"), isOn: Binding(get: { session.automatic }, set: { enabled in
+            session.setAutomatic(enabled)
+            session.keepInSync(every: 0, capture)
+        }))
+        Text(session.automatic
+             ? rhythmText("Mientras la app está abierta, comparte los horarios de los últimos siete días y tu meta diaria. Todo va cifrado. Los nombres de apps y sitios se quedan aquí.",
+                          "While the app is open, it shares the times of your last seven days and your daily goal. Everything is encrypted. App names and sites stay here.")
+             : rhythmText("Al activarlo, tu foco de hoy se suma solo en todos tus dispositivos y la clave se guarda en el llavero. Si está apagado, la clave se olvida al cerrar la app.",
+                          "Turn this on to add up today’s focus across your devices and keep your key in the keychain. While it’s off, the key is forgotten when you quit."))
             .font(.callout).foregroundStyle(.secondary)
         HStack(spacing: 18) {
-            Button("Sync last 7 days") {
-                session.run {
-                    let now = Date()
-                    let metrics = try capture(DateInterval(start: now.addingTimeInterval(-604800), end: now))
-                    try await account.publish(metrics)
-                    try await session.refresh(account)
-                }
+            Button(rhythmText("Sincronizar ahora", "Sync now")) { session.run { try await session.sync(capture) } }
+            if !session.automatic {
+                Button(rhythmText("Solo leer", "Read only")) { session.run { try await session.refresh() } }
             }
-            Button("Refresh") { session.run { try await session.refresh(account) } }
-            Button("Sign out") { session.disconnect() }
-        }
-        #if os(macOS)
-        .buttonStyle(.bordered)
-        #else
-        .buttonStyle(.borderless)
-        #endif
+            Button(rhythmText("Salir", "Sign out")) { session.disconnect() }
+        }.modifier(AccountButtons())
         SharedTotals(session: session)
-        DisclosureGroup("Manage shared data") {
-            Text("Signing out and deleting local history leave shared copies in place. Removing shared data keeps local history on every device.")
+        DisclosureGroup(rhythmText("Gestionar lo compartido", "Manage shared data")) {
+            Text(rhythmText("Salir o borrar el historial local no borra las copias compartidas. Borrar una copia compartida conserva el historial de cada dispositivo.",
+                            "Signing out and deleting local history leave shared copies in place. Removing shared data keeps local history on every device."))
                 .font(.callout).foregroundStyle(.secondary)
-            Button("Remove this device’s copy…", role: .destructive) { remove = true }
-                .confirmationDialog("Remove this device’s shared time?", isPresented: $remove) {
-                    Button("Remove shared copy", role: .destructive) {
-                        session.run { try await account.removeDevice(); try await session.refresh(account) }
+            Button(rhythmText("Borrar la copia de este dispositivo…", "Remove this device’s copy…"), role: .destructive) { remove = true }
+                .confirmationDialog(rhythmText("¿Borrar el tiempo compartido de este dispositivo? También dejará de sumarse.",
+                                               "Remove this device’s shared time? It will also stop syncing."), isPresented: $remove, titleVisibility: .visible) {
+                    Button(rhythmText("Borrar copia compartida", "Remove shared copy"), role: .destructive) {
+                        session.run { try await session.removeCopy() }
                     }
                 }
-            Button("Delete account…", role: .destructive) { delete = true }
-                .confirmationDialog("Delete the account and shared time from all devices?", isPresented: $delete) {
-                    Button("Delete account", role: .destructive) {
+            Button(rhythmText("Eliminar la cuenta…", "Delete account…"), role: .destructive) { delete = true }
+                .confirmationDialog(rhythmText("¿Eliminar la cuenta y el tiempo compartido de todos los dispositivos?",
+                                               "Delete the account and shared time from all devices?"), isPresented: $delete, titleVisibility: .visible) {
+                    Button(rhythmText("Eliminar cuenta", "Delete account"), role: .destructive) {
                         session.run { try await account.deleteAccount(); session.disconnect() }
                     }
                 }
         }
+    }
+}
+
+private struct AccountButtons: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.buttonStyle(.bordered)
+        #else
+        content.buttonStyle(.borderless)
+        #endif
     }
 }
 
@@ -154,18 +277,18 @@ struct SharedTotals: View {
     var body: some View {
         if let end = session.refreshed {
             let range = DateInterval(start: end.addingTimeInterval(-604800), end: end)
-            let metrics = DeviceMetrics.combined(session.snapshots, in: range)
+            let metrics = DeviceMetrics.combined(Array(session.snapshots.values), in: range)
+            let count = session.snapshots.count
+            let read = end.formatted(.dateTime.day().month().hour().minute().locale(rhythmLocale))
             VStack(alignment: .leading, spacing: 8) {
-                Text(session.snapshots.count == 1 ? "Last 7 days · 1 device" : "Last 7 days · \(session.snapshots.count) devices").font(.headline)
-                LabeledContent("Focus timer", value: duration(metrics.focusSeconds))
-                LabeledContent("Computer activity", value: duration(metrics.activeSeconds))
-                Text("Read \(end.formatted(date: .abbreviated, time: .shortened)). Overlaps count once. Timer time includes time away from the screen.")
+                Text(rhythmText("Últimos 7 días · \(count) \(count == 1 ? "dispositivo" : "dispositivos")",
+                                "Last 7 days · \(count) \(count == 1 ? "device" : "devices")")).font(.headline)
+                LabeledContent(rhythmText("Temporizador de foco", "Focus timer"), value: focusTime(Int(metrics.focusSeconds / 60)))
+                LabeledContent(rhythmText("Actividad en el Mac", "Computer activity"), value: focusTime(Int(metrics.activeSeconds / 60)))
+                Text(rhythmText("Leído \(read). Lo simultáneo cuenta una vez. El temporizador incluye el tiempo lejos de la pantalla.",
+                                "Read \(read). Overlaps count once. Timer time includes time away from the screen."))
                     .font(.caption).foregroundStyle(.secondary)
             }.monospacedDigit()
         }
-    }
-
-    private func duration(_ seconds: TimeInterval) -> String {
-        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
     }
 }

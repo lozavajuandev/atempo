@@ -66,6 +66,10 @@ During breaks, the dashboard shows the local olive illustration with a silent fo
 
 Use one high-contrast primary action, human-readable sentence case and a visible check for profile selection. Four small dots and an explicit count describe the current cycle. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
 
+## The day
+
+Show today’s focus as one total. Use the accent for this device and sage for the others, always with their names and times, on a single quiet bar. A day without a limit shows the total and no empty bar. Adjust the goal in half hours around one large serif value, with common choices underneath. Never treat a longer day as better.
+
 ## Review
 
 Separate activity with fine rules and generous space. Screen time uses sand, active focus uses sage and completed Pomodoros use muted violet. Use clay for communication, rose for entertainment and mineral blue for hourly totals and Other. Avoid moral judgments and scores. Pair colors with names, durations and a dashed focus indicator. Preserve local app icons in their original colors.

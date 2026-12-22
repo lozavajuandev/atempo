@@ -7,7 +7,11 @@ import ManagedSettings
 import SwiftUI
 
 @main struct AtempoMobile: App {
-    @StateObject private var account = AccountSession()
+    #if ATEMPO_DEV
+    @StateObject private var account = AccountSession(remembers: false)
+    #else
+    @StateObject private var account = AccountSession(remembers: true)
+    #endif
     var body: some Scene {
         #if ATEMPO_DEV
         WindowGroup { DevelopmentPhone(account: account) }
@@ -31,6 +35,7 @@ struct FocusView: View {
     @State private var rhythmCompleted = false
     @State private var guidedStart = true
     @State private var dailyFocusMinutes = 0
+    @State private var dailyFocusChanged = 0.0
     @State private var taskEnabled = false
     @State private var task = ""
     @State private var stored = Data()
@@ -48,6 +53,7 @@ struct FocusView: View {
     @AppStorage("rhythmCompleted") private var rhythmCompleted = false
     @AppStorage("guidedStart") private var guidedStart = true
     @AppStorage("dailyFocusMinutes") private var dailyFocusMinutes = 0
+    @AppStorage("dailyFocusChanged") private var dailyFocusChanged = 0.0
     @AppStorage("focusTaskEnabled") private var taskEnabled = false
     @AppStorage("focusTask") private var task = ""
     private var authorized: Bool { authorization.authorizationStatus == .approved }
@@ -69,6 +75,19 @@ struct FocusView: View {
         if authorized && hasSelection { aids.insert(.apps) }
         if guidedStart { aids.insert(.calm) }
         return FocusRhythm(minutes: minutes, daily: dailyFocusMinutes, aids: aids)
+    }
+
+    private var goal: DailyGoal {
+        get { DailyGoal(minutes: dailyFocusMinutes, changed: dailyFocusChanged > 0 ? Date(timeIntervalSince1970: dailyFocusChanged) : nil) }
+        nonmutating set { dailyFocusMinutes = newValue.minutes; dailyFocusChanged = newValue.changed.timeIntervalSince1970 }
+    }
+    private func setGoal(_ minutes: Int) {
+        goal = goal.changing(to: minutes, at: Date())
+        shareSoon()
+    }
+    private func shareSoon() {
+        account.syncSoon()
+        account.keepInSync(every: 60, snapshot)
     }
 
     private var startTitle: String {
@@ -137,7 +156,7 @@ struct FocusView: View {
                 RhythmSetup(initial: currentRhythm, reviewing: rhythmCompleted) { draft in
                     if let draft {
                         minutes = draft.minutes
-                        dailyFocusMinutes = draft.daily
+                        setGoal(draft.daily)
                         guidedStart = draft.aids.contains(.calm)
                         taskEnabled = draft.aids.contains(.task)
                         if !taskEnabled { task = "" }
@@ -176,7 +195,18 @@ struct FocusView: View {
                 do { try await Task.sleep(for: .seconds(max(0, running.end.timeIntervalSinceNow))) } catch { return }
                 reconcile()
             }
-        }.tint(AtempoTheme.accent)
+        }
+        .tint(AtempoTheme.accent)
+        // Outside the stack, so it carries on while another page is open.
+        .task(id: phase) {
+            while phase == .active, !Task.isCancelled {
+                if loaded { account.keepInSync(every: 60, snapshot) }
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+        .onChange(of: account.sharedGoal, initial: true) { _, shared in
+            if let shared, shared.changed > goal.changed { goal = shared }
+        }
     }
 
     private var masthead: some View {
@@ -193,6 +223,9 @@ struct FocusView: View {
                     }
                 } else if breath == nil {
                     Button(rhythmText("Revisar mi ritmo", "Review my rhythm")) { showingSetup = true }
+                    Button(rhythmText("Simular 45 min de foco en tu Mac", "Simulate 45 min of focus on your Mac")) {
+                        account.rehearse(minutes: 45)
+                    }
                     Button(rhythmText("Simular permiso denegado", "Simulate denied access")) {
                         authorized = false
                         selection = []
@@ -308,26 +341,6 @@ struct FocusView: View {
             } label: {
                 row("slider.horizontal.3", rhythmText("Revisar mi ritmo", "Review my rhythm"))
             }.disabled(!loaded || requestingAccess)
-            #if !ATEMPO_DEV
-            rule
-            NavigationLink {
-                List {
-                    if authorized {
-                        Section(rhythmText("Tiempo en pantalla de hoy", "Screen Time today")) {
-                            DeviceActivityReport(.init("Atempo.today"), filter: DeviceActivityFilter(
-                                segment: .daily(during: MetricsAggregator.day(containing: Date())), devices: .init([.iPhone])))
-                                .frame(height: 52)
-                        }
-                    }
-                    AccountSection(session: account, capture: snapshot).disabled(!loaded)
-                }
-                .scrollContentBackground(.hidden).background(AtempoTheme.paper)
-                .navigationTitle(rhythmText("Actividad y cuenta", "Activity and account"))
-                .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
-            } label: {
-                row("chart.bar", rhythmText("Actividad y cuenta", "Activity and account"))
-            }
-            #endif
             rule
         }.buttonStyle(.plain)
     }
@@ -345,33 +358,41 @@ struct FocusView: View {
     }
 
     @ViewBuilder private var today: some View {
-        if loaded && dailyFocusMinutes > 0 {
-            TimelineView(.periodic(from: .now, by: 15)) { tick in
-                let current = running?.session(through: tick.date)
-                if let daily = DailyFocus(sessions: history + (current.map { [$0] } ?? []),
-                                          reference: dailyFocusMinutes, now: tick.date) {
+        if loaded {
+            NavigationLink { dayPage } label: {
+                counting { daily in
                     VStack(alignment: .leading, spacing: 10) {
                         if typeSize.isAccessibilitySize {
                             VStack(alignment: .leading) { dailyTitle; dailyTime(daily) }
                         } else {
-                            HStack { dailyTitle; Spacer(); dailyTime(daily) }
+                            HStack(spacing: 8) {
+                                dailyTitle
+                                Spacer()
+                                dailyTime(daily)
+                                Image(systemName: "chevron.right").font(.footnote).accessibilityHidden(true)
+                            }
                         }
-                        ProgressView(value: Double(min(daily.minutes, daily.reference)), total: Double(daily.reference))
-                            .tint(AtempoTheme.accent).accessibilityHidden(true)
-                        if daily.reached {
-                            Text(rhythmText("Puedes descansar cuando quieras.", "Take a break whenever you’re ready."))
-                        }
-                    }.font(.subheadline).foregroundStyle(AtempoTheme.muted)
-                    .accessibilityElement(children: .combine).padding(.top, 24)
+                        DayProgress(value: daily, elsewhere: elsewhereName(account.others))
+                    }.font(.subheadline).foregroundStyle(AtempoTheme.muted).frame(minHeight: 44).contentShape(Rectangle())
                 }
             }
+            .buttonStyle(.plain).accessibilityElement(children: .combine)
+            .accessibilityHint(rhythmText("Cambia tu foco al día y tu cuenta", "Adjust your daily focus and account"))
+            .padding(.top, 16)
         }
         #if ATEMPO_DEV
         if running == nil {
-            Text(rhythmText("Dev · Bloqueo simulado. No se envían datos.", "Dev · Simulated blocking. No data is sent."))
-                .font(.caption).foregroundStyle(AtempoTheme.muted).multilineTextAlignment(.center).padding(.top, 22)
+            Text(rhythmText("Dev · Bloqueo simulado y datos de prueba.", "Dev · Simulated blocking and test data."))
+                .font(.caption).foregroundStyle(AtempoTheme.muted).multilineTextAlignment(.center).padding(.top, 18)
         }
         #endif
+    }
+
+    private func counting<Content: View>(@ViewBuilder _ content: @escaping (DailyFocus) -> Content) -> some View {
+        TimelineView(.periodic(from: .now, by: 15)) { tick in
+            content(DailyFocus(sessions: sessions(through: tick.date), others: account.others,
+                               reference: dailyFocusMinutes, now: tick.date))
+        }
     }
 
     private var dailyTitle: some View {
@@ -380,8 +401,55 @@ struct FocusView: View {
     }
 
     private func dailyTime(_ value: DailyFocus) -> some View {
-        Text(rhythmText("\(value.minutes) de \(value.reference) min", "\(value.minutes) of \(value.reference) min"))
-            .monospacedDigit().fixedSize(horizontal: false, vertical: true)
+        Text(value.label).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var dayPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                counting { daily in
+                    VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(focusTime(daily.minutes)).font(.system(size: 56, weight: .light)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                            Text(daily.reference == 0 ? rhythmText("de foco hoy", "of focus today")
+                                 : rhythmText("de foco hoy, de \(focusTime(daily.reference))", "of focus today, of \(focusTime(daily.reference))"))
+                                .foregroundStyle(AtempoTheme.muted)
+                        }
+                        DayProgress(value: daily, elsewhere: elsewhereName(account.others))
+                            .font(.subheadline).foregroundStyle(AtempoTheme.muted)
+                    }.accessibilityElement(children: .combine)
+                }
+                Text(rhythmText("¿Cuánto foco quieres al día?", "How much focus feels right each day?"))
+                    .font(.system(.title2, design: .serif)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader).padding(.top, 40).padding(.bottom, 20)
+                DailyGoalControl(minutes: Binding(get: { dailyFocusMinutes }, set: setGoal))
+                rule.padding(.top, 34)
+                NavigationLink {
+                    List { AccountSection(session: account, capture: snapshot) }
+                        .scrollContentBackground(.hidden).background(AtempoTheme.paper)
+                        .navigationTitle(rhythmText("Cuenta Sielio", "Sielio account"))
+                        .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
+                } label: {
+                    row("laptopcomputer.and.iphone", rhythmText("Cuenta Sielio", "Sielio account"), subtitle: accountStatus(account))
+                }.buttonStyle(.plain)
+                rule
+                #if !ATEMPO_DEV
+                if authorized {
+                    Text(rhythmText("Tiempo en pantalla de hoy", "Screen Time today")).font(.body.weight(.medium)).padding(.top, 24)
+                    DeviceActivityReport(.init("Atempo.today"), filter: DeviceActivityFilter(
+                        segment: .daily(during: MetricsAggregator.day(containing: Date())), devices: .init([.iPhone])))
+                        .frame(height: 52)
+                }
+                #endif
+            }
+            .padding(.horizontal, 24).padding(.vertical, 16)
+            .frame(maxWidth: 560).frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .foregroundStyle(AtempoTheme.ink).background(AtempoTheme.paper.ignoresSafeArea())
+        .navigationTitle(rhythmText("Tu día", "Your day"))
+        .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
     }
 
     private func breathing(_ date: Date) -> some View {
@@ -499,6 +567,7 @@ struct FocusView: View {
                 store.shield.webDomains = selection.webDomainTokens
             }
             #endif
+            shareSoon()
         } catch {
             clear(window)
             running = nil
@@ -524,11 +593,17 @@ struct FocusView: View {
         if let session = window.session(through: date) { history.append(session) }
         running = nil
         do { try save() } catch { self.error = rhythmText("No se pudo guardar la sesión.", "Couldn’t save this session.") }
+        shareSoon()
+    }
+
+    private func sessions(through date: Date) -> [FocusSession] {
+        history + (running?.session(through: date).map { [$0] } ?? [])
     }
 
     private func snapshot(_ range: DateInterval) throws -> DeviceMetrics {
         guard loaded else { throw CocoaError(.fileReadUnknown) }
-        return DeviceMetrics(activity: [], sessions: history, rules: [], range: range)
+        return DeviceMetrics(activity: [], sessions: sessions(through: range.end), rules: [], range: range,
+                             goal: goal, platform: "iphone")
     }
 }
 

@@ -11,6 +11,7 @@
 		094B47F713B6E2D7762205D9 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB6972FF488EAEA51E060D5 /* AccountView.swift */; };
 		09B5CF476EC526F10D8F3B6D /* DeviceMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4234330B322EE4E3B8DB99C /* DeviceMetrics.swift */; };
 		29600F4E1914DDCDD5F9EADA /* DeviceAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9999A86490459C25BB5B7563 /* DeviceAccount.swift */; };
+		2BA18D4CCC49261CAF15E2C2 /* DayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B58070B987727D652688A98B /* DayView.swift */; };
 		34CFF3726F58BBC00E185A85 /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */; };
 		37CBFDAA963F5917D79665F3 /* FocusRhythm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D32CAA9AD8E4E9BA5970F90 /* FocusRhythm.swift */; };
 		3EDB2A615F81AF9ED7F1A6B7 /* Metrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F75D96601F8FEC1C9C15360 /* Metrics.swift */; };
@@ -18,6 +19,7 @@
 		4AD53C3601651D15FB89001A /* FocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */; };
 		4FD8F4755ECE76CE9C5663D0 /* Activity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E3143298CB8B27792928659 /* Activity.swift */; };
 		566894E0B100EE55A337F543 /* RhythmSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D2B618F7840832B3F87EB3C /* RhythmSetup.swift */; };
+		5888DFED0D90A87AF397FAA8 /* DayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B58070B987727D652688A98B /* DayView.swift */; };
 		5A6E6999CA41E45263CCB7F7 /* DevelopmentPhone.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0D9A15BEBE8FEC29D46565 /* DevelopmentPhone.swift */; };
 		68EE04A4847FBF1EA1B8330F /* BreathScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02144BCEB942E54B08417616 /* BreathScene.swift */; };
 		71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C46967686829EA6167EFF81 /* AtempoMobile.swift */; };
@@ -38,6 +40,8 @@
 		E5635ABCC227A7902AD04753 /* FocusWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD246129A79BE51C67C5289 /* FocusWindow.swift */; };
 		ED0DB29DF70B1EC8B624E67B /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDF912C4C1D3B67E62D1BDC6 /* Appearance.swift */; };
 		FA137FBB501C2999DEA6B5D8 /* Pomodoro.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96D6E790C93FA74BC8385A7 /* Pomodoro.swift */; };
+		FCE484972476311727405B3C /* AccountCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29227ECF4834F2400A0A3B4D /* AccountCredentials.swift */; };
+		FF15ABE1239F6C4E084C9D9E /* AccountCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29227ECF4834F2400A0A3B4D /* AccountCredentials.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -99,6 +103,7 @@
 /* Begin PBXFileReference section */
 		02144BCEB942E54B08417616 /* BreathScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreathScene.swift; sourceTree = "<group>"; };
 		0F75D96601F8FEC1C9C15360 /* Metrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Metrics.swift; sourceTree = "<group>"; };
+		29227ECF4834F2400A0A3B4D /* AccountCredentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountCredentials.swift; sourceTree = "<group>"; };
 		2EC45137D4DD5619952FE1E7 /* FocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusMonitor.swift; sourceTree = "<group>"; };
 		3B099AAA6A1FF57B569A2C25 /* Atempo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Atempo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		65C7D41823E82470D4A9F74A /* MountainArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountainArt.swift; sourceTree = "<group>"; };
@@ -113,6 +118,7 @@
 		A6D22356F949CA17D2AEA545 /* FocusProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusProfile.swift; sourceTree = "<group>"; };
 		A7D0E2686AC533325DA1C299 /* UsageReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageReport.swift; sourceTree = "<group>"; };
 		AD0D9A15BEBE8FEC29D46565 /* DevelopmentPhone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentPhone.swift; sourceTree = "<group>"; };
+		B58070B987727D652688A98B /* DayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayView.swift; sourceTree = "<group>"; };
 		B82126A2DA1ADAE8FC37FFBF /* Analytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analytics.swift; sourceTree = "<group>"; };
 		B88D37CF6F47637362238556 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		BE1CD01566669739E7477947 /* AtempoDev.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AtempoDev.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -164,9 +170,11 @@
 		20EE877B3C7C8360AF594B64 /* Atempo */ = {
 			isa = PBXGroup;
 			children = (
+				29227ECF4834F2400A0A3B4D /* AccountCredentials.swift */,
 				BFB6972FF488EAEA51E060D5 /* AccountView.swift */,
 				CDF912C4C1D3B67E62D1BDC6 /* Appearance.swift */,
 				02144BCEB942E54B08417616 /* BreathScene.swift */,
+				B58070B987727D652688A98B /* DayView.swift */,
 				9999A86490459C25BB5B7563 /* DeviceAccount.swift */,
 				65C7D41823E82470D4A9F74A /* MountainArt.swift */,
 				9D2B618F7840832B3F87EB3C /* RhythmSetup.swift */,
@@ -397,10 +405,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FCE484972476311727405B3C /* AccountCredentials.swift in Sources */,
 				094B47F713B6E2D7762205D9 /* AccountView.swift in Sources */,
 				DCE51B7A7A246C7BAB5250A6 /* Appearance.swift in Sources */,
 				07BF3091A575160898EF09D5 /* AtempoMobile.swift in Sources */,
 				68EE04A4847FBF1EA1B8330F /* BreathScene.swift in Sources */,
+				5888DFED0D90A87AF397FAA8 /* DayView.swift in Sources */,
 				5A6E6999CA41E45263CCB7F7 /* DevelopmentPhone.swift in Sources */,
 				29600F4E1914DDCDD5F9EADA /* DeviceAccount.swift in Sources */,
 				C2B29BBBA24976AF499245F7 /* MountainArt.swift in Sources */,
@@ -420,10 +430,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FF15ABE1239F6C4E084C9D9E /* AccountCredentials.swift in Sources */,
 				A8AAC27BB5CD5D2A74A5649E /* AccountView.swift in Sources */,
 				ED0DB29DF70B1EC8B624E67B /* Appearance.swift in Sources */,
 				71986F98FE334E968C3E2F94 /* AtempoMobile.swift in Sources */,
 				A02326DF52FDD735E5979190 /* BreathScene.swift in Sources */,
+				2BA18D4CCC49261CAF15E2C2 /* DayView.swift in Sources */,
 				46D7A628F47A24F3D987B351 /* DevelopmentPhone.swift in Sources */,
 				D8267F31826A5F967B6C992E /* DeviceAccount.swift in Sources */,
 				724A86DB26D00F6A9AB0EB92 /* MountainArt.swift in Sources */,
@@ -725,6 +737,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Family.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "Sielio Focus";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -735,7 +748,6 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				INFOPLIST_KEY_CFBundleDisplayName = "Sielio Focus";
 				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.mobile;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -783,6 +795,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Family.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "Sielio Focus";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -793,7 +806,6 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				INFOPLIST_KEY_CFBundleDisplayName = "Sielio Focus";
 				PRODUCT_BUNDLE_IDENTIFIER = org.atempo.mobile;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;

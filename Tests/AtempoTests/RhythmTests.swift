@@ -79,7 +79,7 @@ final class RhythmTests: XCTestCase {
         XCTAssertEqual(preferences.enabledBrowsers, ["browser"])
     }
 
-    func testDailyGuideClipsAtMidnightAndNowAndIgnoresBreaks() throws {
+    func testDailyGuideClipsAtMidnightAndNowAndIgnoresBreaks() {
         let calendar = Calendar(identifier: .gregorian)
         let start = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_730_000_000))
         let now = start.addingTimeInterval(3600)
@@ -88,10 +88,27 @@ final class RhythmTests: XCTestCase {
         let focus = FocusSession(kind: .focus, startedAt: start, plannedDuration: 2700, segments: spans)
         let rest = FocusSession(kind: .shortBreak, startedAt: start, plannedDuration: 300,
                                 segments: [TimeSpan(start: start, end: now)])
-        XCTAssertNil(DailyFocus(sessions: [focus], reference: 0, now: now))
-        let total = try XCTUnwrap(DailyFocus(sessions: [focus, rest, focus], reference: 30, now: now, calendar: calendar))
+        let open = DailyFocus(sessions: [focus], reference: 0, now: now, calendar: calendar)
+        XCTAssertEqual(open.minutes, 30)
+        XCTAssertFalse(open.reached)
+        let total = DailyFocus(sessions: [focus, rest, focus], reference: 30, now: now, calendar: calendar)
         XCTAssertEqual(total.minutes, 30)
         XCTAssertTrue(total.reached)
-        XCTAssertEqual(DailyFocus(sessions: [focus], reference: 60, now: now, calendar: calendar)?.reached, false)
+        XCTAssertEqual(DailyFocus(sessions: [focus], reference: 60, now: now, calendar: calendar).reached, false)
+    }
+
+    func testLongerDaysAreSavedAndOldGoalsKeepWorking() throws {
+        var preferences = try JSONDecoder().decode(Preferences.self, from: Data(#"{"dailyFocusMinutes":120}"#.utf8))
+        XCTAssertEqual(preferences.dailyGoal, DailyGoal(minutes: 120))
+        var draft = preferences.rhythm
+        preferences.completeSetup(draft)
+        XCTAssertNil(preferences.dailyFocusChanged.flatMap { $0.timeIntervalSince1970 > 1 ? $0 : nil }, "Reviewing without a change is not a new choice")
+        draft.daily = 600
+        preferences.completeSetup(draft)
+        let restored = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences))
+        XCTAssertEqual(restored.dailyFocusMinutes, 600)
+        XCTAssertEqual(restored.dailyGoal, preferences.dailyGoal)
+        XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data(#"{"dailyFocusMinutes":-30}"#.utf8)))
+        XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data(#"{"dailyFocusMinutes":2000}"#.utf8)))
     }
 }

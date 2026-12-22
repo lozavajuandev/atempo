@@ -2,23 +2,9 @@ import SwiftUI
 import AtempoCore
 
 private let spanishRhythm = Locale.preferredLanguages.first?.hasPrefix("es") == true
+/// Dates inside our own sentences follow the language of the sentence.
+let rhythmLocale = spanishRhythm && Locale.current.language.languageCode != .spanish ? Locale(identifier: "es") : .current
 func rhythmText(_ spanish: String, _ english: String) -> String { spanishRhythm ? spanish : english }
-
-struct DailyFocusLine: View {
-    let value: DailyFocus
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Label(rhythmText("Concentración de hoy · \(value.minutes) de \(value.reference) min",
-                             "Focus today · \(value.minutes) of \(value.reference) min"), systemImage: "sun.horizon")
-            if value.reached {
-                Text(rhythmText("Ya te has dedicado este tiempo. Puedes descansar cuando quieras.",
-                                "You made time for yourself today. Take a break when you’re ready."))
-                    .foregroundStyle(AtempoTheme.muted)
-            }
-        }.font(.callout).accessibilityElement(children: .combine)
-    }
-}
 
 enum SetupStep: Int, CaseIterable {
     case welcome, aids, apps, session, day, privacy, review
@@ -503,16 +489,11 @@ struct RhythmSetup: View {
             case .session:
                 durationControls
             case .day:
-                hint(rhythmText("¿Cuánto tiempo te gustaría reservar al día para concentrarte? Al llegar, verás una invitación a descansar. El reloj seguirá su curso.",
-                                "How much time would you like to set aside for focus each day? At that point you’ll see a gentle invitation to rest. The timer keeps running."))
-                Text(rhythmText("Minutos al día", "Daily minutes")).font(.headline)
-                Picker(rhythmText("Minutos al día", "Daily minutes"), selection: $draft.daily) {
-                    ForEach(FocusRhythm.dailyChoices, id: \.self) { value in
-                        Text(value == 0 ? rhythmText("Libre", "Off") : String(value)).tag(value)
-                    }
-                }.labelsHidden().pickerStyle(.segmented)
-                hint(rhythmText("Solo cuenta el tiempo del temporizador en este dispositivo. Cada día empieza de nuevo.",
-                                "Only focus timer time on this device counts. Every day starts fresh."))
+                hint(rhythmText("Reserva media hora, ocho o las que necesites. También puedes dejar el día abierto.",
+                                "Set aside half an hour, eight, or whatever you need. You can also leave the day open."))
+                DailyGoalControl(minutes: $draft.daily).padding(.vertical, 6)
+                hint(rhythmText("Si pones una meta, al llegar verás una invitación a descansar. El reloj seguirá su curso. Con tu cuenta Sielio se suma el foco de tu iPhone y tu Mac.",
+                                "With a goal, you’ll see a gentle invitation to rest when you get there. The timer keeps running. Your Sielio account adds up focus from your iPhone and Mac."))
             case .privacy:
                 privacy
             case .review:
@@ -615,7 +596,7 @@ struct RhythmSetup: View {
         LabeledContent(rhythmText("Bloquear apps", "Block apps"),
                        value: draft.aids.contains(.apps) ? rhythmText("Elegir al guardar", "Choose after saving") : off)
         #endif
-        LabeledContent(rhythmText("Referencia diaria", "Daily focus"), value: draft.daily == 0 ? rhythmText("Sin meta", "Off") : "\(draft.daily) min")
+        LabeledContent(rhythmText("Foco al día", "Daily focus"), value: DailyGoalControl.name(draft.daily))
         Divider()
         hint(rhythmText("Tú decides cuándo empezar. Si hoy necesitas menos tiempo, también está bien.",
                         "You decide when to start. It’s okay if you need less time today."))

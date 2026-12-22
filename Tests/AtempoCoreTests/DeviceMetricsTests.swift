@@ -52,4 +52,45 @@ final class DeviceMetricsTests: XCTestCase {
         XCTAssertEqual(Set(object.keys), ["active", "focus"])
         for item in object.values.flatMap({ $0 }) { XCTAssertEqual(Set(item.keys), ["start", "end"]) }
     }
+
+    func testDayAddsOtherDevicesAndCountsOverlapsOnce() {
+        let calendar = Calendar(identifier: .gregorian)
+        let midnight = calendar.startOfDay(for: start)
+        let now = midnight.addingTimeInterval(4 * 3600)
+        func focus(_ from: Double, _ to: Double) -> FocusSession {
+            timer([TimeSpan(start: midnight.addingTimeInterval(from * 60), end: midnight.addingTimeInterval(to * 60))])
+        }
+        let week = DateInterval(start: midnight.addingTimeInterval(-86400), end: now)
+        // Yesterday's minutes, 60 that partly overlap with this device and 30 that are its own.
+        let mac = DeviceMetrics(activity: [], sessions: [focus(-90, -30), focus(20, 80), focus(100, 130)], rules: [], range: week, platform: "mac")
+        let day = DailyFocus(sessions: [focus(0, 45)], others: [mac], reference: 120, now: now, calendar: calendar)
+        XCTAssertEqual(day.here, 45)
+        XCTAssertEqual(day.elsewhere, 65)
+        XCTAssertEqual(day.minutes, 110)
+        XCTAssertFalse(day.reached)
+        XCTAssertTrue(DailyFocus(sessions: [focus(0, 45)], others: [mac], reference: 90, now: now, calendar: calendar).reached)
+        let covered = DailyFocus(sessions: [focus(20, 80)], others: [DeviceMetrics(activity: [], sessions: [focus(20, 80)], rules: [], range: week)],
+                                 reference: 0, now: now, calendar: calendar)
+        XCTAssertEqual(covered.elsewhere, 0)
+        XCTAssertEqual(covered.minutes, 60)
+    }
+
+    func testLatestDailyGoalWinsAcrossDevices() throws {
+        let unset = DailyGoal()
+        let legacy = DailyGoal(minutes: 90)
+        XCTAssertEqual(DailyGoal.latest([unset, legacy]), legacy)
+        let chosen = unset.changing(to: 480, at: start.addingTimeInterval(0.4))
+        XCTAssertEqual(chosen.changed, start)
+        XCTAssertEqual(DailyGoal.latest([legacy, chosen, unset]), chosen)
+        // Choosing again within the same second, or after a device with a fast clock, still counts as newer.
+        let open = chosen.changing(to: 0, at: start.addingTimeInterval(-600))
+        XCTAssertEqual(DailyGoal.latest([open, chosen]), open)
+        XCTAssertEqual(chosen.changing(to: 480, at: start.addingTimeInterval(60)), chosen)
+        XCTAssertEqual(chosen.changing(to: 5, at: start), chosen)
+        XCTAssertNil(DailyGoal.latest([DailyGoal(minutes: 9000, changed: start)]))
+        let metrics = DeviceMetrics(activity: [], sessions: [], rules: [], range: range, goal: chosen, platform: "watch")
+        XCTAssertEqual(try JSONDecoder().decode(DeviceMetrics.self, from: JSONEncoder().encode(metrics)), metrics)
+        let older = try JSONDecoder().decode(DeviceMetrics.self, from: Data(#"{"active":[],"focus":[]}"#.utf8))
+        XCTAssertNil(older.goal)
+    }
 }

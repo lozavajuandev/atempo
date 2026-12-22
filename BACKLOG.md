@@ -1,5 +1,13 @@
 # Backlog
 
+## Longer days and one total across devices — 2026-12-22
+
+- [x] Daily goal from half an hour to twelve, or no limit, in the guide, Today on Mac and Your day on iPhone. Opt-in automatic adding up through the account, with a shared goal.
+- [x] 84 tests passed, including overlaps, older settings and goals, removal of a shared copy, sign-out during a request and a real loopback relay. Built the Mac app and both Dev apps and type-checked every iPhone target.
+- [x] Ran the Mac and iPhone interfaces against a temporary relay with sample time. Both showed 2 h 43 min and the iPhone adopted the Mac’s goal. Checked a keychain round trip with a synthetic key. Reviewed small, large type, dark, Spanish and English renders offscreen.
+- [ ] On an unlocked display and a signed iPhone: tapping through sign-in, the keychain prompt after a Mac update, network loss, background and midnight.
+- [ ] Choose HTTPS hosting for the relay before the iPhone app can use an account outside this Mac. See Account hardening below.
+
 ## Sielio Focus on iPhone — 2026-12-21
 
 - [x] Carry the mountain and walker into the timer. Keep the duration, guided start and distraction choices together. Group the report and account under Activity and account.

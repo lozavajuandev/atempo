@@ -17,7 +17,6 @@ public enum FocusAid: String, CaseIterable, Sendable {
 /// Draft only. Neither changing steps nor picking an aid writes user preferences.
 public struct FocusRhythm: Equatable, Sendable {
     public static let sessions = [20, 25, 45, 60]
-    public static let dailyChoices = [0, 30, 60, 90, 120]
     public var minutes: Int
     public var rest: Int
     public var daily: Int
@@ -73,17 +72,53 @@ public struct BreathGuide: Equatable, Sendable {
     }
 }
 
-/// Running focus time on this device, independent of foreground tracking or Screen Time.
+/// How much focus someone sets aside for a day. Zero has no limit: the day is counted without a target.
+/// The date lets devices on the same account agree on the latest choice.
+public struct DailyGoal: Codable, Equatable, Sendable {
+    public static let range = 30...720
+    public static let step = 30
+    public static let choices = [60, 120, 240, 360, 480, 0]
+    public let minutes: Int
+    public let changed: Date
+
+    /// A goal saved before dates existed still wins over a device where nobody chose one.
+    public init(minutes: Int = 0, changed: Date? = nil) {
+        self.minutes = minutes
+        self.changed = changed ?? Date(timeIntervalSince1970: minutes == 0 ? 0 : 1)
+    }
+
+    public static func isValid(_ minutes: Int) -> Bool { minutes == 0 || range.contains(minutes) }
+
+    /// Whole seconds survive the trip between devices. A new choice always follows the one it replaces,
+    /// even if another device's clock runs ahead.
+    public func changing(to minutes: Int, at date: Date) -> DailyGoal {
+        guard minutes != self.minutes, Self.isValid(minutes) else { return self }
+        let now = date.timeIntervalSince1970.rounded(.down)
+        return DailyGoal(minutes: minutes, changed: Date(timeIntervalSince1970: max(now, changed.timeIntervalSince1970 + 1)))
+    }
+
+    public static func latest(_ goals: [DailyGoal]) -> DailyGoal? {
+        goals.filter { isValid($0.minutes) }.max { $0.changed < $1.changed }
+    }
+}
+
+/// Focus timer time since midnight, independent of foreground tracking or Screen Time.
+/// Time that overlaps on two devices counts once.
 public struct DailyFocus: Equatable, Sendable {
     public let minutes: Int
+    /// What other devices add to the time on this one.
+    public let elsewhere: Int
+    /// Zero when the day has no limit.
     public let reference: Int
-    public var reached: Bool { minutes >= reference }
+    public var here: Int { minutes - elsewhere }
+    public var reached: Bool { reference > 0 && minutes >= reference }
 
-    public init?(sessions: [FocusSession], reference: Int, now: Date, calendar: Calendar = .current) {
-        guard reference > 0 else { return nil }
+    public init(sessions: [FocusSession], others: [DeviceMetrics] = [], reference: Int, now: Date, calendar: Calendar = .current) {
         let range = DateInterval(start: calendar.startOfDay(for: now), end: now)
-        let metrics = DeviceMetrics(activity: [], sessions: sessions, rules: [], range: range)
-        minutes = Int(metrics.focusSeconds / 60)
+        let local = DeviceMetrics(activity: [], sessions: sessions, rules: [], range: range)
+        let total = others.isEmpty ? local : DeviceMetrics.combined([local] + others, in: range)
+        minutes = Int(total.focusSeconds / 60)
+        elsewhere = minutes - Int(local.focusSeconds / 60)
         self.reference = reference
     }
 }
