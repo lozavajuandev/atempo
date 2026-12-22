@@ -138,11 +138,12 @@ private struct TrailMarks: View, Animatable {
                 }
             }
             for index in 0..<4 {
-                // Each cairn settles a moment after the one below it on the trail.
-                let grown = min(1, max(0, cairns * 1.9 - Double(index) * 0.3))
+                // Each cairn settles a moment after the one below it on the trail, and makes room for him as he passes.
+                let place = 0.40 + 0.105 * Double(index), here = AscentTrail.start + progress * (AscentTrail.summit - AscentTrail.start)
+                let grown = min(1, max(0, cairns * 1.9 - Double(index) * 0.3)) * min(1, max(0, (abs(place - here) - 0.035) / 0.02))
                 guard grown > 0.01 else { continue }
-                var y = ground(0.40 + 0.105 * Double(index)).y
-                let x = ground(0.40 + 0.105 * Double(index)).x
+                var y = ground(place).y
+                let x = ground(place).x
                 for (width, height) in [(9.0, 4.6), (6.6, 3.8), (4.2, 3.0)] {
                     let w = width * unit * grown, h = height * unit * grown
                     context.fill(Path(ellipseIn: CGRect(x: x - w / 2, y: y - h, width: w, height: h)),

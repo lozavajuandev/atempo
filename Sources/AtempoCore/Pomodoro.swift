@@ -60,6 +60,17 @@ public struct FocusSession: Codable, Identifiable, Equatable, Sendable {
         self.profile = profile
     }
 }
+extension FocusSession {
+    /// The time of day when this much of the session had passed, or will have passed by carrying on from `now`.
+    public func moment(at elapsed: TimeInterval, now: Date) -> Date {
+        var left = max(0, elapsed)
+        for span in segments {
+            if left <= span.duration { return span.start.addingTimeInterval(left) }
+            left -= span.duration
+        }
+        return now.addingTimeInterval(left)
+    }
+}
 public struct TimerSnapshot: Codable, Sendable {
     public var session: FocusSession?
     public var completedFocusCount: Int

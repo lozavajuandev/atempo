@@ -5,10 +5,13 @@ import SwiftUI
 struct CycleDots: View {
     let done: Int
     let rounds: Int
+    /// Rings the session on its way.
+    var current = false
     var body: some View {
         HStack(spacing: 7) {
             ForEach(0..<rounds, id: \.self) { index in
                 Circle().fill(index < done ? AtempoTheme.accent : AtempoTheme.line).frame(width: 7, height: 7)
+                    .overlay { if current, index == done { Circle().fill(AtempoTheme.paper).overlay(Circle().strokeBorder(AtempoTheme.accent, lineWidth: 1.8)) } }
             }
         }
         .accessibilityElement()

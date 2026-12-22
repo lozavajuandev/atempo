@@ -11,6 +11,12 @@ enum AscentTrail {
         return planned == 0 ? time / (time + 2700) : min(1, time / planned)
     }
 
+    /// The time that brings the walker this far. The way back from `climbed`.
+    static func elapsed(at progress: Double, planned: Double) -> Double {
+        let part = min(1, max(0, progress))
+        return planned == 0 ? 2700 * min(part, 0.99) / (1 - min(part, 0.99)) : planned * part
+    }
+
     static func altitudeY(_ x: Double) -> Double {
         let t = (x - start) / (summit - start)
         if t < 0 { return 0.775 - 0.12 * t }
@@ -157,7 +163,6 @@ struct HikerPose {
     private(set) var lean = 0.0, nod = 0.0, bounce = 0.0
     private(set) var near = Leg(), far = Leg()
     private(set) var elbow = CGPoint.zero, hand = CGPoint.zero
-    private(set) var farElbow = CGPoint.zero, farHand = CGPoint.zero
     private(set) var tip = CGPoint.zero, grip = CGPoint.zero
 
     init(elapsed: TimeInterval, pace: Double, seated: Double, ground: (Double) -> Double) {
@@ -190,9 +195,6 @@ struct HikerPose {
         hand = CGPoint(x: shoulder.x + mix(mix(14, 12.5 + 4.5 * arm, pace), 25, seated),
                        y: shoulder.y + mix(mix(18, 18.5 - 3 * arm, pace), 9.5 + 0.6 * breath, seated))
         elbow = Self.joint(from: shoulder, to: hand, 14, 13.5, side: -1)
-        farHand = CGPoint(x: shoulder.x + mix(mix(6, 4.5 - 10 * arm, pace), 20, seated),
-                          y: shoulder.y + mix(mix(25, 24.5 - 1.5 * arm * arm, pace), 17 + 0.6 * breath, seated))
-        farElbow = Self.joint(from: shoulder, to: farHand, 14, 13.5, side: -1)
         let rise = hypot(hand.x - tip.x, hand.y - tip.y), pole = max(56, rise + 4) / max(rise, 1)
         grip = CGPoint(x: tip.x + (hand.x - tip.x) * pole, y: tip.y + (hand.y - tip.y) * pole)
     }
@@ -231,7 +233,7 @@ struct HikerPose {
     }
 }
 
-/// Side view of the walker. His feet follow the same slope as the trail and his clothes share its grain.
+/// Side view of the walker, in one flat color with a bright pack. His feet follow the same slope as the trail.
 struct Hiker: View {
     let elapsed: TimeInterval
     let walking: Bool
@@ -245,143 +247,65 @@ struct Hiker: View {
     var body: some View {
         Canvas { context, size in
             let scale = size.width / 100
-            // The painted crest starts a little under the trail, so his boots press into it.
+            // The painted crest starts a little under the trail, so his feet press into it.
             func ground(_ dx: Double) -> Double {
                 (AscentTrail.altitudeY(x + dx * scale / terrainSize.width) - AscentTrail.altitudeY(x)) * terrainSize.height / scale + 1.6
             }
             context.translateBy(x: size.width / 2, y: size.width * 1.1)
             context.scaleBy(x: scale, y: scale)
-            let pose = HikerPose(elapsed: elapsed, pace: pace ?? (walking ? 1 : 0), seated: seated, ground: ground)
-            // Seams and grain only blur a hiker the size of an icon.
-            draw(pose, in: context, detailed: size.width >= 34)
+            draw(HikerPose(elapsed: elapsed, pace: pace ?? (walking ? 1 : 0), seated: seated, ground: ground), in: context)
         }
     }
 
-    private func draw(_ pose: HikerPose, in context: GraphicsContext, detailed: Bool) {
-        let jacket = AtempoTheme.accent, trousers = AtempoTheme.ink, pack = AtempoTheme.focus
-        let shade = Color.black
+    private func draw(_ pose: HikerPose, in context: GraphicsContext) {
+        let ink = AtempoTheme.ink
         func limb(_ a: CGPoint, _ b: CGPoint, _ ra: Double, _ rb: Double, _ color: Color, in context: GraphicsContext) {
             context.fill(HikerShape.limb(a, b, ra, rb), with: .color(color))
         }
-        func leg(_ leg: HikerPose.Leg, _ cloth: Color, quiet: Bool = false) {
-            var boot = context
-            boot.translateBy(x: leg.ankle.x, y: leg.ankle.y)
-            boot.rotate(by: .radians(leg.pitch))
-            boot.fill(HikerShape.boot, with: .color(AtempoTheme.amber))
-            if quiet { boot.fill(HikerShape.boot, with: .color(cloth.opacity(0.6))) }
-            boot.fill(HikerShape.sole, with: .color(quiet ? cloth : trousers))
-            // The trousers end just above the boot.
-            let hem = CGPoint(x: leg.ankle.x + (leg.knee.x - leg.ankle.x) * 0.1, y: leg.ankle.y + (leg.knee.y - leg.ankle.y) * 0.1)
-            limb(pose.hip, leg.knee, 7, 4.8, cloth, in: context)
-            limb(leg.knee, hem, 4.8, 3.8, cloth, in: context)
+        func leg(_ leg: HikerPose.Leg, _ color: Color) {
+            limb(pose.hip, leg.knee, 6.4, 4.7, color, in: context)
+            limb(leg.knee, leg.ankle, 4.7, 3.1, color, in: context)
+            var foot = context
+            foot.translateBy(x: leg.ankle.x, y: leg.ankle.y)
+            foot.rotate(by: .radians(leg.pitch))
+            limb(CGPoint(x: -0.6, y: 2.6), CGPoint(x: 6.6, y: 3.6), 3.4, 2.4, color, in: foot)
         }
 
-        // The far side is quieter, so both legs read apart.
-        for (a, b, ra, rb) in [(pose.shoulder, pose.farElbow, 4.6, 3.8), (pose.farElbow, pose.farHand, 3.8, 3)] {
-            limb(a, b, ra, rb, jacket, in: context)
-            context.fill(HikerShape.limb(a, b, ra, rb), with: .color(shade.opacity(0.32)))
-        }
-        context.fill(Path(ellipseIn: CGRect(x: pose.farHand.x - 2.7, y: pose.farHand.y - 2.7, width: 5.4, height: 5.4)), with: .color(AtempoTheme.skin))
-        leg(pose.far, AtempoTheme.muted, quiet: true)
-
+        // The far leg is only a little quieter: enough to tell them apart.
+        leg(pose.far, AtempoTheme.inkBehind)
         var torso = context
         torso.translateBy(x: pose.hip.x, y: pose.hip.y)
         torso.rotate(by: .radians(pose.lean))
-        var bag = torso
-        bag.translateBy(x: 0, y: pose.bounce)
-        bag.fill(HikerShape.roll, with: .color(jacket))
-        if detailed {
-            bag.stroke(Path(ellipseIn: CGRect(x: -17.2, y: -3.2, width: 5.4, height: 5.4)), with: .color(shade.opacity(0.35)), lineWidth: 1)
-        }
-        bag.fill(HikerShape.pack, with: .color(pack))
-        if detailed { grain(HikerShape.pack, in: bag) }
-        bag.fill(HikerShape.lid, with: .color(pack))
-        bag.fill(HikerShape.lid, with: .color(shade.opacity(0.22)))
-        if detailed {
-            bag.stroke(HikerShape.straps, with: .color(AtempoTheme.backpack.opacity(0.85)), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
-        }
+        var pack = torso
+        pack.translateBy(x: 0, y: pose.bounce)
+        pack.fill(HikerShape.pack, with: .color(AtempoTheme.accent))
+        leg(pose.near, ink)
+        limb(CGPoint(x: 0, y: -1), CGPoint(x: 0.4, y: -23.2), 7.2, 7.6, ink, in: torso)
 
-        leg(pose.near, trousers)
-
-        torso.fill(HikerShape.jacket, with: .color(jacket))
-        if detailed { grain(HikerShape.jacket, in: torso) }
-        torso.stroke(HikerShape.strap, with: .color(pack), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-
+        // A little air instead of a neck.
         var head = torso
         head.translateBy(x: 3.2, y: -30)
         head.rotate(by: .radians(pose.nod - pose.lean * 0.6))
-        head.fill(HikerShape.neck, with: .color(AtempoTheme.skin))
-        head.fill(HikerShape.neck, with: .color(shade.opacity(0.18)))
-        head.fill(HikerShape.face, with: .color(AtempoTheme.skin))
-        head.fill(HikerShape.hair, with: .color(AtempoTheme.hair))
-        head.fill(HikerShape.crown, with: .color(trousers))
-        head.fill(HikerShape.band, with: .color(jacket))
-        head.fill(HikerShape.brim, with: .color(trousers))
-        torso.fill(HikerShape.collar, with: .color(jacket))
-        torso.fill(HikerShape.collar, with: .color(shade.opacity(0.16)))
+        head.fill(HikerShape.head, with: .color(ink))
 
-        let dx = pose.grip.x - pose.tip.x, dy = pose.grip.y - pose.tip.y
-        func along(_ part: Double, _ out: Double = 0) -> CGPoint { CGPoint(x: pose.tip.x + dx * part - dy * out, y: pose.tip.y + dy * part + dx * out) }
-        limb(pose.tip, pose.grip, 0.8, 1.1, AtempoTheme.rock, in: context)
-        limb(along(0.84), pose.grip, 1.5, 1.7, AtempoTheme.rock, in: context)
-        limb(along(0.09, -0.045), along(0.09, 0.045), 0.7, 0.7, AtempoTheme.rock, in: context)
-
-        // A darker edge keeps the arm apart from the jacket.
-        limb(pose.shoulder, pose.elbow, 6.1, 5, jacket, in: context)
-        context.fill(HikerShape.limb(pose.shoulder, pose.elbow, 6.1, 5), with: .color(shade.opacity(0.3)))
-        limb(pose.elbow, pose.hand, 4.1, 3.1, jacket, in: context)
-        limb(pose.shoulder, pose.elbow, 5, 4, jacket, in: context)
-        context.fill(Path(ellipseIn: CGRect(x: pose.hand.x - 3, y: pose.hand.y - 3, width: 6, height: 6)), with: .color(AtempoTheme.skin))
-    }
-
-    /// The mountain's stipple, denser on the side away from the light.
-    private func grain(_ shape: Path, in context: GraphicsContext) {
-        var inner = context
-        inner.clip(to: shape)
-        inner.fill(HikerShape.grain, with: .color(.black.opacity(0.3)))
+        limb(pose.tip, pose.grip, 0.95, 0.95, AtempoTheme.rock, in: context)
+        limb(pose.shoulder, pose.elbow, 3.2, 3.9, ink, in: context)
+        limb(pose.elbow, pose.hand, 3.9, 2.8, ink, in: context)
     }
 }
 
-/// The parts that never bend. The torso starts at the hip and the head at the neck, both facing right.
+/// The parts that never bend. The pack starts at the hip and the head at the neck, both facing right.
 private enum HikerShape {
-    static let jacket = smooth([(-7.6, 5), (0, 6.4), (8, 4.6), (8.6, -6), (9, -17), (6.8, -25.5), (2.5, -29.5), (-3.5, -29.4), (-7, -25), (-7.4, -12)])
-    static let collar = smooth([(-3.6, -27.6), (2, -26.6), (7.4, -28), (7.6, -31.6), (2.4, -31), (-3, -33)])
-    static let pack = smooth([(-6.5, -2), (-14, -0.6), (-20.6, -3), (-22.6, -12), (-20.8, -23), (-17.4, -29.4), (-10, -30.6), (-6, -28), (-5.4, -14)])
-    static let lid = smooth([(-5.4, -27), (-13, -26), (-21, -25.4), (-21.4, -30), (-16.6, -34.4), (-9.4, -35), (-5, -32)])
-    static let roll = Path(ellipseIn: CGRect(x: -19.6, y: -5.6, width: 10.2, height: 10.2))
-    static let straps: Path = {
+    static let pack = Path(roundedRect: CGRect(x: -21, y: -30, width: 17, height: 25), cornerRadius: 6.5, style: .continuous)
+    /// A face in the shade of a brimmed hat.
+    static let head: Path = {
         var path = Path()
-        path.move(to: CGPoint(x: -21, y: -15)); path.addQuadCurve(to: CGPoint(x: -8, y: -14), control: CGPoint(x: -14, y: -12.6))
-        path.move(to: CGPoint(x: -14.6, y: -27)); path.addLine(to: CGPoint(x: -14.8, y: -20))
-        return path
-    }()
-    static let strap: Path = {
-        var path = Path()
-        path.move(to: CGPoint(x: -4.6, y: -27.6))
-        path.addCurve(to: CGPoint(x: -6, y: -8), control1: CGPoint(x: 7.5, y: -28), control2: CGPoint(x: 5.6, y: -11))
-        return path
-    }()
-    static let neck = limb(CGPoint(x: -0.6, y: 2), CGPoint(x: 0.8, y: -7), 3.6, 3.4)
-    static let face = smooth([(6.2, -14), (7.4, -10.6), (9.8, -7.6), (7.8, -6.2), (7.6, -3.8), (5.4, -1.4), (0.6, -2.6), (-3.6, -5), (-6, -11), (-3, -17), (3, -18)])
-    static let hair = smooth([(1.4, -13), (1, -9.4), (-1.4, -6.4), (-3.6, -3.4), (-6.4, -5.6), (-7.6, -11), (-6, -15.6), (0, -16)])
-    static let crown = smooth([(-7.4, -13.4), (-6.8, -19), (-3.6, -22.6), (1.4, -22.2), (4.6, -22), (7, -18), (7.2, -13.8), (0, -12.6)])
-    static let band = smooth([(-7.7, -13), (-7.5, -15.8), (0, -15.4), (7.4, -16.2), (7.4, -13.4), (0, -12.4)])
-    static let brim = smooth([(-12.6, -10.6), (-6, -13.2), (1, -13.6), (8, -14), (14, -12.4), (8, -11.6), (0, -11.2), (-7, -10.8)])
-    static let boot = smooth([(-3.7, -5), (3.6, -5), (4.2, -1), (8.6, 1), (10.4, 4), (9.6, 5.4), (2, 5.2), (-4.4, 5.2), (-4.6, 1)])
-    static let sole = Path(roundedRect: CGRect(x: -5, y: 4.2, width: 15.4, height: 2), cornerRadius: 1)
-    static let grain: Path = {
-        var seed: UInt64 = 977, path = Path()
-        func random() -> Double {
-            seed = seed &* 6364136223846793005 &+ 1
-            return Double(seed >> 40) / 16777216
-        }
-        for _ in 0..<1300 {
-            let x = -24 + 34 * random(), y = -36 + 43 * random(), size = 0.4 + 0.4 * random()
-            // Light falls from the summit, so the back and the lower edge of each part stay darker.
-            let part = x < -6.5 ? (x + 23) / 17 : (x + 7) / 16
-            guard random() > 0.12 + 0.95 * part - 0.25 * (y + 30) / 36 else { continue }
-            path.addEllipse(in: CGRect(x: x, y: y, width: size, height: size))
-        }
+        path.addEllipse(in: CGRect(x: -4.6, y: -14, width: 11, height: 11.4))
+        path.move(to: CGPoint(x: -6.6, y: -11.6))
+        path.addCurve(to: CGPoint(x: 0.6, y: -21), control1: CGPoint(x: -6.6, y: -18), control2: CGPoint(x: -4, y: -21))
+        path.addCurve(to: CGPoint(x: 7.8, y: -11.6), control1: CGPoint(x: 5.2, y: -21), control2: CGPoint(x: 7.8, y: -18))
+        path.closeSubpath()
+        path.addPath(limb(CGPoint(x: -11.6, y: -11), CGPoint(x: 13, y: -11.6), 1.5, 1.5))
         return path
     }()
 
@@ -394,19 +318,6 @@ private enum HikerShape {
         }
         var path = Path()
         path.addLines(arc(a, ra, along + open, along + 2 * .pi - open) + arc(b, rb, along - open, along + open))
-        path.closeSubpath()
-        return path
-    }
-    /// A closed curve through every point.
-    static func smooth(_ points: [(Double, Double)]) -> Path {
-        let p = points.map { CGPoint(x: $0.0, y: $0.1) }, n = p.count
-        var path = Path()
-        path.move(to: p[0])
-        for i in 0..<n {
-            let a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n], d = p[(i + 2) % n]
-            path.addCurve(to: c, control1: CGPoint(x: b.x + (c.x - a.x) / 6, y: b.y + (c.y - a.y) / 6),
-                          control2: CGPoint(x: c.x - (d.x - b.x) / 6, y: c.y - (d.y - b.y) / 6))
-        }
         path.closeSubpath()
         return path
     }

@@ -54,7 +54,7 @@ import AppKit
         }
         #if !ATEMPO_DEV
         MenuBarExtra {
-            MenuBarView().environmentObject(model)
+            TripPanel().environmentObject(model)
                 .tint(AtempoTheme.accent).preferredColorScheme(model.preferences.appearance.scheme)
         } label: {
             HStack(spacing: 5) {

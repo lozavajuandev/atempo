@@ -43,6 +43,8 @@ enum AtempoTheme {
     static let paper = adaptive(light: 0xF8F7F3, dark: 0x171817)
     static let surface = adaptive(light: 0xEFEEE8, dark: 0x222420)
     static let ink = adaptive(light: 0x222420, dark: 0xF7F6F0)
+    /// Ink one step back, for the hiker's far leg. Equally soft in both appearances.
+    static let inkBehind = adaptive(light: 0x3A3D37, dark: 0xD7D9D1)
     static let muted = adaptive(light: 0x5E6258, dark: 0xBDC1B7)
     static let accent = adaptive(light: 0xA8411C, dark: 0xFFB185)
     static let onAccent = paper
@@ -53,7 +55,4 @@ enum AtempoTheme {
     static let pink = adaptive(light: 0x974758, dark: 0xD49EA3)
     static let cyan = adaptive(light: 0x336578, dark: 0x96BAC7)
     static let rock = adaptive(light: 0x574739, dark: 0xFAEBD3)
-    static let backpack = adaptive(light: 0xF3EADB, dark: 0x3B332B)
-    static let skin = adaptive(light: 0xD39B74, dark: 0xC48B66)
-    static let hair = adaptive(light: 0x2C231D, dark: 0x6B4A37)
 }

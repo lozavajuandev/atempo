@@ -17,6 +17,26 @@ final class PomodoroTests: XCTestCase {
         XCTAssertEqual(timer.phase, .ready)
         XCTAssertEqual(timer.nextKind, .shortBreak)
     }
+    func testEveryPointOfASessionHasItsTimeOfDay() throws {
+        var timer = PomodoroEngine()
+        timer.start(configuration: TimerConfiguration(focus: 100), at: start, monotonic: 0)
+        timer.pause(at: start.addingTimeInterval(10), monotonic: 10)
+        timer.resume(at: start.addingTimeInterval(70), monotonic: 70)
+        let now = start.addingTimeInterval(90)
+        let session = try XCTUnwrap(timer.snapshot(at: now, monotonic: 90).session)
+        XCTAssertEqual(session.elapsed, 30)
+        XCTAssertEqual(session.moment(at: -5, now: now), start)
+        XCTAssertEqual(session.moment(at: 4, now: now), start.addingTimeInterval(4))
+        XCTAssertEqual(session.moment(at: 15, now: now), start.addingTimeInterval(75), "The minute away is not walked")
+        XCTAssertEqual(session.moment(at: 30, now: now), now)
+        XCTAssertEqual(session.moment(at: 100, now: now), now.addingTimeInterval(70))
+
+        timer.pause(at: now, monotonic: 90)
+        let later = now.addingTimeInterval(600)
+        let paused = try XCTUnwrap(timer.snapshot(at: later, monotonic: 690).session)
+        XCTAssertEqual(paused.moment(at: 20, now: later), start.addingTimeInterval(80))
+        XCTAssertEqual(paused.moment(at: 100, now: later), later.addingTimeInterval(70), "The summit waits during a pause")
+    }
     func testLongBreakEveryFourCompletedFocusSessions() {
         var timer = PomodoroEngine()
         for index in 1...4 {

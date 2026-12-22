@@ -1,5 +1,14 @@
 # Backlog
 
+## The menu panel as a trip — 2026-12-22
+
+- [x] Mountain across the panel, trail as progress, arrival time on the flag, a flag to pull, the time at any point, and a walker who sits and gets up. States for ready, breath, running, open, paused, break and break next, with tasks, profiles and blocked apps.
+- [x] Simplified the hiker to one silhouette with a bright pack, keeping his tested stride. Compared three versions and reviewed the chosen one from 21 to 300 points in both appearances.
+- [x] 113 tests passed, including the time of day at any point of a session with pauses, the trail under the pointer and the steps of the flag. Type-checked the iPhone targets and built the Mac app.
+- [x] Drove the real panel with synthetic mouse events in a window outside the displays: longer and shorter before starting, only longer once started, pause and resume from the walker. This found the clock flashing another number when the flag was let go, now fixed. Reviewed every state offscreen in light and dark, and the running, ready and nearly finished ones in English.
+- [x] Measured an optimized build over five seconds in each state: 6 to 10 % of one core walking, 7.5 % paused and 1 % once the panel is closed.
+- [ ] On an unlocked display, from the real menu bar: the pointer changes, hover on the trail, trackpad ticks, the panel’s height when its content changes, Reduce Motion, VoiceOver and its adjustable flag.
+
 ## Breaks that take the screen — 2026-12-22
 
 - [x] Breaks start when focus ends and cover every display, with a warning, more minutes, skip, hide and a waiting next session. Three ways for a break to arrive, optional automatic focus, and cycles of 1 to 12 sessions or short breaks only, in the timer, custom settings and profiles.

@@ -126,7 +126,6 @@ struct DashboardView: View {
 
 struct TimerView: View {
     @EnvironmentObject private var model: AppModel
-    var compact = false
     private var rhythm: TimerConfiguration {
         model.timer.session?.profile?.timer ?? model.preferences.timerConfiguration
     }
@@ -140,25 +139,25 @@ struct TimerView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 12 : 20) {
-            if model.preferences.taskEnabled { TaskLine(compact: compact) }
-            VStack(alignment: .leading, spacing: compact ? 10 : 16) {
+        VStack(alignment: .leading, spacing: 20) {
+            if model.preferences.taskEnabled { TaskLine() }
+            VStack(alignment: .leading, spacing: 16) {
                 if let breath = model.breath {
-                    BreathCue(start: breath, height: compact ? 88 : 132, font: AtempoTheme.heading(compact ? 21 : 29), alignment: .leading)
+                    BreathCue(start: breath, height: 132, font: AtempoTheme.heading(29), alignment: .leading)
                     HStack(spacing: 16) {
                         Button(rhythmText("Empezar ya", "Start now")) { model.startFocus() }.buttonStyle(BrandedActionStyle())
                         Button(rhythmText("Cancelar", "Cancel")) { model.cancelBreath() }.buttonStyle(.borderless)
                     }
                 } else {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(model.timerTitle).font(AtempoTheme.heading(compact ? 21 : 29))
+                    Text(model.timerTitle).font(AtempoTheme.heading(29))
                     Text(model.timer.phase == .running ? "In progress" : model.timer.phase == .paused ? "Paused" : "Ready")
                         .font(.caption).foregroundStyle(AtempoTheme.muted)
                 }
                 Text(model.timerLabel)
-                    .font(.system(size: compact ? 52 : 80, weight: .light)).monospacedDigit().tracking(-2)
+                    .font(.system(size: 80, weight: .light)).monospacedDigit().tracking(-2)
                     .lineLimit(1).minimumScaleFactor(0.65)
-                    .frame(maxWidth: compact ? 136 : 218, alignment: .leading)
+                    .frame(maxWidth: 218, alignment: .leading)
                     .accessibilityLabel(spokenTime)
                 HStack(spacing: 16) {
                     if model.timer.phase == .ready {
@@ -175,31 +174,28 @@ struct TimerView: View {
                         Button(model.timer.session?.isOpen == true ? rhythmText("Terminar", "Finish") : "End early") { model.end() }.buttonStyle(.borderless)
                     }
                 }
-                if !compact {
-                    let length = (model.timer.session?.kind == .focus ? model.timer.session?.target : nil) ?? rhythm.focus
-                    Text((length == 0 ? rhythmText("Sin límite", "No limit") : "\(length.minutes) min focus")
-                         + " · \(rhythm.shortBreak.minutes) min break")
-                        .font(.subheadline).foregroundStyle(AtempoTheme.muted)
-                }
+                let length = (model.timer.session?.kind == .focus ? model.timer.session?.target : nil) ?? rhythm.focus
+                Text((length == 0 ? rhythmText("Sin límite", "No limit") : "\(length.minutes) min focus")
+                     + " · \(rhythm.shortBreak.minutes) min break")
+                    .font(.subheadline).foregroundStyle(AtempoTheme.muted)
                 }
             }
-            .padding(compact ? 0 : 24)
-            .frame(maxWidth: .infinity, minHeight: compact ? nil : 250, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity, minHeight: 250, alignment: .leading)
             .background(alignment: .topTrailing) {
                 if model.timer.session?.kind == .focus || model.timer.phase == .ready {
-                    AscentView(timer: model.timer, compact: compact)
-                        .frame(height: compact ? 104 : nil)
-                } else if !compact {
+                    AscentView(timer: model.timer)
+                } else {
                     QuietLandscape()
                 }
             }
-            BlockingLine(compact: compact)
+            BlockingLine(compact: false)
             if choosesLength {
                 SessionLengthControl(minutes: Binding(get: { rhythm.focus.minutes }, set: model.setFocus))
-                    .font(compact ? .callout : .body).frame(maxWidth: compact ? nil : 480)
+                    .font(.body).frame(maxWidth: 480)
             }
             if model.timer.phase == .ready {
-                ProfileSelectionView(compact: compact)
+                ProfileSelectionView()
             } else {
                 HStack {
                     Text(model.timer.session?.profile?.name ?? "Custom timer").lineLimit(1)
@@ -211,7 +207,7 @@ struct TimerView: View {
                         .accessibilityLabel("Session progress")
                 }
             }
-            if !compact { CycleLine() }
+            CycleLine()
         }.foregroundStyle(AtempoTheme.ink)
     }
 }
@@ -219,9 +215,8 @@ struct TimerView: View {
 /// One task for this session, written by the person and kept on this Mac.
 private struct TaskLine: View {
     @EnvironmentObject private var model: AppModel
-    let compact: Bool
     var body: some View {
-        let font = AtempoTheme.heading(compact ? 17 : 23)
+        let font = AtempoTheme.heading(23)
         if model.timer.phase == .ready && model.timer.nextKind == .focus {
             TextField(rhythmText("¿Qué vas a hacer?", "What will you work on?"), text: $model.task)
                 .textFieldStyle(.plain).font(font).padding(.bottom, 8)
@@ -385,40 +380,6 @@ struct UsageList: View {
     }
     private func color(_ row: UsageRow) -> Color {
         kind == .categories ? AtempoTheme.categoryColor(row.name) : AtempoTheme.dataColor(row.id)
-    }
-}
-
-struct MenuBarView: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.openWindow) private var openWindow
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            TimerView(compact: true)
-            Divider()
-            Text("Today: \(model.today.focusSeconds.durationLabel) active focus · \(model.today.completedPomodoros) Pomodoros").font(.caption)
-                .foregroundStyle(AtempoTheme.muted)
-            HStack(spacing: 16) {
-                Button("Today") { open(.today) }
-                Button("Reports") { open(.reports) }
-                Button("Settings") { open(.settings) }
-                Spacer()
-                Button { NSApplication.shared.terminate(nil) } label: { Image(systemName: "power") }
-                    .help("Quit Sielio Focus").accessibilityLabel("Quit Sielio Focus")
-            }.buttonStyle(.borderless)
-            Button(model.preferences.trackingEnabled ? "Pause tracking" : "Resume tracking") {
-                model.changePreferences { $0.trackingEnabled.toggle() }
-            }.buttonStyle(.borderless).disabled(model.preview)
-        }
-        .padding(20)
-        .frame(width: 350)
-        // MenuBarExtra proposes a compressed height. Let the complete stack size its panel.
-        .fixedSize(horizontal: false, vertical: true)
-        .background(AtempoTheme.paper)
-        .foregroundStyle(AtempoTheme.ink)
-    }
-    private func open(_ destination: Destination) {
-        model.destination = destination
-        openWindow(id: "dashboard"); NSApplication.shared.activate(ignoringOtherApps: true)
     }
 }
 

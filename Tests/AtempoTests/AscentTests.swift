@@ -23,6 +23,31 @@ final class AscentTests: XCTestCase {
         XCTAssertEqual(AscentTrail.progress(timer, at: 300), 0)
     }
 
+    func testThePointerReadsTheTrailTheWalkerFollows() throws {
+        for planned in [1500.0, 0] {
+            for elapsed in [0.0, 60, 700, 1500] {
+                XCTAssertEqual(AscentTrail.elapsed(at: AscentTrail.climbed(elapsed, planned: planned), planned: planned), elapsed, accuracy: 0.001)
+            }
+        }
+        XCTAssertTrue(AscentTrail.elapsed(at: 1, planned: 0).isFinite)
+        for part in [0.0, 0.3, 1] {
+            let feet = TripMap.point(TripMap.trail(part))
+            XCTAssertEqual(try XCTUnwrap(TripMap.progress(at: feet)), part, accuracy: 0.001)
+            XCTAssertNil(TripMap.progress(at: CGPoint(x: feet.x, y: feet.y - 80)), "The sky is not the trail")
+        }
+        XCTAssertNil(TripMap.progress(at: CGPoint(x: 0, y: TripMap.point(TripMap.trail(0)).y)))
+    }
+
+    func testPullingTheFlagMovesFiveMinutesAtATime() {
+        XCTAssertEqual(TripMap.minutes(pulled: CGSize(width: 4, height: -5)), 0)
+        XCTAssertEqual(TripMap.minutes(pulled: CGSize(width: 0, height: -11)), 5)
+        XCTAssertEqual(TripMap.minutes(pulled: CGSize(width: 12, height: -12)), 10)
+        XCTAssertEqual(TripMap.minutes(pulled: CGSize(width: 0, height: 24)), -10)
+        XCTAssertEqual(TripMap.minutes(pulled: CGSize(width: 900, height: -900)), 60)
+        XCTAssertEqual(TripMap.stretch(0), 0)
+        XCTAssertLessThan(TripMap.stretch(60), 30)
+    }
+
     func testWidgetTimeAndSnapshotBoundaries() throws {
         let active = TimerDisplay(title: "Focus", duration: 60, remaining: 60,
                                   deadline: start.addingTimeInterval(60), paused: false)

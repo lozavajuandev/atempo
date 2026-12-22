@@ -15,7 +15,7 @@ struct ProfileSelectionView: View {
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
-                    choice("Custom", id: nil)
+                    choice(rhythmText("A medida", "Custom"), id: nil)
                     ForEach(model.preferences.profiles) { profile in choice(profile.name, id: profile.id) }
                 }
             }.scrollIndicators(.hidden)
@@ -33,7 +33,7 @@ struct ProfileSelectionView: View {
                 .foregroundStyle(selected ? AtempoTheme.accent : AtempoTheme.muted)
                 .background(selected ? AtempoTheme.line.opacity(0.65) : AtempoTheme.surface, in: RoundedRectangle(cornerRadius: 5))
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel("Profile: \(name)")
+        }.buttonStyle(.plain).accessibilityLabel(rhythmText("Perfil: \(name)", "Profile: \(name)"))
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

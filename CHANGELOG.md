@@ -6,7 +6,9 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Changed
 
-- The hiker has a new look everywhere he appears, on Mac, iPhone and the widget: a brimmed hat, a jacket, a pack with a bedroll and boots, shaded with the mountain’s own grain. His feet land heel first and stay planted, his knees bend with the slope and he plants the pole with each stride. He is also larger beside the timer.
+- 2026-12-22 — The menu bar panel is now the walker’s trip. The mountain fills its width and the trail replaces the progress bar: footprints behind him, or plain marks when app time is not recorded, and the way ahead in dots. The flag past the summit shows the time you arrive. Pull it to add five minutes at a time, or to choose the length before starting. Point at the trail to see the time of day at any point, with pauses left out. Click the walker to pause: he sits on a stone and the flag drops, then he gets up and goes on. **+5 min** does the same as the flag. The panel is now in Spanish and English, and it stops drawing when closed.
+
+- The hiker has a new look everywhere he appears, on Mac, iPhone and the widget: one plain silhouette with a brimmed hat, a pole and a bright pack, the same color as his footprints and the flag. His feet land heel first and stay planted, his knees bend with the slope and he plants the pole with each stride. He is also larger beside the timer.
 
 - A Mac that sleeps during a break now counts that time as rest instead of pausing the break. Focus still pauses. App and site time is not recorded while the break covers the screen.
 

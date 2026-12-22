@@ -66,11 +66,13 @@ When focus ends, the mountain covers every display. The hiker walks in from the 
 
 Keep the time on the left and the mountain on the right. The hiker follows elapsed focus time, holds position when paused, climbs ever more slowly without arriving in a session with no limit, and stays at the summit until the next interval starts. Reduce Motion removes the walking cycle. The minute and second readout remains available in every state.
 
-During breaks, the dashboard shows the local olive illustration with a silent foliage loop. Keep the original still with Reduce Motion or unavailable playback. Omit the olive from the compact menu and let the menu size itself to fit the timer and profile controls.
+During breaks, the dashboard shows the local olive illustration with a silent foliage loop. Keep the original still with Reduce Motion or unavailable playback. Omit the olive from the menu panel and let the panel size itself to fit its controls.
+
+The menu panel is the walker’s trip and is 360pt wide. The mountain reaches both edges and the trail is the only progress indicator. Time sits in the sky at the left, and the flag past the summit carries the arrival time at its right, so the walker can arrive without covering it. Footprints mean recorded app time. Plain marks mean it is off. Only state moves things: he walks and the flag flies while the timer runs, he sits and the cloth drops during a pause, and nothing is drawn when the panel is closed. Every gesture on the mountain has a button with the same effect. The main button keeps its place in every state.
 
 Use one high-contrast primary action, human-readable sentence case and a visible check for profile selection. Small dots, one for each session of the cycle, and an explicit count describe where it is. Settings draw the whole cycle to scale, with focus in the accent and rest in sage. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
 
-The hiker is a small person, not an icon. Keep the brimmed hat, the pack with its bedroll and the pole, since they still read at 21 points. The jacket uses the accent and the pack uses sage, with ink trousers and brown boots. The far leg and arm are quieter so each limb reads apart. Shade the jacket, the pack and his stone with fine dots like the mountain, and leave them out at icon sizes. His face stays plain. A planted foot never slides along the trail.
+The hiker is one flat silhouette in ink. Character comes from how he moves, not from details. Keep the brimmed hat, the pack and the pole, since they still read at 21 points. The pack is his only color and uses the accent, like his footprints and the flag. The far leg is ink one small step back, equally soft in light and dark: visible, never a second color. Do not add a face, clothes, seams, shading or grain. Only his stone keeps the mountain’s fine dots. A planted foot never slides along the trail.
 
 ## The day
 
