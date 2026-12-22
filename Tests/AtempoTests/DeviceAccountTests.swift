@@ -100,7 +100,9 @@ final class DeviceAccountTests: XCTestCase {
         XCTAssertNil(mac.account)
     }
 
+    /// Set SIELIO_RELAY to run the same checks against another local server, such as the Cloudflare one.
     private func startRelay() throws -> String {
+        if let url = ProcessInfo.processInfo.environment["SIELIO_RELAY"] { return url }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let relay = Process(), pipe = Pipe()

@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "focus-sync",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  // Request logs would record addresses and paths.
+  "observability": { "enabled": false },
+  "triggers": { "crons": ["17 4 * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "focus-sync", "database_id": "local" }],
+  // Counted per Cloudflare location. The address is used for this and never stored.
+  "ratelimits": [
+    { "name": "PER_ADDRESS", "namespace_id": "8743", "simple": { "limit": 120, "period": 60 } },
+    { "name": "NEW_ACCOUNTS", "namespace_id": "8744", "simple": { "limit": 10, "period": 60 } }
+  ]
+}

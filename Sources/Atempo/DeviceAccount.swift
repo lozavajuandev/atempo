@@ -3,7 +3,7 @@ import Foundation
 import AtempoCore
 
 enum AccountError: LocalizedError {
-    case address, key, denied, invalid, unavailable, limit, rejected, vault
+    case address, key, denied, invalid, unavailable, limit, rejected, vault, busy
     var errorDescription: String? {
         switch self {
         case .address: return rhythmText("Usa una dirección HTTPS o una dirección local de desarrollo.", "Use an HTTPS server address or a local development address.")
@@ -12,6 +12,7 @@ enum AccountError: LocalizedError {
         case .invalid: return rhythmText("No se pudo verificar una copia compartida. Tu historial local está a salvo.", "A snapshot could not be verified. Your local history is safe.")
         case .unavailable: return rhythmText("Sin conexión con el servidor. Tu tiempo se sigue contando aquí.", "Couldn’t reach the sync server. Your time still counts here.")
         case .limit: return rhythmText("La copia supera el límite de dispositivos o de tamaño del servidor.", "This snapshot exceeds the server’s device or size limit.")
+        case .busy: return rhythmText("El servidor está ocupado. Se intentará de nuevo en unos minutos.", "The server is busy. It will try again in a few minutes.")
         case .rejected: return rhythmText("El servidor no pudo completar la petición. Inténtalo de nuevo.", "The server couldn’t complete the request. Please try again.")
         case .vault: return rhythmText("No se pudo usar el llavero. Vuelve a entrar en tu cuenta.", "Couldn’t use the keychain. Sign in to your account again.")
         }
@@ -76,6 +77,7 @@ struct DeviceAccount {
         case 200, 201, 204: return response.0
         case 401: throw AccountError.denied
         case 409, 413: throw AccountError.limit
+        case 429, 503: throw AccountError.busy
         default: throw AccountError.rejected
         }
     }
@@ -84,16 +86,23 @@ struct DeviceAccount {
     func deleteAccount() async throws { try await request("DELETE", "account") }
     func removeDevice() async throws { try await request("DELETE", "devices/" + device) }
 
-    func publish(_ metrics: DeviceMetrics) async throws {
+    /// Uploads this device's copy and returns every copy in the account.
+    @discardableResult
+    func publish(_ metrics: DeviceMetrics) async throws -> [String: DeviceMetrics] {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .millisecondsSince1970
         let sealed = try AES.GCM.seal(encoder.encode(metrics), using: encryption, authenticating: Data(device.utf8))
         guard let bytes = sealed.combined else { throw AccountError.invalid }
-        try await request("PUT", "devices/" + device, body: bytes.base64EncodedData())
+        let answer = try await request("PUT", "devices/" + device, body: bytes.base64EncodedData())
+        // Servers from before 2026-12-22 answer without a body.
+        return answer.isEmpty ? try await snapshots() : try open(answer)
     }
 
     func snapshots() async throws -> [String: DeviceMetrics] {
-        let data = try await request("GET", "devices")
+        try open(await request("GET", "devices"))
+    }
+
+    private func open(_ data: Data) throws -> [String: DeviceMetrics] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .millisecondsSince1970
         do {

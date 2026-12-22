@@ -79,7 +79,10 @@ import AtempoCore
 
     func refresh() async throws {
         guard let client = account else { return }
-        let latest = try await client.snapshots()
+        receive(try await client.snapshots(), from: client)
+    }
+
+    private func receive(_ latest: [String: DeviceMetrics], from client: DeviceAccount) {
         // Signing out while the request was on its way discards the answer.
         guard account?.device == client.device else { return }
         snapshots = latest
@@ -89,8 +92,7 @@ import AtempoCore
     func sync(_ capture: Capture) async throws {
         guard let client = account else { return }
         let now = Date()
-        try await client.publish(capture(DateInterval(start: now.addingTimeInterval(-604800), end: now)))
-        try await refresh()
+        receive(try await client.publish(capture(DateInterval(start: now.addingTimeInterval(-604800), end: now))), from: client)
     }
 
     /// Safe to call often. It only reaches the server when sharing is on and the last attempt is old enough.

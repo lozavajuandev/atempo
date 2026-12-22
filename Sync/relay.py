@@ -84,7 +84,9 @@ class Relay(BaseHTTPRequestHandler):
             db.execute("""INSERT INTO devices VALUES (?,?,?)
                           ON CONFLICT(account,device) DO UPDATE SET payload=excluded.payload""",
                        (account, device, body.decode("ascii")))
-            return 204, None
+            # The answer saves the client a second request.
+            rows = db.execute("SELECT device, payload FROM devices WHERE account=?", (account,))
+            return 200, dict(rows)
         return 405, None
 
     do_GET = do_POST = do_PUT = do_DELETE = handle_request

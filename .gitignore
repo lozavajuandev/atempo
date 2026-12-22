@@ -22,3 +22,6 @@ focus-sessions-*.csv
 *.p12
 *.p8
 *.mobileprovision
+node_modules/
+.wrangler/
+.dev.vars*

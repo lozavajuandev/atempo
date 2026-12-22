@@ -16,6 +16,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Added
 
+- 2026-12-22 — A sync server for Cloudflare Workers and D1 in `Sync/cloudflare`, with request limits, expiring copies and no request logs. Uploading now returns the other devices’ copies in the same request. Automatic adding up runs every five minutes instead of every minute, and still runs right after a session or goal changes.
+
 - 2026-12-22 — Choose each session’s length beside the timer on iPhone and Mac: 25, 30 or 45 minutes, any other length from 5 minutes to 3 hours, or **Open**, which counts up until you finish. The guide, profiles and custom timer offer the same choices. The walker keeps climbing without reaching the summit during an open session. A forgotten one stops after 12 hours. Clocks show hours from 60 minutes on. Saved lengths such as 20 or 60 minutes keep working under **Other**.
 
 - 2026-12-22 — Set aside up to twelve hours of focus a day, or leave the day without a limit. Today’s total is always visible. Adjust it from Today on Mac or from the new Your day page on iPhone. With a Sielio account, turn on **Add up my devices** to combine today’s focus from iPhone and Mac automatically. Overlaps count once and the latest goal applies to every device. It is off by default, stays encrypted and keeps the key in the system keychain. The account screens are now in Spanish and English. Both Dev apps can join a test account with their disposable sessions.

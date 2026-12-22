@@ -102,7 +102,7 @@ import UserNotifications
         }
         guard !isSleeping, !collectionFailed else { return }
         let watched = timer.phase == .running || NSApplication.shared.isActive
-        devices.keepInSync(every: watched ? 60 : 600, sharedSnapshot)
+        devices.keepInSync(every: watched ? 300 : 600, sharedSnapshot)
     }
     func report(in range: DateInterval) -> MetricsReport {
         MetricsAggregator.report(activity: liveActivity, sessions: liveSessions, rules: preferences.rules, range: range)

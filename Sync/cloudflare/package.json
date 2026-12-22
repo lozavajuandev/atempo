@@ -1,0 +1,11 @@
+{
+  "name": "focus-sync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply focus-sync --local && wrangler dev --ip 127.0.0.1 --port 8744 --test-scheduled",
+    "test": "node --test contract.test.mjs",
+    "deploy": "wrangler d1 migrations apply focus-sync --remote && wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "4.176.2" }
+}

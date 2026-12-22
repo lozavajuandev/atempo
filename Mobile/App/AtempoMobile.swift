@@ -87,7 +87,7 @@ struct FocusView: View {
     }
     private func shareSoon() {
         account.syncSoon()
-        account.keepInSync(every: 60, snapshot)
+        account.keepInSync(every: 300, snapshot)
     }
 
     private var startTitle: String {
@@ -200,7 +200,7 @@ struct FocusView: View {
         // Outside the stack, so it carries on while another page is open.
         .task(id: phase) {
             while phase == .active, !Task.isCancelled {
-                if loaded { account.keepInSync(every: 60, snapshot) }
+                if loaded { account.keepInSync(every: 300, snapshot) }
                 try? await Task.sleep(for: .seconds(5))
             }
         }
