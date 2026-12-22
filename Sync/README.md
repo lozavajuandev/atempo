@@ -12,14 +12,15 @@ Atempo works offline. Signing in proves possession of an account key and sends n
 
 The Dev apps can join an account too. They share only their disposable sessions and never save the key. Use a separate test account so sample time does not mix with yours.
 
-An iPhone needs an HTTPS endpoint it can reach. Loopback on the phone refers to the phone. Do not expose this development server to the internet. The sample has no signup throttling, public-service abuse protection, managed backups, key rotation, revocation of individual credentials or recovery. Production needs these decisions, a security review, TLS, retention controls and an operating plan. Never log request headers, account keys or activities. No public instance is configured.
+Both apps start with the Cloudflare server below. For these steps, enter `http://127.0.0.1:8743` under **Use another server**. Loopback on a phone refers to the phone, so an iPhone needs an HTTPS address. Do not expose this development server to the internet. The sample has no signup throttling, public-service abuse protection, managed backups, key rotation, revocation of individual credentials or recovery. Production needs these decisions, a security review, TLS, retention controls and an operating plan. Never log request headers, account keys or activities.
 
 ## Cloudflare server
 
 [cloudflare](cloudflare) runs the same protocol on Workers and D1 over HTTPS, for people without their own server. It is open source, so anyone can deploy it to their own account.
 
 - Run it locally with `npm install` and `npm run dev` in that folder. It listens on 127.0.0.1:8744. `npm test` checks the protocol and `RELAY=http://127.0.0.1:8743 npm test` runs the same checks on the Python relay. `SIELIO_RELAY=<address> ./scripts/test.sh` runs the Swift client against a chosen server.
-- To deploy, run `npx wrangler login`, then `npx wrangler d1 create focus-sync`, put the resulting ID in `wrangler.jsonc` and run `npm run deploy`.
+- `https://focus-sync.sielio.workers.dev` is the default server in both apps, on the free plan. To host your own, run `npx wrangler login` and `npx wrangler d1 create focus-sync`, replace the ID in `wrangler.jsonc` and run `npm run deploy`. The ID is not a secret and gives no access. Then enter your address under **Use another server**.
+- A new deployment can answer 404 with `error code: 1042` for about a minute while it spreads.
 - It accepts 120 requests a minute per address and 10 new accounts, counted at each Cloudflare location. Addresses are used for that count and are not stored by the Worker. Request logs are off. Cloudflare still processes the traffic as the host.
 - A copy is deleted 30 days after its last upload. An account without copies is deleted a year after it was created. Copies are limited to 256 KiB each.
 - D1 keeps point-in-time recovery for 7 days on the free plan, so deleted ciphertext can remain there for that long.

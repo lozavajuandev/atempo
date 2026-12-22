@@ -32,6 +32,8 @@ private final class NoRedirect: NSObject, URLSessionDataDelegate {
 }
 
 struct DeviceAccount {
+    /// Runs Sync/cloudflare. Nothing contacts it until someone creates or signs in to an account.
+    static let defaultServer = "https://focus-sync.sielio.workers.dev"
     let server: URL
     let device: String
     private let token: String

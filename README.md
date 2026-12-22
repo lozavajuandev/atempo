@@ -12,7 +12,7 @@ Sielio Focus is an open-source app for managing your digital time. See where you
 
 ## New in development
 
-Try [optional accounts](Sync/README.md) under **Settings → Data** to manually combine encrypted activity and focus intervals across devices. This requires a self-hosted development server. The [free iPhone prototype](Mobile/README.md) adds a breathing pause and voluntary Screen Time blocking. These experiments are outside the published Mac download.
+Try [optional accounts](Sync/README.md) under **Settings → Data** to combine encrypted activity and focus intervals across devices. The apps suggest a Sielio server on Cloudflare, and you can host your own. The [free iPhone prototype](Mobile/README.md) adds a breathing pause and voluntary Screen Time blocking. These experiments are outside the published Mac download.
 
 ## Local development
 

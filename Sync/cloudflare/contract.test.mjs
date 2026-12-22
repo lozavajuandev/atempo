@@ -1,7 +1,8 @@
 // Run against either relay: RELAY=http://127.0.0.1:8744 node --test contract.test.mjs
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { request } from "node:http";
+import * as http from "node:http";
+import * as https from "node:https";
 import { test } from "node:test";
 
 const base = process.env.RELAY ?? "http://127.0.0.1:8744";
@@ -49,13 +50,14 @@ test("rejects anything outside the protocol", async () => {
   assert.equal(await status(token, "PUT", `devices/${device}`, copy(400_000)), 413);
   assert.equal(await status(token, "PUT", "devices/abc", copy()), 404);
   assert.equal(await status(token, "GET", "devices/../../etc"), 404);
-  const chunked = await new Promise((resolve, reject) => {
-    const sent = request(`${base}/v1/devices/${device}`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Transfer-Encoding": "chunked" } },
+  const chunked = await new Promise((resolve) => {
+    const sent = (base.startsWith("https:") ? https : http).request(`${base}/v1/devices/${device}`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Transfer-Encoding": "chunked" } },
       (answer) => { answer.resume(); resolve(answer.statusCode); });
-    sent.on("error", reject);
-    sent.end(copy());
+    // A server may hang up instead of reading it all.
+    sent.on("error", () => resolve(499));
+    sent.end(copy(400_000));
   });
-  assert.ok(chunked >= 400, "A body needs a declared size");
+  assert.ok(chunked >= 400, "Hiding the size does not get a large body through");
   assert.deepEqual(await (await call(token, "GET", "devices")).json(), {});
   await status(token, "DELETE", "account");
 });

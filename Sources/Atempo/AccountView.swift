@@ -152,11 +152,7 @@ import AtempoCore
 struct AccountSection: View {
     @ObservedObject var session: AccountSession
     let capture: AccountSession.Capture
-    #if os(macOS) || targetEnvironment(macCatalyst)
-    @State private var address = "http://127.0.0.1:8743"
-    #else
-    @State private var address = ""
-    #endif
+    @State private var address = DeviceAccount.defaultServer
     @State private var key = ""
     @State private var creating = false
     @State private var saved = false
@@ -192,11 +188,6 @@ struct AccountSection: View {
         Text(rhythmText("La cuenta es opcional y suma el foco de tu iPhone y tu Mac. Usa la misma clave en ambos. Entrar no comparte nada todavía.",
                         "An account is optional and adds up focus from your iPhone and Mac. Use the same key on both. Signing in shares nothing yet."))
             .font(.callout).foregroundStyle(.secondary)
-        TextField(rhythmText("Servidor", "Sync server"), text: $address)
-            .autocorrectionDisabled()
-            #if os(iOS)
-            .keyboardType(.URL).textInputAutocapitalization(.never)
-            #endif
         if creating {
             Text(rhythmText("Guarda esta clave en tu gestor de contraseñas. Quien la tenga puede leer o borrar el tiempo compartido. No se puede recuperar.",
                             "Save this private key in your password manager. Anyone with it can read or erase shared time. Lost keys can’t be recovered."))
@@ -220,6 +211,14 @@ struct AccountSection: View {
                 key = creating ? DeviceAccount.newKey() : ""
             }
         }.modifier(AccountButtons())
+        // Most people never need this. It keeps self-hosting possible.
+        DisclosureGroup(rhythmText("Usar otro servidor", "Use another server")) {
+            TextField(rhythmText("Servidor", "Sync server"), text: $address)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .keyboardType(.URL).textInputAutocapitalization(.never)
+                #endif
+        }
     }
 
     @ViewBuilder private func connected(_ account: DeviceAccount) -> some View {

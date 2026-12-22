@@ -4,7 +4,7 @@
 
 - [x] Worker and D1 schema with the existing protocol, one request per sync, 12 devices of 256 KiB, limits per address, 30-day expiry and a yearly cleanup of empty accounts.
 - [x] The same contract tests pass on the local Worker and on the Python relay, including simultaneous uploads. The Swift client passed its account tests against both. Checked the scheduled cleanup and the new-account limit with synthetic rows.
-- [ ] Deploy, repeat the contract against the public address and set it as the default server in both apps.
+- [x] Deployed to `focus-sync.sielio.workers.dev`. The contract and the Swift client’s account tests passed against the public address, and it is now the default server in both apps.
 - [ ] Before announcing it: watch usage against the free limits, decide on key rotation and recovery, and get an independent security review.
 
 ## Session lengths — 2026-12-22

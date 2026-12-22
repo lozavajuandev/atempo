@@ -16,7 +16,7 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Added
 
-- 2026-12-22 — A sync server for Cloudflare Workers and D1 in `Sync/cloudflare`, with request limits, expiring copies and no request logs. Uploading now returns the other devices’ copies in the same request. Automatic adding up runs every five minutes instead of every minute, and still runs right after a session or goal changes.
+- 2026-12-22 — A sync server for Cloudflare Workers and D1 in `Sync/cloudflare`, with request limits, expiring copies and no request logs. Uploading now returns the other devices’ copies in the same request. Automatic adding up runs every five minutes instead of every minute, and still runs right after a session or goal changes. Both apps suggest the Sielio server, so signing in only needs the key. Self-hosting stays under **Use another server**.
 
 - 2026-12-22 — Choose each session’s length beside the timer on iPhone and Mac: 25, 30 or 45 minutes, any other length from 5 minutes to 3 hours, or **Open**, which counts up until you finish. The guide, profiles and custom timer offer the same choices. The walker keeps climbing without reaching the summit during an open session. A forgotten one stops after 12 hours. Clocks show hours from 60 minutes on. Saved lengths such as 20 or 60 minutes keep working under **Other**.
 
