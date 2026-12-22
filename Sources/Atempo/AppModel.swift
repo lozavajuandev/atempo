@@ -37,11 +37,17 @@ import UserNotifications
         case resting
         /// The break is over and the next session waits for the person.
         case ready
+        /// The person is away for lunch. Once its time has passed, the screen asks if they are back.
+        case lunch
+        /// Back from lunch, with the session where it was.
+        case back
         /// A look at the screen from Settings. It never touches the timer.
         case sample(Date)
     }
     /// The session before this break, in case it needs a few more minutes.
     private var focusBeforeRest: FocusSession?
+    /// The return time that was already announced, so each one is said once.
+    private var calledBack: Date?
     /// When the Mac went to sleep in the middle of a break.
     private var restingSince: Date?
     @Published var destination: Destination? = .today
@@ -227,6 +233,7 @@ import UserNotifications
         now = Date()
         if let finished = timer.tick(at: now, monotonic: monotonic) { complete(finished) }
         closeSample(at: now)
+        watchLunch(at: now)
         if preview && !development { return }
         shareTime()
         sampleActivity()
@@ -246,7 +253,7 @@ import UserNotifications
         let previous = capture.browser
         // A nonactivating pause panel leaves the browser in front. Do not charge
         // time spent breathing to a tab the person cannot see.
-        let visible = AppBlocker.shared.siteBrowser == nil && rest == nil ? foreground : nil
+        let visible = AppBlocker.shared.siteBrowser == nil && rest == nil && timer.lunch == nil ? foreground : nil
         capture.update(foreground: visible, preferences: preferences,
                        active: active && idle < Double(preferences.idleMinutes * 60))
         if capture.browser != previous { lastBrowserQuery = .distantPast }
@@ -257,7 +264,7 @@ import UserNotifications
             idleThreshold: Double(preferences.idleMinutes * 60), available: available)
         trackingStatus = collectionFailed ? "Tracking stopped — storage error" : !preferences.trackingEnabled ? "Tracking paused" :
             isSleeping || !isSessionActive ? "Tracking paused — Mac inactive" : idle >= Double(preferences.idleMinutes * 60) ? "Idle — time excluded" :
-            AppBlocker.shared.siteBrowser != nil ? "Website paused" : rest != nil ? "On a break" :
+            AppBlocker.shared.siteBrowser != nil ? "Website paused" : timer.lunch != nil ? "At lunch" : rest != nil ? "On a break" :
             identity == nil ? "Excluded activity" : "Tracking \(identity?.domain ?? identity?.appName ?? "activity")"
     }
     private var siteCheck: SiteCheck? {
@@ -355,8 +362,8 @@ import UserNotifications
         showOnboarding = false
         return true
     }
-    func start() { begin(timer.nextKind) }
-    func startFocus() { begin(.focus) }
+    func start() { comeBack(); begin(timer.nextKind) }
+    func startFocus() { comeBack(); begin(.focus) }
     func cancelBreath() { breath = nil }
     /// Starting again during the breath skips the rest of it.
     private func begin(_ kind: SessionKind) {
@@ -404,7 +411,50 @@ import UserNotifications
         checkpoint()
     }
     /// The break goes on in the menu bar, or the next session waits there.
-    func hideRest() { breath = nil; rest = nil }
+    func hideRest() {
+        // Past its time, leaving the screen means the person is back.
+        if rest == .lunch, timer.lunch?.isOver(at: Date()) == true { comeBack() }
+        breath = nil; rest = nil
+    }
+
+    // MARK: Lunch
+
+    /// Focus waits where it is, and nothing is recorded or started until the person is back.
+    func leaveForLunch() {
+        guard timer.lunch == nil else { return }
+        breath = nil
+        if let ended = timer.leave(for: Double(preferences.lunchMinutes * 60), at: Date(), monotonic: monotonic) {
+            complete(ended, notifying: false, following: false)
+        }
+        rest = preferences.rest.style == .screen ? .lunch : nil
+        sampleActivity(); checkpoint()
+    }
+    func extendLunch(minutes: Int) { timer.extendLunch(by: Double(minutes * 60), at: Date()); checkpoint() }
+    func comeBack() {
+        guard timer.comeBack(at: Date(), configuration: preferences.timerConfiguration) != nil else { return }
+        rest = rest == .lunch ? .back : nil
+        sampleActivity(); checkpoint()
+    }
+    /// From lunch to the session that was waiting, or to a new one.
+    func goOn() { if timer.phase == .paused { resume() } else { startFocus() } }
+    /// Says once that it is time. A lunch nobody came back from ends by itself.
+    func watchLunch(at date: Date) {
+        guard let lunch = timer.lunch else { return }
+        if lunch.isForgotten(at: date) { comeBack(); rest = nil; return }
+        guard lunch.isOver(at: date), calledBack != lunch.back else { return }
+        calledBack = lunch.back
+        guard !preview else { return }
+        if rest == .lunch {
+            if preferences.soundEnabled { NSSound(named: "Glass")?.play() }
+            return
+        }
+        let content = UNMutableNotificationContent()
+        content.title = rhythmText("¿Ya volviste del almuerzo?", "Back from lunch?")
+        content.body = timer.phase == .paused ? rhythmText("Tu sesión te espera donde la dejaste.", "Your session is waiting where you left it.")
+            : rhythmText("Empieza cuando quieras.", "Start whenever you like.")
+        if preferences.soundEnabled { content.sound = .default }
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "lunch", content: content, trigger: nil)) { _ in }
+    }
     #if ATEMPO_DEV
     /// The warning, the break and the way back in under two minutes.
     func rehearseRest() {
@@ -455,8 +505,9 @@ import UserNotifications
         else { checkpoint() }
     }
     func resume() {
+        comeBack()
         timer.resume(at: Date(), monotonic: monotonic)
-        if timer.phase == .running, timer.session?.kind != .focus, preferences.rest.style == .screen { rest = .resting }
+        if timer.phase == .running { rest = timer.session?.kind != .focus && preferences.rest.style == .screen ? .resting : nil }
         checkpoint()
     }
     func end(following: Bool = true) {

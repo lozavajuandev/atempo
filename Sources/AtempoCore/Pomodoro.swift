@@ -78,6 +78,28 @@ public struct TimerSnapshot: Codable, Sendable {
     // Absent from checkpoints saved before cycles could change.
     var round: Int? = nil
     var rounds: Int? = nil
+    var lunch: LunchBreak? = nil
+}
+
+/// Time away for lunch. It follows the clock on the wall, so it goes on while the Mac sleeps.
+/// Nothing about it reaches the history.
+public struct LunchBreak: Codable, Equatable, Sendable {
+    public static let choices = [30, 45, 60, 90]
+    public static let range = 5...240
+    /// Someone who never said they were back is not at lunch any more.
+    public static let limit: TimeInterval = 4 * 3600
+    public let start: Date
+    public private(set) var planned: TimeInterval
+    public init(start: Date, planned: TimeInterval) { self.start = start; self.planned = min(Self.limit, max(60, planned)) }
+
+    public var back: Date { start.addingTimeInterval(planned) }
+    public func away(at date: Date) -> TimeInterval { max(0, date.timeIntervalSince(start)) }
+    public func isOver(at date: Date) -> Bool { date >= back }
+    public func isForgotten(at date: Date) -> Bool { away(at: date) >= Self.limit }
+    /// More time counts from now once the first plan has passed.
+    mutating func extend(by seconds: TimeInterval, at date: Date) {
+        planned = min(Self.limit, max(planned, away(at: date)) + max(0, seconds))
+    }
 }
 
 /// What happens when focus ends, and when its break does.
@@ -120,6 +142,8 @@ public struct PomodoroEngine: Sendable {
     public private(set) var round = 0
     /// How many the current cycle asks for, as set when its latest session began.
     public private(set) var rounds = 4
+    /// Set while the person is away for lunch. The timer never runs then.
+    public private(set) var lunch: LunchBreak?
     private var segmentStart: Date?
     private var segmentMonotonic: TimeInterval?
     public init(snapshot: TimerSnapshot? = nil) {
@@ -127,6 +151,7 @@ public struct PomodoroEngine: Sendable {
             session = snapshot.session; completedFocusCount = snapshot.completedFocusCount; nextKind = snapshot.nextKind
             phase = session == nil ? .ready : .paused
             rounds = snapshot.rounds ?? 4
+            lunch = snapshot.lunch
             round = snapshot.round ?? (nextKind == .longBreak || session?.kind == .longBreak ? 4 : completedFocusCount % 4)
         }
     }
@@ -153,10 +178,11 @@ public struct PomodoroEngine: Sendable {
         if kind == .focus && nextKind == .longBreak { round = 0 }
         rounds = configuration.rounds
         session = FocusSession(kind: kind, startedAt: date, plannedDuration: configuration.duration(for: kind), profile: profile)
-        phase = .running; segmentStart = date; segmentMonotonic = monotonic
+        phase = .running; segmentStart = date; segmentMonotonic = monotonic; lunch = nil
     }
     public mutating func resume(at date: Date, monotonic: TimeInterval) {
         guard phase == .paused else { return }
+        lunch = nil
         phase = .running; segmentStart = date; segmentMonotonic = monotonic
     }
     @discardableResult public mutating func tick(at date: Date, monotonic: TimeInterval) -> FocusSession? {
@@ -209,6 +235,23 @@ public struct PomodoroEngine: Sendable {
         phase = .running; segmentStart = date; segmentMonotonic = monotonic
         return interrupted
     }
+    /// Leaves for lunch. Focus waits where it is, and a break turns into lunch. Returns the session that ended, if any did.
+    @discardableResult public mutating func leave(for planned: TimeInterval, at date: Date, monotonic: TimeInterval) -> FocusSession? {
+        guard lunch == nil else { return nil }
+        let finished = session?.kind == .focus ? pause(at: date, monotonic: monotonic) : end(at: date, monotonic: monotonic)
+        lunch = LunchBreak(start: date, planned: planned)
+        return finished
+    }
+    public mutating func extendLunch(by seconds: TimeInterval, at date: Date) { lunch?.extend(by: seconds, at: date) }
+    /// Back from lunch. It counts as whichever break it was long enough for, so nobody returns to another break.
+    @discardableResult public mutating func comeBack(at date: Date, configuration: TimerConfiguration) -> LunchBreak? {
+        guard let lunch else { return nil }
+        self.lunch = nil
+        let away = lunch.away(at: date)
+        if away >= configuration.longBreak { round = 0; nextKind = .focus }
+        else if nextKind == .shortBreak, away >= configuration.shortBreak { nextKind = .focus }
+        return lunch
+    }
     /// Time away from a sleeping Mac is still rest. Focus never gains time this way.
     @discardableResult public mutating func creditRest(since start: Date, at date: Date, monotonic: TimeInterval) -> FocusSession? {
         guard phase == .paused, let run = session, run.kind != .focus else { return nil }
@@ -226,7 +269,7 @@ public struct PomodoroEngine: Sendable {
         var copy = self
         copy.closeSegment(monotonic: monotonic)
         return TimerSnapshot(session: copy.session, completedFocusCount: completedFocusCount, nextKind: nextKind,
-                             round: round, rounds: rounds)
+                             round: round, rounds: rounds, lunch: lunch)
     }
     private mutating func closeSegment(monotonic: TimeInterval) {
         if let start = segmentStart, let reference = segmentMonotonic, let run = session {

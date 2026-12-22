@@ -72,6 +72,8 @@ The menu panel is the walker’s trip and is 360pt wide. The mountain reaches bo
 
 Use one high-contrast primary action, human-readable sentence case and a visible check for profile selection. Small dots, one for each session of the cycle, and an explicit count describe where it is. Settings draw the whole cycle to scale, with focus in the accent and rest in sage. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
 
+Lunch is the same mountain with a small fire, in the accent and on ink logs. Show the time to be back instead of a countdown. Going on is always the person’s choice, so ask when the time passes and wait. In the menu panel he stops where he is on the trail and sits there.
+
 The hiker is one flat silhouette in ink. Character comes from how he moves, not from details. Keep the brimmed hat, the pack and the pole, since they still read at 21 points. The pack is his only color and uses the accent, like his footprints and the flag. The far leg is ink one small step back, equally soft in light and dark: visible, never a second color. Do not add a face, clothes, seams, shading or grain. Only his stone keeps the mountain’s fine dots. A planted foot never slides along the trail.
 
 ## The day

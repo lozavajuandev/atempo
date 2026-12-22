@@ -294,6 +294,46 @@ struct Hiker: View {
     }
 }
 
+/// Where he stops for lunch. Same scale as the hiker, in a frame half as wide as his.
+struct Campfire: View {
+    let x: Double
+    let terrainSize: CGSize
+    var time = 0.0
+    /// How much it has caught, from 0 to 1.
+    var lit = 1.0
+    /// How far in front of him it burns, in hundredths of his width.
+    static let distance = 46.0
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = size.width / 50
+            let slope = atan2((AscentTrail.altitudeY(x + 0.004) - AscentTrail.altitudeY(x - 0.004)) * terrainSize.height, 0.008 * terrainSize.width)
+            context.translateBy(x: size.width / 2, y: size.width * 0.8)
+            context.scaleBy(x: scale, y: scale)
+            // A drop with a hollow heart, so it still reads as fire at the size of a letter.
+            func flame(_ width: Double, _ height: Double, _ pace: Double) -> Path {
+                let sway = 1.5 * sin(time * pace), rise = (height + 1.5 * sin(time * pace * 1.7)) * lit, w = width * lit
+                let tip = CGPoint(x: 1.5 + sway, y: -rise), foot = CGPoint(x: 0, y: 0)
+                var path = Path()
+                path.move(to: foot)
+                path.addCurve(to: CGPoint(x: -w, y: -rise * 0.34), control1: CGPoint(x: -w * 0.6, y: 0), control2: CGPoint(x: -w, y: -rise * 0.14))
+                path.addCurve(to: tip, control1: CGPoint(x: -w, y: -rise * 0.62), control2: CGPoint(x: -w * 0.1 + sway, y: -rise * 0.66))
+                path.addCurve(to: CGPoint(x: w, y: -rise * 0.32), control1: CGPoint(x: w * 0.35 + sway * 0.5, y: -rise * 0.74), control2: CGPoint(x: w, y: -rise * 0.58))
+                path.addCurve(to: foot, control1: CGPoint(x: w, y: -rise * 0.12), control2: CGPoint(x: w * 0.6, y: 0))
+                return path
+            }
+            if lit > 0.02 {
+                context.fill(flame(7.6, 25, 4.1), with: .color(AtempoTheme.accent))
+                context.fill(flame(3.3, 10.5, 5.3), with: .color(AtempoTheme.paper))
+            }
+            context.rotate(by: .radians(slope))
+            for side in [-1.0, 1] {
+                context.fill(HikerShape.limb(CGPoint(x: -10 * side, y: 2.4), CGPoint(x: 9 * side, y: -1.4), 1.7, 1.5), with: .color(AtempoTheme.ink))
+            }
+        }.accessibilityHidden(true).allowsHitTesting(false)
+    }
+}
+
 /// The parts that never bend. The pack starts at the hip and the head at the neck, both facing right.
 private enum HikerShape {
     static let pack = Path(roundedRect: CGRect(x: -21, y: -30, width: 17, height: 25), cornerRadius: 6.5, style: .continuous)

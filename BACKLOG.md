@@ -1,5 +1,13 @@
 # Backlog
 
+## Lunch — 2026-12-22
+
+- [x] Leave for lunch from the menu panel, the window, a break or the keyboard. The session waits, tracking stops and the menu bar shows the time to be back. Asks once when the time passes, and never starts anything by itself.
+- [x] 118 tests passed, including restart, sleep, more time once late, which break lunch replaces, a break that becomes lunch, a forgotten lunch and older settings.
+- [x] Drove the real panel and break screen through a whole lunch on frames outside the displays: a synthetic click to leave, walking in, sitting, the fire, coming back, resuming, a break turned into lunch, the question when the time came and “Not now”. Reviewed every state offscreen in light and dark.
+- [ ] On an unlocked display: a real lunch with the Mac asleep and the password on return, the notification with the screen hidden, the length menu in the panel, VoiceOver and Reduce Motion.
+- [ ] Decide whether lunch should appear in reports. It is not recorded today.
+
 ## The menu panel as a trip — 2026-12-22
 
 - [x] Mountain across the panel, trail as progress, arrival time on the flag, a flag to pull, the time at any point, and a walker who sits and gets up. States for ready, breath, running, open, paused, break and break next, with tasks, profiles and blocked apps.

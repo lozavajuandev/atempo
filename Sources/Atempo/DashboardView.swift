@@ -129,8 +129,9 @@ struct TimerView: View {
     private var rhythm: TimerConfiguration {
         model.timer.session?.profile?.timer ?? model.preferences.timerConfiguration
     }
-    private var choosesLength: Bool { model.timer.phase == .ready && model.timer.nextKind == .focus && model.breath == nil }
+    private var choosesLength: Bool { model.timer.phase == .ready && model.timer.nextKind == .focus && model.breath == nil && model.timer.lunch == nil }
     private var spokenTime: String {
+        if let lunch = model.timer.lunch { return rhythmText("Almuerzo hasta las \(lunch.back.trip)", "At lunch until \(lunch.back.trip)") }
         guard let left = model.remaining else {
             return rhythmText("\(model.timer.elapsed(at: model.monotonic).minutes) minutos de foco, sin límite",
                               "\(model.timer.elapsed(at: model.monotonic).minutes) minutes of focus, no limit")
@@ -150,17 +151,20 @@ struct TimerView: View {
                     }
                 } else {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(model.timerTitle).font(AtempoTheme.heading(29))
-                    Text(model.timer.phase == .running ? "In progress" : model.timer.phase == .paused ? "Paused" : "Ready")
+                    Text(model.timer.lunch == nil ? model.timerTitle : rhythmText("Buen provecho", "Enjoy your lunch")).font(AtempoTheme.heading(29))
+                    Text(model.timer.lunch != nil ? rhythmText("Hora de volver", "Back by") : model.timer.phase == .running ? "In progress" : model.timer.phase == .paused ? "Paused" : "Ready")
                         .font(.caption).foregroundStyle(AtempoTheme.muted)
                 }
-                Text(model.timerLabel)
+                Text(model.timer.lunch?.back.trip ?? model.timerLabel)
                     .font(.system(size: 80, weight: .light)).monospacedDigit().tracking(-2)
                     .lineLimit(1).minimumScaleFactor(0.65)
                     .frame(maxWidth: 218, alignment: .leading)
                     .accessibilityLabel(spokenTime)
                 HStack(spacing: 16) {
-                    if model.timer.phase == .ready {
+                    if model.timer.lunch != nil {
+                        Button(rhythmText("Ya volví", "I’m back")) { model.comeBack() }.buttonStyle(BrandedActionStyle())
+                        Button(rhythmText("15 min más", "15 more minutes")) { model.extendLunch(minutes: 15) }.buttonStyle(.borderless)
+                    } else if model.timer.phase == .ready {
                         Button { model.start() } label: {
                             Label("Start \(model.timerTitle.lowercased())", systemImage: "play.fill")
                         }.buttonStyle(BrandedActionStyle())
@@ -178,6 +182,11 @@ struct TimerView: View {
                 Text((length == 0 ? rhythmText("Sin límite", "No limit") : "\(length.minutes) min focus")
                      + " · \(rhythm.shortBreak.minutes) min break")
                     .font(.subheadline).foregroundStyle(AtempoTheme.muted)
+                if model.timer.lunch == nil {
+                    Button(action: model.leaveForLunch) { Label(rhythmText("Me voy a almorzar", "Going to lunch"), systemImage: "fork.knife") }
+                        .buttonStyle(.borderless).font(.subheadline)
+                        .help(rhythmText("\(focusTime(model.preferences.lunchMinutes)). Tu sesión espera hasta que vuelvas.", "\(focusTime(model.preferences.lunchMinutes)). Your session waits until you’re back."))
+                }
                 }
             }
             .padding(24)

@@ -34,7 +34,8 @@ struct RestScene: View {
     @State private var spoken = false
     /// Keys someone was still pressing when the screen changed do nothing.
     @State private var armed = false
-    @State private var stood: Date?
+    /// When he last stood up or sat back down.
+    @State private var turned: Date?
     /// The last thing on screen. It stays while the display fades back to the work underneath.
     @State private var held = Shown()
     /// Once he sits or stands still he only breathes, which needs far fewer frames.
@@ -64,7 +65,7 @@ struct RestScene: View {
             withAnimation(.easeOut(duration: reduceMotion ? 0.4 : 1.1).delay(delay)) { spoken = true }
         }
         .onChange(of: ready, initial: true) {
-            stood = ready ? Date() : nil
+            if ready || turned != nil { turned = Date() }
             headingFocused = true
         }
         .task(id: ready) {
@@ -98,21 +99,33 @@ struct RestScene: View {
         var planned: TimeInterval = 0
         var round = 0, rounds = 0, count = 0
         var postpones = false
+        var lunch: LunchBreak?
+        /// A focus session waits for the person to come back.
+        var paused = false
+        /// What it still needs. Nil without a limit.
+        var remaining: TimeInterval?
     }
     /// The next session may already be running when this screen leaves, so nothing here reads the timer after that.
     private var shown: Shown {
         guard let stage = model.rest else { return held }
         let timer = model.timer
+        if let lunch = timer.lunch {
+            return Shown(stage: stage, start: lunch.start, planned: lunch.planned, lunch: lunch,
+                         paused: timer.phase == .paused, remaining: model.remaining)
+        }
         guard case .sample(let date) = stage else {
             return Shown(stage: stage, breath: model.breath, kind: timer.session?.kind ?? .shortBreak,
                          start: Date().addingTimeInterval(-timer.elapsed(at: model.monotonic)), planned: timer.session?.target ?? 0,
-                         round: timer.round, rounds: timer.rounds, count: timer.completedFocusCount, postpones: model.canPostponeRest)
+                         round: timer.round, rounds: timer.rounds, count: timer.completedFocusCount, postpones: model.canPostponeRest,
+                         paused: timer.phase == .paused, remaining: model.remaining)
         }
         return Shown(stage: stage, start: date, planned: model.preferences.timerConfiguration.shortBreak)
     }
     private func hold() { if model.rest != nil { held = shown } }
 
-    private var ready: Bool { shown.stage == .ready }
+    /// Lunch is over by the clock, but nobody has said they are back.
+    private var called: Bool { shown.stage == .lunch && shown.lunch?.isOver(at: max(Date(), model.now)) == true }
+    private var ready: Bool { shown.stage == .ready || shown.stage == .back || called }
     private var sample: Bool { if case .sample = shown.stage { true } else { false } }
     private var kind: SessionKind { shown.kind }
     private var planned: TimeInterval { shown.planned }
@@ -146,13 +159,26 @@ struct RestScene: View {
             RestStone(x: RestWalk.stop, terrainSize: ground.size).frame(width: side, height: side * 1.4)
                 .position(x: ground.minX + ground.width * RestWalk.stop,
                           y: ground.minY + ground.height * AscentTrail.altitudeY(RestWalk.stop) - side * 0.4)
+            if let lunch = shown.lunch { fire(ground, since: lunch.start).opacity(ready ? 0 : 1).animation(.easeOut(duration: 1.2), value: ready).transition(.opacity) }
             walker(ground)
-        }.accessibilityHidden(true).allowsHitTesting(false)
+        }.animation(.easeOut(duration: 1.2), value: shown.lunch == nil).accessibilityHidden(true).allowsHitTesting(false)
+    }
+    private func fire(_ ground: CGRect, since start: Date) -> some View {
+        let side = ground.width * RestWalk.scale, x = RestWalk.stop + Campfire.distance / 100 * RestWalk.scale
+        return TimelineView(.animation(minimumInterval: 1 / 15, paused: reduceMotion || ready)) { _ in
+            // He sits down first.
+            let time = min(Date().timeIntervalSince(began) - RestWalk.duration - 2.2, Date().timeIntervalSince(start) - 0.5)
+            Campfire(x: x, terrainSize: ground.size, time: reduceMotion ? 0 : max(0, time), lit: reduceMotion ? 1 : RestWalk.smooth(time / 1.4))
+                .opacity(reduceMotion ? 1 : min(1, max(0, time + 0.5)))
+        }
+        .frame(width: side / 2, height: side / 2)
+        .position(x: ground.minX + ground.width * x, y: ground.minY + ground.height * AscentTrail.altitudeY(x) - side * 0.15)
     }
     private func walker(_ ground: CGRect) -> some View {
         TimelineView(.animation(minimumInterval: settled ? 1 / 10 : 1 / 30, paused: reduceMotion)) { _ in
             let time = reduceMotion ? 1000 : Date().timeIntervalSince(began) - 0.4
-            let risen = stood.map { reduceMotion ? 1 : RestWalk.smooth(Date().timeIntervalSince($0) / 1.4) } ?? 0
+            let turn = turned.map { reduceMotion ? 1 : RestWalk.smooth(Date().timeIntervalSince($0) / 1.4) } ?? 0
+            let risen = turned == nil ? 0 : ready ? turn : 1 - turn
             let x = RestWalk.x(at: time), width = ground.width * RestWalk.scale
             Hiker(elapsed: RestWalk.steps(at: time) + (reduceMotion ? 0 : max(0, time - RestWalk.duration)), walking: false, x: x,
                   terrainSize: ground.size, pace: RestWalk.pace(at: time), seated: RestWalk.seated(at: time) * (1 - risen))
@@ -169,9 +195,10 @@ struct RestScene: View {
         ZStack(alignment: .leading) {
             if let breath = shown.breath { breathing(breath, height) }
             else if ready { goingOn(height) }
+            else if let lunch = shown.lunch { eating(lunch, height) }
             else { resting(height) }
         }
-        .animation(.easeInOut(duration: 0.7), value: ready).animation(.easeInOut(duration: 0.7), value: shown.breath)
+        .animation(.easeInOut(duration: 0.7), value: ready).animation(.easeInOut(duration: 0.7), value: shown.lunch == nil).animation(.easeInOut(duration: 0.7), value: shown.breath)
     }
     private func size(_ base: CGFloat, _ height: CGFloat) -> CGFloat { base * min(1.25, max(0.72, height / 980)) }
     private func text(_ base: CGFloat, _ height: CGFloat) -> Font { .system(size: base * min(1.25, max(1, height / 980))) }
@@ -198,6 +225,8 @@ struct RestScene: View {
                         quiet(rhythmText("5 min más de foco", "5 more minutes of focus")) { model.postponeRest(minutes: 5) }
                     }
                     quiet(rhythmText("Saltar el descanso", "Skip the break"), action: model.skipRest)
+                    quiet(rhythmText("Almorzar", "Lunch"), action: model.leaveForLunch)
+                        .help(rhythmText("Este descanso se convierte en tu almuerzo", "This break becomes your lunch"))
                     quiet(rhythmText("Ocultar", "Hide"), action: model.hideRest)
                         .help(rhythmText("El descanso sigue en la barra de menú", "The break goes on in the menu bar"))
                 }
@@ -207,17 +236,48 @@ struct RestScene: View {
 
     private func goingOn(_ height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(rhythmText("El descanso terminó", "Your break is over")).font(text(15, height)).foregroundStyle(AtempoTheme.muted)
-            Text(rhythmText("Cuando quieras, seguimos.", "Ready when you are.")).font(AtempoTheme.heading(size(58, height))).tracking(-1.2)
+            Text(called ? rhythmText("El almuerzo terminó", "Lunch is over") : shown.stage == .back ? rhythmText("Ya estás de vuelta", "You’re back")
+                 : rhythmText("El descanso terminó", "Your break is over")).font(text(15, height)).foregroundStyle(AtempoTheme.muted)
+            Text(called ? rhythmText("¿Ya volviste?", "Are you back?") : rhythmText("Cuando quieras, seguimos.", "Ready when you are.")).font(AtempoTheme.heading(size(58, height))).tracking(-1.2)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
                 .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
             Text(next).font(text(18, height)).lineSpacing(4).foregroundStyle(AtempoTheme.muted)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
             HStack(spacing: 26) {
-                prominent(rhythmText("Empezar foco", "Start focus"), action: model.startFocus)
+                prominent(shown.paused ? rhythmText("Seguir", "Resume") : rhythmText("Empezar foco", "Start focus"), action: model.goOn)
+                if called { more }
                 quiet(rhythmText("Ahora no", "Not now"), action: model.hideRest)
             }.padding(.top, size(34, height))
         }.buttonStyle(.plain).transition(.opacity)
+    }
+
+    /// A time to be back instead of a countdown: nobody eats well against the clock.
+    private func eating(_ lunch: LunchBreak, _ height: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(rhythmText("Almuerzo", "Lunch")).font(text(15, height)).foregroundStyle(AtempoTheme.muted)
+            Text(rhythmText("Buen provecho.", "Enjoy your lunch.")).font(AtempoTheme.heading(size(58, height))).tracking(-1.2)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+                .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
+            Text(shown.paused ? waiting : rhythmText("Nada empieza hasta que vuelvas.", "Nothing starts until you’re back."))
+                .font(text(18, height)).lineSpacing(4).foregroundStyle(AtempoTheme.muted)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                Text(lunch.back.trip).font(.system(size: size(92, height), weight: .light)).monospacedDigit().tracking(-2.5)
+                Text(rhythmText("hora de volver", "back by then")).font(text(18, height)).foregroundStyle(AtempoTheme.muted)
+            }.padding(.top, size(26, height)).accessibilityElement(children: .combine)
+            HStack(spacing: 26) {
+                prominent(rhythmText("Ya volví", "I’m back"), action: model.comeBack)
+                more
+                quiet(rhythmText("Ocultar", "Hide"), action: model.hideRest)
+                    .help(rhythmText("El almuerzo sigue en la barra de menú", "Lunch goes on in the menu bar"))
+            }.padding(.top, size(20, height))
+        }.buttonStyle(.plain).transition(.opacity)
+    }
+    private var more: some View { quiet(rhythmText("15 min más", "15 more minutes")) { model.extendLunch(minutes: 15) } }
+    private var waiting: String {
+        guard let left = shown.remaining else { return rhythmText("Tu sesión te espera donde la dejaste.", "Your session is waiting where you left it.") }
+        let time = focusTime(max(1, Int(ceil(left / 60))))
+        return rhythmText("Tu sesión te espera, con \(time) por delante.", "Your session is waiting, with \(time) to go.")
     }
 
     private func breathing(_ start: Date, _ height: CGFloat) -> some View {
@@ -268,6 +328,7 @@ struct RestScene: View {
         return ideas[max(0, shown.count - 1) % ideas.count]
     }
     private var next: String {
+        if shown.paused { return waiting }
         let task = model.preferences.taskEnabled ? model.task : ""
         let length = model.preferences.timerConfiguration.focus
         let time = length == 0 ? rhythmText("sin límite de tiempo", "with no time limit") : rhythmText("\(focusTime(length.minutes)) de foco", "\(focusTime(length.minutes)) of focus")
@@ -278,7 +339,7 @@ struct RestScene: View {
     private var keys: some View {
         ZStack {
             Button("") { if armed { if model.breath == nil { model.hideRest() } else { model.cancelBreath() } } }.keyboardShortcut(.cancelAction)
-            Button("") { if armed && (ready || model.breath != nil) { model.startFocus() } }.keyboardShortcut(.defaultAction)
+            Button("") { if armed && (ready || model.breath != nil) { model.goOn() } }.keyboardShortcut(.defaultAction)
         }.opacity(0).accessibilityHidden(true)
     }
 }

@@ -50,6 +50,9 @@ import AppKit
                     if model.timer.phase == .paused { model.resume() } else { model.pause() }
                 }.keyboardShortcut("p", modifiers: [.command, .shift])
                 .disabled(model.timer.phase == .ready)
+                Button(model.timer.lunch == nil ? rhythmText("Me voy a almorzar", "Going to Lunch") : rhythmText("Ya volví del almuerzo", "Back from Lunch")) {
+                    if model.timer.lunch == nil { model.leaveForLunch() } else { model.comeBack() }
+                }.keyboardShortcut("l", modifiers: [.command, .shift])
             }
         }
         #if !ATEMPO_DEV
@@ -59,8 +62,12 @@ import AppKit
         } label: {
             HStack(spacing: 5) {
                 Image(nsImage: AtempoMark.menuImage).renderingMode(.template)
-                if model.timer.phase != .ready { Text(model.timerLabel).monospacedDigit() }
-            }.accessibilityLabel("Sielio Focus, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
+                if let lunch = model.timer.lunch {
+                    Image(systemName: "fork.knife")
+                    Text(lunch.back.trip).monospacedDigit()
+                } else if model.timer.phase != .ready { Text(model.timerLabel).monospacedDigit() }
+            }.accessibilityLabel(model.timer.lunch.map { rhythmText("Sielio Focus, almuerzo hasta las \($0.back.trip)", "Sielio Focus, at lunch until \($0.back.trip)") }
+                ?? "Sielio Focus, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
         }
         .menuBarExtraStyle(.window)
         #endif

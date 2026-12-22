@@ -7,6 +7,7 @@ final class PreferencesTests: XCTestCase {
         let data = Data("{\"timer\":{\"focus\":3000,\"shortBreak\":600,\"longBreak\":1200},\"idleMinutes\":9,\"soundEnabled\":true,\"trackingEnabled\":true,\"onboardingCompleted\":true,\"enabledBrowsers\":[\"com.apple.Safari\"],\"rules\":[]}".utf8)
         let settings = try JSONDecoder().decode(Preferences.self, from: data)
         XCTAssertEqual(settings.schemaVersion, 2)
+        XCTAssertEqual(settings.lunchMinutes, 60)
         XCTAssertEqual(settings.appearance, .system)
         XCTAssertTrue(settings.showInDock)
         XCTAssertEqual(settings.desktopWidget, .off)
@@ -54,6 +55,7 @@ final class PreferencesTests: XCTestCase {
         let settings = try JSONDecoder().decode(Preferences.self, from: Data("{}".utf8))
         XCTAssertFalse(settings.trackingEnabled); XCTAssertEqual(settings.timer.focus, 1500)
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data("{\"schemaVersion\":99}".utf8)))
+        XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data("{\"lunchMinutes\":0}".utf8)))
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data("{\"trackingEnabled\":\"yes\"}".utf8)))
         var invalid = Preferences(); invalid.profiles = [FocusProfile(name: "")]
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(invalid)))

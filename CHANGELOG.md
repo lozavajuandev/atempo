@@ -22,6 +22,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Added
 
+- 2026-12-22 — Tell Sielio Focus you are going to lunch on Mac, from the menu panel, the main window, a break or ⌘⇧L. Your session waits where it is, nothing is recorded and the screen shows when you plan to be back while the hiker sits by a small fire. Choose 30 minutes to an hour and a half beside the button, or add 15 minutes at any time. When the time passes it asks if you are back, and nothing starts until you say so. Lunch counts as the break it was long enough for. It follows the clock while the Mac sleeps, survives a restart and ends by itself after four hours. It is not saved in your history.
+
 - 2026-12-22 — Breaks on Mac now start by themselves when focus ends and cover every display. The hiker walks in, asks for a rest and sits down while the moon fills, with the time left beside him. A small warning appears 30 seconds before, with one or five more minutes of focus or resting right away. During the break you can go back for five more minutes, skip it, or hide it with Escape. When it ends, the next session waits on the same screen. Choose how breaks arrive, the warning and whether the next focus starts by itself under **Settings → Focus → Breaks**, or keep starting them by hand as before.
 
 - 2026-12-22 — Set your own cycle on Mac: 1 to 12 focus sessions with short breaks and a long one at the end, or short breaks only. Change it with **Adjust** beside the timer, in the custom timer or in each profile. A strip shows the whole cycle to scale. The guide now offers one-minute breaks. Saved settings and profiles keep their lengths and the long break after four sessions.

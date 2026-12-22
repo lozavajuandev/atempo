@@ -40,12 +40,15 @@ struct TripPanel: View {
         VStack(spacing: 0) {
             TripScene()
             VStack(alignment: .leading, spacing: 14) {
-                TripActions()
+                VStack(spacing: 8) {
+                    TripActions()
+                    if model.breath == nil, model.timer.lunch == nil { LunchButton() }
+                }
                 if choosesLength {
                     SessionLengthControl(minutes: Binding(get: { model.preferences.timerConfiguration.focus.minutes }, set: model.setFocus)).font(.callout)
                 }
-                if model.timer.phase == .ready, model.breath == nil, !model.preferences.profiles.isEmpty { ProfileSelectionView(compact: true) }
-                BlockingLine(compact: true)
+                if model.timer.phase == .ready, model.breath == nil, model.timer.lunch == nil, !model.preferences.profiles.isEmpty { ProfileSelectionView(compact: true) }
+                if model.timer.lunch == nil { BlockingLine(compact: true) }
             }.padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 18)
             day
             bar
@@ -56,7 +59,7 @@ struct TripPanel: View {
         .background(AtempoTheme.paper).foregroundStyle(AtempoTheme.ink)
     }
 
-    private var choosesLength: Bool { model.timer.phase == .ready && model.timer.nextKind == .focus && model.breath == nil }
+    private var choosesLength: Bool { model.timer.phase == .ready && model.timer.nextKind == .focus && model.breath == nil && model.timer.lunch == nil }
 
     private var day: some View {
         let count = model.today.completedPomodoros
@@ -110,7 +113,11 @@ private struct TripActions: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if model.breath != nil {
+            if model.timer.lunch != nil {
+                action(rhythmText("Ya volví", "I’m back"), "figure.walk", main: true, model.comeBack)
+                action("+15 min") { model.extendLunch(minutes: 15) }
+                    .accessibilityLabel(rhythmText("Quince minutos más de almuerzo", "Fifteen more minutes of lunch"))
+            } else if model.breath != nil {
                 action(rhythmText("Empezar ya", "Start now"), "play.fill", main: true, model.startFocus)
                 action(rhythmText("Cancelar", "Cancel")) { model.cancelBreath() }
             } else if model.timer.phase == .ready {
@@ -138,6 +145,38 @@ private struct TripActions: View {
                 Text(title).monospacedDigit().lineLimit(1)
             }.frame(maxWidth: main ? .infinity : nil)
         }.buttonStyle(TripActionStyle(main: main))
+    }
+}
+
+/// One click to leave. The time beside it is remembered for the next day.
+private struct LunchButton: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: model.leaveForLunch) {
+                HStack(spacing: 8) {
+                    Image(systemName: "fork.knife").font(.system(size: 12)).accessibilityHidden(true)
+                    Text(rhythmText("Me voy a almorzar", "Going to lunch"))
+                    Spacer(minLength: 0)
+                }.padding(.leading, 14).frame(height: 38).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).onHover { hovered = $0 }
+            .help(rhythmText("Tu sesión espera y nada se registra hasta que vuelvas", "Your session waits and nothing is recorded until you’re back"))
+            Rectangle().fill(AtempoTheme.muted.opacity(0.25)).frame(width: 1, height: 16)
+            Menu {
+                Picker(rhythmText("Duración del almuerzo", "Lunch length"), selection: Binding(get: { model.preferences.lunchMinutes }, set: { minutes in model.changePreferences { $0.lunchMinutes = minutes } })) {
+                    ForEach(LunchBreak.choices, id: \.self) { Text(focusTime($0)).tag($0) }
+                }.pickerStyle(.inline).labelsHidden()
+            } label: {
+                Text(focusTime(model.preferences.lunchMinutes)).monospacedDigit()
+            }
+            .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 12)
+            .accessibilityLabel(rhythmText("Duración del almuerzo", "Lunch length")).accessibilityValue(focusTime(model.preferences.lunchMinutes))
+        }
+        .font(.system(size: 13, weight: .medium)).foregroundStyle(AtempoTheme.ink)
+        .background(hovered ? AtempoTheme.line : AtempoTheme.surface, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
     }
 }
 
@@ -190,11 +229,12 @@ private struct TripScene: View {
 
     private var timer: PomodoroEngine { model.timer }
     private var kind: SessionKind { timer.session?.kind ?? timer.nextKind }
-    private var resting: Bool { kind != .focus && timer.phase != .ready }
+    private var lunch: LunchBreak? { timer.lunch }
+    private var resting: Bool { kind != .focus && timer.phase != .ready && lunch == nil }
     private var length: TimeInterval { timer.planned(model.preferences.timerConfiguration) }
     /// Nil without a limit. During a pause it is the arrival by going on right now.
     private var arrival: Date? {
-        guard kind == .focus, let left = model.remaining else { return nil }
+        guard kind == .focus, lunch == nil, let left = model.remaining else { return nil }
         return Date().addingTimeInterval(left + Double(pulled * 60))
     }
 
@@ -210,20 +250,23 @@ private struct TripScene: View {
             words
             if model.breath == nil {
                 // Before a break he is still standing beside the flag he reached.
-                if let arrival { flag(arrival) } else if timer.phase == .ready, kind != .focus { TripFlag(foot: TripMap.point(TripMap.flag), height: 40, wind: 0, live: false) }
+                if let arrival { flag(arrival) } else if lunch != nil && length > 0 || timer.phase == .ready && kind != .focus { TripFlag(foot: TripMap.point(TripMap.flag), height: 40, wind: 0, live: false) }
             }
-            TripWalker(timer: timer, rest: resting, seated: resting || timer.phase == .paused ? 1 : 0, pace: timer.phase == .running && !resting ? 1 : 0,
+            if lunch != nil {
+                TripFire(progress: progress, live: onScreen && !reduceMotion).transition(.opacity)
+            }
+            TripWalker(timer: timer, rest: resting, seated: resting || timer.phase == .paused || lunch != nil ? 1 : 0, pace: timer.phase == .running && !resting ? 1 : 0,
                        shift: shift, live: onScreen && !reduceMotion)
-                .animation(reduceMotion ? nil : .smooth(duration: 1.1), value: timer.phase)
-            if !resting {
+                .animation(reduceMotion ? nil : .smooth(duration: 1.1), value: timer.phase).animation(reduceMotion ? nil : .smooth(duration: 1.1), value: lunch == nil)
+            if !resting, lunch == nil {
                 walkerButton(progress)
                 if let pointed { TripMarker(progress: pointed, walker: progress, moment: moment(at: pointed), now: Date()) }
             }
         }
         .frame(width: TripMap.size.width, height: TripMap.size.height, alignment: .topLeading)
-        .clipped().contentShape(Rectangle())
+        .clipped().contentShape(Rectangle()).animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: lunch == nil)
         .onContinuousHover { phase in
-            guard case .active(let location) = phase, !resting, model.breath == nil, pulled == 0 else { pointed = nil; return }
+            guard case .active(let location) = phase, !resting, lunch == nil, model.breath == nil, pulled == 0 else { pointed = nil; return }
             pointed = TripMap.progress(at: location)
         }
         .background(OnScreen { onScreen = $0 })
@@ -236,7 +279,7 @@ private struct TripScene: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 heading
                 Spacer(minLength: 0)
-                if timer.rounds > 0 || timer.phase == .ready && model.preferences.timerConfiguration.rounds > 0 { stage }
+                if lunch == nil, timer.rounds > 0 || timer.phase == .ready && model.preferences.timerConfiguration.rounds > 0 { stage }
             }
             if let breath = model.breath {
                 BreathCue(start: breath, height: 70, font: AtempoTheme.heading(21), alignment: .leading).padding(.top, 2)
@@ -250,7 +293,10 @@ private struct TripScene: View {
                     .padding(.top, -3)
             }
             Spacer(minLength: 0)
-            if timer.phase != .ready, model.breath == nil, timer.elapsed(at: model.monotonic) >= 60 {
+            if let lunch {
+                Text(rhythmText("\(focusTime(lunch.away(at: Date()).minutes)) de almuerzo", "\(focusTime(lunch.away(at: Date()).minutes)) of lunch"))
+                    .font(.caption).monospacedDigit().foregroundStyle(AtempoTheme.muted)
+            } else if timer.phase != .ready, model.breath == nil, timer.elapsed(at: model.monotonic) >= 60 {
                 let walked = focusTime(timer.elapsed(at: model.monotonic).minutes)
                 Text(resting ? rhythmText("\(walked) de descanso", "\(walked) of rest") : rhythmText("\(walked) andados", "\(walked) walked"))
                     .font(.caption).monospacedDigit().foregroundStyle(AtempoTheme.muted)
@@ -260,7 +306,7 @@ private struct TripScene: View {
         .frame(width: TripMap.size.width, height: TripMap.size.height, alignment: .topLeading)
     }
     @ViewBuilder private var heading: some View {
-        if model.preferences.taskEnabled, timer.phase == .ready, kind == .focus, model.breath == nil {
+        if model.preferences.taskEnabled, timer.phase == .ready, kind == .focus, model.breath == nil, lunch == nil {
             TextField(rhythmText("¿Qué vas a hacer?", "What will you work on?"), text: $model.task)
                 .textFieldStyle(.plain).font(AtempoTheme.heading(18)).padding(.bottom, 4)
                 .overlay(alignment: .bottom) { Rectangle().fill(AtempoTheme.line).frame(height: 1) }
@@ -270,6 +316,7 @@ private struct TripScene: View {
         }
     }
     private var title: String {
+        if lunch != nil { return rhythmText("Buen provecho", "Enjoy your lunch") }
         if kind != .focus { return kind == .longBreak ? rhythmText("Descanso largo", "Long break") : rhythmText("Descanso corto", "Short break") }
         if model.preferences.taskEnabled, !model.task.isEmpty { return model.task }
         let profile = timer.session == nil ? model.preferences.selectedProfile : timer.session?.profile
@@ -286,10 +333,12 @@ private struct TripScene: View {
         }.fixedSize()
     }
     private var clock: String {
+        if let lunch { return lunch.back.trip }
         guard let left = model.remaining else { return model.timerLabel }
         return ceil(left + Double(pulled * 60)).clock
     }
     private var state: String {
+        if let lunch { return lunch.isOver(at: Date()) ? rhythmText("¿ya volviste?", "are you back?") : rhythmText("hora de volver", "back by then") }
         switch (timer.phase, kind) {
         case (.paused, _): return rhythmText("en pausa", "paused")
         case (.ready, .focus): return rhythmText("listo para salir", "ready to go")
@@ -301,6 +350,7 @@ private struct TripScene: View {
         }
     }
     private var spoken: String {
+        if let lunch { return rhythmText("Almuerzo hasta las \(lunch.back.trip)", "At lunch until \(lunch.back.trip)") }
         guard let left = model.remaining else {
             let minutes = timer.elapsed(at: model.monotonic).minutes
             return rhythmText("\(minutes) minutos de foco, sin límite", "\(minutes) minutes of focus, no limit")
@@ -462,6 +512,20 @@ private struct TripWalker: View, Animatable {
     }
 }
 
+/// He lights it in front of him, or behind him when the summit is too close.
+private struct TripFire: View {
+    let progress: Double
+    let live: Bool
+
+    var body: some View {
+        let here = TripMap.trail(progress), reach = Campfire.distance / 100 * TripMap.hiker / TripMap.land.width
+        let x = here > 0.76 ? here - reach * 1.35 : here + reach, spot = TripMap.point(x), side = TripMap.hiker / 2
+        TimelineView(.animation(minimumInterval: 1 / 12, paused: !live)) { _ in
+            Campfire(x: x, terrainSize: TripMap.land.size, time: live ? ProcessInfo.processInfo.systemUptime.truncatingRemainder(dividingBy: 2500) : 0)
+        }.frame(width: side, height: side).position(x: spot.x, y: spot.y - side * 0.3)
+    }
+}
+
 /// It flies while he walks and hangs while he rests.
 private struct TripFlag: View, Animatable {
     let foot: CGPoint
@@ -524,8 +588,8 @@ private struct TripMarker: View {
     }
 }
 
-private extension Date {
-    /// Hours and minutes as this Mac writes them. The panel only ever talks about the next few hours.
+extension Date {
+    /// Hours and minutes as this Mac writes them, for times that are only hours away.
     var trip: String { formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()) }
 }
 

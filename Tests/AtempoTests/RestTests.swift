@@ -29,6 +29,61 @@ final class RestTests: XCTestCase {
         XCTAssertEqual(model.timer.phase, .ready)
     }
 
+    @MainActor func testLunchHoldsTheSessionUntilThePersonIsBack() {
+        let model = focused { $0.lunchMinutes = 45 }
+        let session = model.timer.session?.id
+        model.leaveForLunch()
+        XCTAssertEqual(model.rest, .lunch)
+        XCTAssertEqual(model.timer.phase, .paused)
+        XCTAssertEqual(model.timer.lunch?.planned, 2700)
+        model.extendLunch(minutes: 15)
+        XCTAssertEqual(model.timer.lunch?.planned, 3600)
+        model.hideRest()
+        XCTAssertNil(model.rest)
+        XCTAssertNotNil(model.timer.lunch, "Hiding the screen does not end lunch")
+        model.goOn()
+        XCTAssertNil(model.timer.lunch)
+        XCTAssertNil(model.rest)
+        XCTAssertEqual(model.timer.phase, .running)
+        XCTAssertEqual(model.timer.session?.id, session)
+
+        // From the screen, being back comes first and focus only when asked.
+        model.leaveForLunch()
+        model.comeBack()
+        XCTAssertEqual(model.rest, .back)
+        XCTAssertEqual(model.timer.phase, .paused)
+        model.goOn()
+        XCTAssertNil(model.rest)
+        XCTAssertEqual(model.timer.phase, .running)
+        XCTAssertTrue(model.sessions.isEmpty, "Lunch is not a session")
+    }
+
+    @MainActor func testABreakCanBecomeLunchAndAForgottenOneEnds() {
+        let model = focused()
+        model.end()
+        XCTAssertEqual(model.rest, .resting)
+        model.leaveForLunch()
+        XCTAssertEqual(model.rest, .lunch)
+        XCTAssertEqual(model.timer.phase, .ready)
+        model.watchLunch(at: Date().addingTimeInterval(3700))
+        XCTAssertEqual(model.rest, .lunch, "It asks, but never leaves by itself")
+        XCTAssertEqual(model.timer.phase, .ready, "Nothing starts by itself")
+        model.watchLunch(at: Date().addingTimeInterval(LunchBreak.limit + 1))
+        XCTAssertNil(model.rest)
+        XCTAssertNil(model.timer.lunch)
+
+        // With breaks that stay in the menu bar, so does lunch. The breath still comes before a new session.
+        let quiet = AppModel(development: true)
+        XCTAssertTrue(quiet.finishOnboarding(nil))
+        quiet.changePreferences { $0.rest.style = .quiet; $0.guidedStart = true }
+        quiet.leaveForLunch()
+        XCTAssertNil(quiet.rest)
+        XCTAssertNotNil(quiet.timer.lunch)
+        quiet.goOn()
+        XCTAssertNil(quiet.timer.lunch)
+        XCTAssertNotNil(quiet.breath)
+    }
+
     @MainActor func testSkippingGoesStraightToFocusAndKeepsTheCycle() {
         let model = focused()
         model.end()
