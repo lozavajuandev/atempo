@@ -71,6 +71,7 @@ struct ReportsView: View {
             UsageList(title: "Categories", rows: analytics.current.categories, kind: .categories)
             DisclosureGroup("Daily totals & hourly distribution") { totals(analytics) }
         }
+        WorkReport()
         Divider()
         Text("Focus by profile").font(AtempoTheme.heading(24))
         if analytics.profiles.isEmpty { Text("Start a focus session to see results here.").foregroundStyle(AtempoTheme.muted) }

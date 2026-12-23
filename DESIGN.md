@@ -72,7 +72,13 @@ The menu panel is the walker’s trip and is 360pt wide. The mountain reaches bo
 
 Use one high-contrast primary action, human-readable sentence case and a visible check for profile selection. Small dots, one for each session of the cycle, and an explicit count describe where it is. Settings draw the whole cycle to scale, with focus in the accent and rest in sage. Keep pause, resume, ending early and starting a different interval available in the appropriate states.
 
-Lunch is the same mountain with a small fire, in the accent and on ink logs. Show the time to be back instead of a countdown. Going on is always the person’s choice, so ask when the time passes and wait. In the menu panel he stops where he is on the trail and sits there.
+Lunch is the same mountain with a small fire, in the accent and on ink logs. Show the time to be back instead of a countdown. Going on is always the person’s choice, so ask when the time passes and wait. In the menu panel he stops where he is on the trail and sits there. Time AFK is the same scene without the fire, which belongs to lunch. One button leaves: it says lunch until the day’s lunch has happened, then AFK.
+
+## The workday
+
+It is quieter than the timer: one line above it in the window, and one below the trip in the menu panel. The accent fills what was worked, from the check in to the end that was set, with gaps for lunch and time AFK. A small dot marks now. Ask at the top of the display with the same small panel as a break’s warning, never during focus, and take silence as “later”. Offer the time that was set when the answer comes late. Confirm a check in or out in the same place for a few seconds. Say how long the day was and nothing about whether it was enough, late or early. When the app had to guess an end, mark it with ≈ and say so.
+
+## The hiker
 
 The hiker is one flat silhouette in ink. Character comes from how he moves, not from details. Keep the brimmed hat, the pack and the pole, since they still read at 21 points. The pack is his only color and uses the accent, like his footprints and the flag. The far leg is ink one small step back, equally soft in light and dark: visible, never a second color. Do not add a face, clothes, seams, shading or grain. Only his stone keeps the mountain’s fine dots. A planted foot never slides along the trail.
 

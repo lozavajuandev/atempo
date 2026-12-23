@@ -48,7 +48,8 @@ Quit the existing app before switching between preview and normal mode. Launch t
 - Cycles of 1 to 12 focus sessions with a long break at the end, or short breaks only. Use **Adjust** beside the timer, the custom timer or a profile.
 - Session lengths beside the timer: 25, 30 or 45 minutes, any other from 5 minutes to 3 hours, or an open session that counts up until you finish.
 - Local focus profiles: create/edit/duplicate/delete in Settings and select beside the timer. Each session keeps the profile name and durations used at its start.
-- Menu bar timer and full Today/Reports/Settings window. In the panel, the trail is the progress and the flag shows when you arrive. Pull the flag to add minutes, point at the trail to see the time at any point, or click the walker to pause. **Going to lunch** holds the session and tracking until you are back.
+- Menu bar timer and full Today/Reports/Settings window. In the panel, the trail is the progress and the flag shows when you arrive. Pull the flag to add minutes, point at the trail to see the time at any point, or click the walker to pause. **Going to lunch** holds the session and tracking until you are back. After lunch, the same button is **Go AFK** until the next day.
+- Working hours for each weekday, with check in and check out, under **Settings → Workday**. It is off until you turn it on. The app asks when your hours start and end, leaves lunch and time AFK out of the total, and lists every workday in Reports, where you can correct it.
 - Sielio Focus sunrise in the menu bar, one-click profile selection, and direct menu-panel navigation. During focus sessions, a hiker climbs in step with elapsed focus time and stops when paused. In **Settings → Appearance** you can hide the Dock icon and reopen the window from the menu bar.
 - In **Settings → Appearance → Theme** choose **System** (default), **Light** or **Dark**. This changes the dashboard, menu panel and timer widgets without changing macOS or interrupting a session. The choice is local to the app. Preview mode keeps changes in memory.
 - Choose **Small** or **Medium** under **Desktop widget** to keep the timer on your desktop while Sielio Focus runs. Drag it to move it. Choose **Off** to remove it. In preview mode these changes last only until you quit.
@@ -69,7 +70,7 @@ Reports compare completed calendar periods in full. For the current period, comp
 
 ## Privacy and storage
 
-See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, and timer sessions are persisted. The optional account and adding up devices connect only when you request it. Private browsing is not automatically excluded across browsers; disable website blocking and pause tracking for private activity.
+See [PRIVACY.md](PRIVACY.md). Only app identities, website hostnames, time intervals, timer sessions, and the workdays you check in to are persisted. The optional account and adding up devices connect only when you request it. Private browsing is not automatically excluded across browsers; disable website blocking and pause tracking for private activity.
 
 History is stored in `~/Library/Application Support/Atempo/history.store` and its SQLite companion files. Preferences are in the `org.atempo.Atempo` defaults domain. Early development installations reuse `Application Support/FocusApp` and import the previous preferences to preserve history. Do not manually remove storage while the app is running. Export first if you want a backup. A database failure stops collection and exposes a retry action; it does not silently create an empty replacement.
 

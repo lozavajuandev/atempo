@@ -32,23 +32,23 @@ final class RestTests: XCTestCase {
     @MainActor func testLunchHoldsTheSessionUntilThePersonIsBack() {
         let model = focused { $0.lunchMinutes = 45 }
         let session = model.timer.session?.id
-        model.leaveForLunch()
-        XCTAssertEqual(model.rest, .lunch)
+        model.leave(.lunch)
+        XCTAssertEqual(model.rest, .away)
         XCTAssertEqual(model.timer.phase, .paused)
-        XCTAssertEqual(model.timer.lunch?.planned, 2700)
-        model.extendLunch(minutes: 15)
-        XCTAssertEqual(model.timer.lunch?.planned, 3600)
+        XCTAssertEqual(model.timer.absence?.planned, 2700)
+        model.extendAbsence(minutes: 15)
+        XCTAssertEqual(model.timer.absence?.planned, 3600)
         model.hideRest()
         XCTAssertNil(model.rest)
-        XCTAssertNotNil(model.timer.lunch, "Hiding the screen does not end lunch")
+        XCTAssertNotNil(model.timer.absence, "Hiding the screen does not end lunch")
         model.goOn()
-        XCTAssertNil(model.timer.lunch)
+        XCTAssertNil(model.timer.absence)
         XCTAssertNil(model.rest)
         XCTAssertEqual(model.timer.phase, .running)
         XCTAssertEqual(model.timer.session?.id, session)
 
         // From the screen, being back comes first and focus only when asked.
-        model.leaveForLunch()
+        model.leave(.lunch)
         model.comeBack()
         XCTAssertEqual(model.rest, .back)
         XCTAssertEqual(model.timer.phase, .paused)
@@ -62,26 +62,51 @@ final class RestTests: XCTestCase {
         let model = focused()
         model.end()
         XCTAssertEqual(model.rest, .resting)
-        model.leaveForLunch()
-        XCTAssertEqual(model.rest, .lunch)
+        model.leave(.lunch)
+        XCTAssertEqual(model.rest, .away)
         XCTAssertEqual(model.timer.phase, .ready)
-        model.watchLunch(at: Date().addingTimeInterval(3700))
-        XCTAssertEqual(model.rest, .lunch, "It asks, but never leaves by itself")
+        model.watchAbsence(at: Date().addingTimeInterval(3700))
+        XCTAssertEqual(model.rest, .away, "It asks, but never leaves by itself")
         XCTAssertEqual(model.timer.phase, .ready, "Nothing starts by itself")
-        model.watchLunch(at: Date().addingTimeInterval(LunchBreak.limit + 1))
+        model.watchAbsence(at: Date().addingTimeInterval(Absence.limit + 1))
         XCTAssertNil(model.rest)
-        XCTAssertNil(model.timer.lunch)
+        XCTAssertNil(model.timer.absence)
 
         // With breaks that stay in the menu bar, so does lunch. The breath still comes before a new session.
         let quiet = AppModel(development: true)
         XCTAssertTrue(quiet.finishOnboarding(nil))
         quiet.changePreferences { $0.rest.style = .quiet; $0.guidedStart = true }
-        quiet.leaveForLunch()
+        quiet.leave(.lunch)
         XCTAssertNil(quiet.rest)
-        XCTAssertNotNil(quiet.timer.lunch)
+        XCTAssertNotNil(quiet.timer.absence)
         quiet.goOn()
-        XCTAssertNil(quiet.timer.lunch)
+        XCTAssertNil(quiet.timer.absence)
         XCTAssertNotNil(quiet.breath)
+    }
+
+    @MainActor func testAfterLunchLeavingIsBeingAway() {
+        let model = focused { $0.afkMinutes = 30 }
+        XCTAssertEqual(model.leaving, .lunch)
+        // Stepping out before lunch keeps it for later.
+        model.leave(.afk)
+        XCTAssertEqual(model.rest, .away)
+        XCTAssertEqual(model.timer.absence?.planned, 1800)
+        model.comeBack()
+        XCTAssertEqual(model.rest, .back)
+        XCTAssertEqual(model.leaving, .lunch)
+        // Nobody came back from this one, so it ends by itself. It was still the lunch of the day.
+        model.leave(.lunch)
+        XCTAssertEqual(model.leaving, .lunch, "Still eating")
+        model.watchAbsence(at: Date().addingTimeInterval(Absence.limit + 1))
+        XCTAssertNil(model.timer.absence)
+        XCTAssertEqual(model.leaving, .afk)
+        // The same button now leaves without lunch, also from a break.
+        model.resume()
+        model.end()
+        XCTAssertEqual(model.rest, .resting)
+        model.leave(model.leaving)
+        XCTAssertEqual(model.rest, .away)
+        XCTAssertEqual(model.timer.absence?.reason, .afk)
     }
 
     @MainActor func testSkippingGoesStraightToFocusAndKeepsTheCycle() {

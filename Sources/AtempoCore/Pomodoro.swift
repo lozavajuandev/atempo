@@ -78,19 +78,41 @@ public struct TimerSnapshot: Codable, Sendable {
     // Absent from checkpoints saved before cycles could change.
     var round: Int? = nil
     var rounds: Int? = nil
-    var lunch: LunchBreak? = nil
+    var absence: Absence? = nil
+    var lastLunch: Date? = nil
+    private enum CodingKeys: String, CodingKey {
+        case session, completedFocusCount, nextKind, round, rounds, lastLunch
+        // Lunch was the only way to leave at first.
+        case absence = "lunch"
+    }
 }
 
-/// Time away for lunch. It follows the clock on the wall, so it goes on while the Mac sleeps.
+/// Time away from the Mac, for lunch or anything else. It follows the clock on the wall, so it goes on while the Mac sleeps.
 /// Nothing about it reaches the history.
-public struct LunchBreak: Codable, Equatable, Sendable {
-    public static let choices = [30, 45, 60, 90]
+public struct Absence: Codable, Equatable, Sendable {
+    public enum Reason: String, Codable, CaseIterable, Sendable {
+        case lunch, afk
+        /// Minutes offered beside the button.
+        public var choices: [Int] { self == .lunch ? [30, 45, 60, 90] : [5, 15, 30, 60] }
+    }
     public static let range = 5...240
-    /// Someone who never said they were back is not at lunch any more.
+    /// Someone who never said they were back is not away any more.
     public static let limit: TimeInterval = 4 * 3600
+    /// Back sooner than this, lunch has not happened yet.
+    public static let meal: TimeInterval = 10 * 60
+    public let reason: Reason
     public let start: Date
     public private(set) var planned: TimeInterval
-    public init(start: Date, planned: TimeInterval) { self.start = start; self.planned = min(Self.limit, max(60, planned)) }
+    public init(_ reason: Reason, start: Date, planned: TimeInterval) {
+        self.reason = reason; self.start = start; self.planned = min(Self.limit, max(60, planned))
+    }
+    private enum CodingKeys: String, CodingKey { case reason, start, planned }
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        reason = try values.decodeIfPresent(Reason.self, forKey: .reason) ?? .lunch
+        start = try values.decode(Date.self, forKey: .start)
+        planned = try values.decode(TimeInterval.self, forKey: .planned)
+    }
 
     public var back: Date { start.addingTimeInterval(planned) }
     public func away(at date: Date) -> TimeInterval { max(0, date.timeIntervalSince(start)) }
@@ -142,8 +164,10 @@ public struct PomodoroEngine: Sendable {
     public private(set) var round = 0
     /// How many the current cycle asks for, as set when its latest session began.
     public private(set) var rounds = 4
-    /// Set while the person is away for lunch. The timer never runs then.
-    public private(set) var lunch: LunchBreak?
+    /// Set while the person is away. The timer never runs then.
+    public private(set) var absence: Absence?
+    /// When the latest lunch began. Only this one is kept, to offer lunch once a day.
+    public private(set) var lastLunch: Date?
     private var segmentStart: Date?
     private var segmentMonotonic: TimeInterval?
     public init(snapshot: TimerSnapshot? = nil) {
@@ -151,7 +175,7 @@ public struct PomodoroEngine: Sendable {
             session = snapshot.session; completedFocusCount = snapshot.completedFocusCount; nextKind = snapshot.nextKind
             phase = session == nil ? .ready : .paused
             rounds = snapshot.rounds ?? 4
-            lunch = snapshot.lunch
+            absence = snapshot.absence; lastLunch = snapshot.lastLunch
             round = snapshot.round ?? (nextKind == .longBreak || session?.kind == .longBreak ? 4 : completedFocusCount % 4)
         }
     }
@@ -178,11 +202,11 @@ public struct PomodoroEngine: Sendable {
         if kind == .focus && nextKind == .longBreak { round = 0 }
         rounds = configuration.rounds
         session = FocusSession(kind: kind, startedAt: date, plannedDuration: configuration.duration(for: kind), profile: profile)
-        phase = .running; segmentStart = date; segmentMonotonic = monotonic; lunch = nil
+        phase = .running; segmentStart = date; segmentMonotonic = monotonic; endAbsence(at: date)
     }
     public mutating func resume(at date: Date, monotonic: TimeInterval) {
         guard phase == .paused else { return }
-        lunch = nil
+        endAbsence(at: date)
         phase = .running; segmentStart = date; segmentMonotonic = monotonic
     }
     @discardableResult public mutating func tick(at date: Date, monotonic: TimeInterval) -> FocusSession? {
@@ -235,22 +259,31 @@ public struct PomodoroEngine: Sendable {
         phase = .running; segmentStart = date; segmentMonotonic = monotonic
         return interrupted
     }
-    /// Leaves for lunch. Focus waits where it is, and a break turns into lunch. Returns the session that ended, if any did.
-    @discardableResult public mutating func leave(for planned: TimeInterval, at date: Date, monotonic: TimeInterval) -> FocusSession? {
-        guard lunch == nil else { return nil }
+    /// Leaves the Mac. Focus waits where it is, and a break turns into time away. Returns the session that ended, if any did.
+    @discardableResult public mutating func leave(_ reason: Absence.Reason, for planned: TimeInterval, at date: Date, monotonic: TimeInterval) -> FocusSession? {
+        guard absence == nil else { return nil }
         let finished = session?.kind == .focus ? pause(at: date, monotonic: monotonic) : end(at: date, monotonic: monotonic)
-        lunch = LunchBreak(start: date, planned: planned)
+        absence = Absence(reason, start: date, planned: planned)
         return finished
     }
-    public mutating func extendLunch(by seconds: TimeInterval, at date: Date) { lunch?.extend(by: seconds, at: date) }
-    /// Back from lunch. It counts as whichever break it was long enough for, so nobody returns to another break.
-    @discardableResult public mutating func comeBack(at date: Date, configuration: TimerConfiguration) -> LunchBreak? {
-        guard let lunch else { return nil }
-        self.lunch = nil
-        let away = lunch.away(at: date)
+    public mutating func extendAbsence(by seconds: TimeInterval, at date: Date) { absence?.extend(by: seconds, at: date) }
+    /// Whether the lunch of this day has already happened.
+    public func hadLunch(on date: Date, calendar: Calendar = .current) -> Bool {
+        lastLunch.map { calendar.isDate($0, inSameDayAs: date) } ?? false
+    }
+    /// Back at the Mac. It counts as whichever break it was long enough for, so nobody returns to another break.
+    @discardableResult public mutating func comeBack(at date: Date, configuration: TimerConfiguration) -> Absence? {
+        guard let absence = endAbsence(at: date) else { return nil }
+        let away = absence.away(at: date)
         if away >= configuration.longBreak { round = 0; nextKind = .focus }
         else if nextKind == .shortBreak, away >= configuration.shortBreak { nextKind = .focus }
-        return lunch
+        return absence
+    }
+    @discardableResult private mutating func endAbsence(at date: Date) -> Absence? {
+        guard let ended = absence else { return nil }
+        if ended.reason == .lunch, ended.away(at: date) >= Absence.meal { lastLunch = ended.start }
+        absence = nil
+        return ended
     }
     /// Time away from a sleeping Mac is still rest. Focus never gains time this way.
     @discardableResult public mutating func creditRest(since start: Date, at date: Date, monotonic: TimeInterval) -> FocusSession? {
@@ -269,7 +302,7 @@ public struct PomodoroEngine: Sendable {
         var copy = self
         copy.closeSegment(monotonic: monotonic)
         return TimerSnapshot(session: copy.session, completedFocusCount: completedFocusCount, nextKind: nextKind,
-                             round: round, rounds: rounds, lunch: lunch)
+                             round: round, rounds: rounds, absence: absence, lastLunch: lastLunch)
     }
     private mutating func closeSegment(monotonic: TimeInterval) {
         if let start = segmentStart, let reference = segmentMonotonic, let run = session {

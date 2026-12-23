@@ -30,14 +30,21 @@ import AtempoCore
     var payload: Data
     init(payload: Data) { key = "timer"; self.payload = payload }
 }
+@Model final class WorkRecord {
+    @Attribute(.unique) var id: UUID
+    var startedAt: Date
+    var payload: Data
+    init(_ value: WorkDay) throws { id = value.id; startedAt = value.start; payload = try JSONEncoder().encode(value) }
+}
 
 @MainActor final class HistoryStore {
     let container: ModelContainer
     let context: ModelContext
-    init(inMemory: Bool = false) throws {
-        let schema = Schema([ActivityRecord.self, SessionRecord.self, TimerCheckpoint.self])
+    init(inMemory: Bool = false, at file: URL? = nil) throws {
+        let schema = Schema([ActivityRecord.self, SessionRecord.self, TimerCheckpoint.self, WorkRecord.self])
         let configuration: ModelConfiguration
         if inMemory { configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true) }
+        else if let file { configuration = ModelConfiguration(schema: schema, url: file) }
         else {
             let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                 appropriateFor: nil, create: true)
@@ -65,7 +72,7 @@ import AtempoCore
         return snapshot
     }
     func checkpoint(final: [ActivityInterval], provisional: [ActivityInterval], snapshot: TimerSnapshot,
-                    finished: [FocusSession] = []) throws {
+                    finished: [FocusSession] = [], work: WorkDay? = nil) throws {
         do {
             for record in try context.fetch(FetchDescriptor<ActivityRecord>(predicate: #Predicate { $0.provisional })) { context.delete(record) }
             for interval in final { context.insert(ActivityRecord(interval, provisional: false)) }
@@ -75,8 +82,28 @@ import AtempoCore
             else { context.insert(TimerCheckpoint(payload: data)) }
             for session in finished { try upsert(session) }
             if let current = snapshot.session { try upsert(current) }
+            if let work { try upsert(work) }
             try context.save()
         } catch { context.rollback(); throw error }
+    }
+    private func upsert(_ day: WorkDay) throws {
+        let id = day.id
+        if let record = try context.fetch(FetchDescriptor<WorkRecord>(predicate: #Predicate { $0.id == id })).first {
+            record.startedAt = day.start; record.payload = try JSONEncoder().encode(day)
+        } else { context.insert(try WorkRecord(day)) }
+    }
+    /// Saves these workdays and removes the others together, or changes nothing.
+    func save(_ days: [WorkDay], removing removed: [UUID] = []) throws {
+        do {
+            for id in removed {
+                for record in try context.fetch(FetchDescriptor<WorkRecord>(predicate: #Predicate { $0.id == id })) { context.delete(record) }
+            }
+            for day in days { try upsert(day) }
+            try context.save()
+        } catch { context.rollback(); throw error }
+    }
+    func workdays() throws -> [WorkDay] {
+        try context.fetch(FetchDescriptor<WorkRecord>()).map { try JSONDecoder().decode(WorkDay.self, from: $0.payload) }
     }
     private func upsert(_ session: FocusSession) throws {
         let id = session.id
@@ -118,6 +145,10 @@ import AtempoCore
             for record in try context.fetch(FetchDescriptor<SessionRecord>()) {
                 let value = try JSONDecoder().decode(FocusSession.self, from: record.payload)
                 if range == nil || (value.startedAt < range!.end && (value.endedAt ?? .distantFuture) > range!.start) { context.delete(record) }
+            }
+            for record in try context.fetch(FetchDescriptor<WorkRecord>()) {
+                let value = try JSONDecoder().decode(WorkDay.self, from: record.payload)
+                if range == nil || (value.start < range!.end && (value.end ?? .distantFuture) > range!.start) { context.delete(record) }
             }
             for checkpoint in try context.fetch(FetchDescriptor<TimerCheckpoint>()) { context.delete(checkpoint) }
             try context.save()

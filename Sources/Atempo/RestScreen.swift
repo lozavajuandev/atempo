@@ -10,7 +10,10 @@ import SwiftUI
     /// Where the curtains go. Replaced only to check them away from a real display.
     var displays: () -> [NSRect] = { NSScreen.screens.map(\.frame) }
     private(set) var curtains: [CoverPanel] = []
+    /// The small panel at the top of the display, and what it says.
     private(set) var warning: NSPanel?
+    private var notice: Notice?
+    private enum Notice: Equatable { case rest, work(AppModel.WorkCard.Kind) }
     private weak var model: AppModel?
     private var began = Date()
     private var observers: [NSObjectProtocol] = []
@@ -21,7 +24,7 @@ import SwiftUI
         guard self.model == nil else { return }
         self.model = model
         model.$rest.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.update() }.store(in: &subscriptions)
-        Publishers.CombineLatest(model.$now, model.$timer).receive(on: DispatchQueue.main)
+        Publishers.CombineLatest3(model.$now, model.$timer, model.$workCard).receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.warn() }.store(in: &subscriptions)
         observers = [
             NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -75,19 +78,30 @@ import SwiftUI
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { key() }
     }
 
+    /// A break about to start goes before a question about the workday.
     private func warn() {
-        guard let model, model.restWarning != nil else {
-            warning?.orderOut(nil)
-            warning = nil
-            return
+        let wanted: Notice? = model?.restWarning != nil ? .rest : model?.workCard.map { .work($0.kind) }
+        guard let model, wanted != notice else { return }
+        warning?.orderOut(nil)
+        warning = nil
+        notice = nil
+        guard let wanted, let screen = NSScreen.main?.visibleFrame ?? displays().first else { return }
+        notice = wanted
+        let title: String, content: NSView
+        switch wanted {
+        case .rest:
+            title = rhythmText("El descanso empieza pronto", "Your break starts soon")
+            content = ClickThroughHost(rootView: RestWarning().environmentObject(model))
+        case .work(let kind):
+            let card = WorkPromptCard(kind: kind)
+            title = card.title
+            content = ClickThroughHost(rootView: card.environmentObject(model))
         }
-        guard warning == nil, let screen = NSScreen.main?.visibleFrame ?? displays().first else { return }
-        let content = ClickThroughHost(rootView: RestWarning().environmentObject(model))
         let size = content.fittingSize
         let panel = NSPanel(contentRect: NSRect(x: screen.midX - size.width / 2, y: screen.maxY - size.height - 10,
                                                 width: size.width, height: size.height),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.title = rhythmText("El descanso empieza pronto", "Your break starts soon")
+        panel.title = title
         panel.appearance = model.preferences.appearance.native
         panel.isOpaque = false
         panel.backgroundColor = .clear

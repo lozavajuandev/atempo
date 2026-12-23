@@ -1,5 +1,23 @@
 # Backlog
 
+## Working hours, check in and check out — 2026-12-23
+
+- [x] Hours for each weekday, nights included, and a check in and check out from the menu panel, the window, the keyboard and a small question at the top of the display. Lunch and time AFK stay out of the total. Corrections, workdays added by hand, reports and CSV.
+- [x] 147 tests passed, including nights, a clock change, wrong clicks, a time said later than it happened, a forgotten check out, someone who never came back from lunch, asking again later, corrections made while the day goes on, deletion and a history file saved before workdays existed. Type-checked the iPhone targets and built the Mac app.
+- [x] Opened a copy of a real history file with the new format: the same 3,638 intervals before and after.
+- [x] Drove the real question, panel and break screen offscreen through a day with synthetic clicks: check in, lunch, the hours ending during focus, half an hour more, check out from the break and from the panel. Reviewed every state in light, dark, Spanish and English.
+- [ ] On an unlocked display: the question over full-screen apps and with VoiceOver, typing times in Settings, opening the correction from the menu panel, and a real check out forgotten overnight with the Mac asleep.
+- [ ] Each Mac keeps its own workdays. Decide whether they should add up like focus does.
+- [ ] Decide whether app time should only be recorded between the check in and the check out.
+
+## Away from the keyboard — 2026-12-22
+
+- [x] Lunch once a day, then AFK in the panel, the window, the break screen and the keyboard until the next day. AFK before lunch from the menu beside the button.
+- [x] 124 tests passed, including a wrong click, a restart, midnight in a fixed time zone, focus started without saying so, a forgotten lunch and one saved by the previous version. Type-checked the iPhone targets and built the Mac app.
+- [x] Drove the real panel and break screen offscreen: the same click goes to lunch and, 45 simulated minutes later, AFK. Then back from the panel, a break turned into AFK and the question when the time came. Reviewed every state in light and dark.
+- [ ] On an unlocked display: the AFK item in the lunch menu, the menu bar icon beside the time, and the notification with the screen hidden.
+- [ ] Lunch taken without telling the app is still offered. Decide whether it needs a way to say so.
+
 ## One account for the suite — 2026-12-22
 
 - [x] Sign in on Mac with the Sielio account through the browser and a loopback address, with the name at the foot of the sidebar and Manage and Sign out under Data. Renamed the device key to “Add up my devices” on Mac and iPhone, without changing saved keys or the protocol.

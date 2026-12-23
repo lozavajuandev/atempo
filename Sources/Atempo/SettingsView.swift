@@ -3,7 +3,7 @@ import AppKit
 import AtempoCore
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case focus = "Focus", appearance = "Appearance", tracking = "Tracking", apps = "Apps & sites", data = "Data"
+    case focus = "Focus", work = "Workday", appearance = "Appearance", tracking = "Tracking", apps = "Apps & sites", data = "Data"
     var id: String { rawValue }
 }
 
@@ -22,6 +22,7 @@ struct SettingsView: View {
             Form {
                 switch model.settingsPane {
                 case .focus: focusSettings
+                case .work: WorkSettings()
                 case .appearance: appearanceSettings
                 case .tracking: trackingSettings
                 case .apps: AppRulesView()
@@ -37,7 +38,7 @@ struct SettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This cannot be undone. The current timer ends; sessions overlapping the selected dates are removed as a whole. Export first to keep a copy.")
+            Text("This cannot be undone. The current timer ends; sessions and workdays overlapping the selected dates are removed as a whole. Export first to keep a copy.")
         }
     }
 
@@ -134,7 +135,7 @@ struct SettingsView: View {
         AccountSection(session: model.devices, capture: model.sharedSnapshot).disabled(model.preview && !model.development)
         Section("Local history") {
             Label("Stored on this Mac", systemImage: "internaldrive")
-            Text("App and site history stays on this Mac. Deleting local history leaves previously shared snapshots in place.")
+            Text("App, site and workday history stays on this Mac. Deleting local history leaves previously shared snapshots in place.")
                 .font(.caption).foregroundStyle(AtempoTheme.muted)
             Button("Export CSV…") { model.exportHistory() }.disabled(model.storageFailed)
         }

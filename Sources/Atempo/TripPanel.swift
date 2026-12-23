@@ -42,14 +42,15 @@ struct TripPanel: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(spacing: 8) {
                     TripActions()
-                    if model.breath == nil, model.timer.lunch == nil { LunchButton() }
+                    if model.breath == nil, model.timer.absence == nil { LeaveButton(reason: model.leaving) }
                 }
                 if choosesLength {
                     SessionLengthControl(minutes: Binding(get: { model.preferences.timerConfiguration.focus.minutes }, set: model.setFocus)).font(.callout)
                 }
-                if model.timer.phase == .ready, model.breath == nil, model.timer.lunch == nil, !model.preferences.profiles.isEmpty { ProfileSelectionView(compact: true) }
-                if model.timer.lunch == nil { BlockingLine(compact: true) }
+                if model.timer.phase == .ready, model.breath == nil, model.timer.absence == nil, !model.preferences.profiles.isEmpty { ProfileSelectionView(compact: true) }
+                if model.timer.absence == nil { BlockingLine(compact: true) }
             }.padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 18)
+            if model.preferences.work.enabled { WorkTrip { open(.today) } }
             day
             bar
         }
@@ -59,7 +60,7 @@ struct TripPanel: View {
         .background(AtempoTheme.paper).foregroundStyle(AtempoTheme.ink)
     }
 
-    private var choosesLength: Bool { model.timer.phase == .ready && model.timer.nextKind == .focus && model.breath == nil && model.timer.lunch == nil }
+    private var choosesLength: Bool { model.timer.phase == .ready && model.timer.nextKind == .focus && model.breath == nil && model.timer.absence == nil }
 
     private var day: some View {
         let count = model.today.completedPomodoros
@@ -113,10 +114,10 @@ private struct TripActions: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if model.timer.lunch != nil {
-                action(rhythmText("Ya volví", "I’m back"), "figure.walk", main: true, model.comeBack)
-                action("+15 min") { model.extendLunch(minutes: 15) }
-                    .accessibilityLabel(rhythmText("Quince minutos más de almuerzo", "Fifteen more minutes of lunch"))
+            if model.timer.absence != nil {
+                action(rhythmText("Ya volví", "I’m back"), "figure.walk", main: true) { model.comeBack() }
+                action("+15 min") { model.extendAbsence(minutes: 15) }
+                    .accessibilityLabel(rhythmText("Quince minutos más", "Fifteen more minutes"))
             } else if model.breath != nil {
                 action(rhythmText("Empezar ya", "Start now"), "play.fill", main: true, model.startFocus)
                 action(rhythmText("Cancelar", "Cancel")) { model.cancelBreath() }
@@ -148,17 +149,33 @@ private struct TripActions: View {
     }
 }
 
-/// One click to leave. The time beside it is remembered for the next day.
-private struct LunchButton: View {
+/// The words and the mark of each way to leave.
+extension Absence.Reason {
+    var symbol: String { self == .lunch ? "fork.knife" : "figure.walk.departure" }
+    var action: String { self == .lunch ? rhythmText("Me voy a almorzar", "Going to lunch") : rhythmText("Ponerme AFK", "Go AFK") }
+    var greeting: String { self == .lunch ? rhythmText("Buen provecho", "Enjoy your lunch") : rhythmText("Tómate tu tiempo", "Take your time") }
+    var minutes: WritableKeyPath<Preferences, Int> { self == .lunch ? \.lunchMinutes : \.afkMinutes }
+}
+extension Absence {
+    var spoken: String {
+        reason == .lunch ? rhythmText("Almuerzo hasta las \(back.trip)", "At lunch until \(back.trip)") : rhythmText("AFK hasta las \(back.trip)", "AFK until \(back.trip)")
+    }
+}
+
+/// One click to leave. The time beside it is remembered for the next one.
+private struct LeaveButton: View {
+    let reason: Absence.Reason
     @EnvironmentObject private var model: AppModel
     @State private var hovered = false
+    private var minutes: Int { model.preferences[keyPath: reason.minutes] }
+    private var length: String { reason == .lunch ? rhythmText("Duración del almuerzo", "Lunch length") : rhythmText("Tiempo AFK", "Time AFK") }
 
     var body: some View {
         HStack(spacing: 0) {
-            Button(action: model.leaveForLunch) {
+            Button { model.leave(reason) } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "fork.knife").font(.system(size: 12)).accessibilityHidden(true)
-                    Text(rhythmText("Me voy a almorzar", "Going to lunch"))
+                    Image(systemName: reason.symbol).font(.system(size: 12)).frame(width: 14).accessibilityHidden(true)
+                    Text(reason.action)
                     Spacer(minLength: 0)
                 }.padding(.leading, 14).frame(height: 38).contentShape(Rectangle())
             }
@@ -166,30 +183,37 @@ private struct LunchButton: View {
             .help(rhythmText("Tu sesión espera y nada se registra hasta que vuelvas", "Your session waits and nothing is recorded until you’re back"))
             Rectangle().fill(AtempoTheme.muted.opacity(0.25)).frame(width: 1, height: 16)
             Menu {
-                Picker(rhythmText("Duración del almuerzo", "Lunch length"), selection: Binding(get: { model.preferences.lunchMinutes }, set: { minutes in model.changePreferences { $0.lunchMinutes = minutes } })) {
-                    ForEach(LunchBreak.choices, id: \.self) { Text(focusTime($0)).tag($0) }
+                Picker(length, selection: Binding(get: { minutes }, set: { minutes in model.changePreferences { $0[keyPath: reason.minutes] = minutes } })) {
+                    ForEach(reason.choices, id: \.self) { Text(focusTime($0)).tag($0) }
                 }.pickerStyle(.inline).labelsHidden()
+                // Stepping out in the morning should not use up the day's lunch.
+                if reason == .lunch {
+                    Divider()
+                    Button("\(Absence.Reason.afk.action) · \(focusTime(model.preferences.afkMinutes))") { model.leave(.afk) }
+                }
             } label: {
-                Text(focusTime(model.preferences.lunchMinutes)).monospacedDigit()
+                Text(focusTime(minutes)).monospacedDigit()
             }
             .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 12)
-            .accessibilityLabel(rhythmText("Duración del almuerzo", "Lunch length")).accessibilityValue(focusTime(model.preferences.lunchMinutes))
+            .accessibilityLabel(length).accessibilityValue(focusTime(minutes))
         }
         .font(.system(size: 13, weight: .medium)).foregroundStyle(AtempoTheme.ink)
         .background(hovered ? AtempoTheme.line : AtempoTheme.surface, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
     }
 }
 
-private struct TripActionStyle: ButtonStyle {
+struct TripActionStyle: ButtonStyle {
     let main: Bool
-    func makeBody(configuration: Configuration) -> some View { Face(main: main, configuration: configuration) }
+    var height = 38.0
+    func makeBody(configuration: Configuration) -> some View { Face(main: main, height: height, configuration: configuration) }
     private struct Face: View {
         let main: Bool
+        let height: Double
         let configuration: Configuration
         @State private var hovered = false
         var body: some View {
             configuration.label.font(.system(size: 13, weight: .medium))
-                .padding(.horizontal, 14).frame(height: 38)
+                .padding(.horizontal, 14).frame(height: height)
                 .foregroundStyle(main ? AtempoTheme.onAccent : AtempoTheme.ink)
                 .background(main ? AtempoTheme.ink.opacity(configuration.isPressed ? 0.76 : hovered ? 0.88 : 1)
                                  : configuration.isPressed || hovered ? AtempoTheme.line : AtempoTheme.surface,
@@ -229,12 +253,12 @@ private struct TripScene: View {
 
     private var timer: PomodoroEngine { model.timer }
     private var kind: SessionKind { timer.session?.kind ?? timer.nextKind }
-    private var lunch: LunchBreak? { timer.lunch }
-    private var resting: Bool { kind != .focus && timer.phase != .ready && lunch == nil }
+    private var absence: Absence? { timer.absence }
+    private var resting: Bool { kind != .focus && timer.phase != .ready && absence == nil }
     private var length: TimeInterval { timer.planned(model.preferences.timerConfiguration) }
     /// Nil without a limit. During a pause it is the arrival by going on right now.
     private var arrival: Date? {
-        guard kind == .focus, lunch == nil, let left = model.remaining else { return nil }
+        guard kind == .focus, absence == nil, let left = model.remaining else { return nil }
         return Date().addingTimeInterval(left + Double(pulled * 60))
     }
 
@@ -250,23 +274,23 @@ private struct TripScene: View {
             words
             if model.breath == nil {
                 // Before a break he is still standing beside the flag he reached.
-                if let arrival { flag(arrival) } else if lunch != nil && length > 0 || timer.phase == .ready && kind != .focus { TripFlag(foot: TripMap.point(TripMap.flag), height: 40, wind: 0, live: false) }
+                if let arrival { flag(arrival) } else if absence != nil && length > 0 || timer.phase == .ready && kind != .focus { TripFlag(foot: TripMap.point(TripMap.flag), height: 40, wind: 0, live: false) }
             }
-            if lunch != nil {
+            if absence?.reason == .lunch {
                 TripFire(progress: progress, live: onScreen && !reduceMotion).transition(.opacity)
             }
-            TripWalker(timer: timer, rest: resting, seated: resting || timer.phase == .paused || lunch != nil ? 1 : 0, pace: timer.phase == .running && !resting ? 1 : 0,
+            TripWalker(timer: timer, rest: resting, seated: resting || timer.phase == .paused || absence != nil ? 1 : 0, pace: timer.phase == .running && !resting ? 1 : 0,
                        shift: shift, live: onScreen && !reduceMotion)
-                .animation(reduceMotion ? nil : .smooth(duration: 1.1), value: timer.phase).animation(reduceMotion ? nil : .smooth(duration: 1.1), value: lunch == nil)
-            if !resting, lunch == nil {
+                .animation(reduceMotion ? nil : .smooth(duration: 1.1), value: timer.phase).animation(reduceMotion ? nil : .smooth(duration: 1.1), value: absence == nil)
+            if !resting, absence == nil {
                 walkerButton(progress)
                 if let pointed { TripMarker(progress: pointed, walker: progress, moment: moment(at: pointed), now: Date()) }
             }
         }
         .frame(width: TripMap.size.width, height: TripMap.size.height, alignment: .topLeading)
-        .clipped().contentShape(Rectangle()).animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: lunch == nil)
+        .clipped().contentShape(Rectangle()).animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: absence == nil)
         .onContinuousHover { phase in
-            guard case .active(let location) = phase, !resting, lunch == nil, model.breath == nil, pulled == 0 else { pointed = nil; return }
+            guard case .active(let location) = phase, !resting, absence == nil, model.breath == nil, pulled == 0 else { pointed = nil; return }
             pointed = TripMap.progress(at: location)
         }
         .background(OnScreen { onScreen = $0 })
@@ -279,7 +303,7 @@ private struct TripScene: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 heading
                 Spacer(minLength: 0)
-                if lunch == nil, timer.rounds > 0 || timer.phase == .ready && model.preferences.timerConfiguration.rounds > 0 { stage }
+                if absence == nil, timer.rounds > 0 || timer.phase == .ready && model.preferences.timerConfiguration.rounds > 0 { stage }
             }
             if let breath = model.breath {
                 BreathCue(start: breath, height: 70, font: AtempoTheme.heading(21), alignment: .leading).padding(.top, 2)
@@ -293,8 +317,9 @@ private struct TripScene: View {
                     .padding(.top, -3)
             }
             Spacer(minLength: 0)
-            if let lunch {
-                Text(rhythmText("\(focusTime(lunch.away(at: Date()).minutes)) de almuerzo", "\(focusTime(lunch.away(at: Date()).minutes)) of lunch"))
+            if let absence {
+                let away = focusTime(absence.away(at: Date()).minutes)
+                Text(absence.reason == .lunch ? rhythmText("\(away) de almuerzo", "\(away) of lunch") : "\(away) AFK")
                     .font(.caption).monospacedDigit().foregroundStyle(AtempoTheme.muted)
             } else if timer.phase != .ready, model.breath == nil, timer.elapsed(at: model.monotonic) >= 60 {
                 let walked = focusTime(timer.elapsed(at: model.monotonic).minutes)
@@ -306,7 +331,7 @@ private struct TripScene: View {
         .frame(width: TripMap.size.width, height: TripMap.size.height, alignment: .topLeading)
     }
     @ViewBuilder private var heading: some View {
-        if model.preferences.taskEnabled, timer.phase == .ready, kind == .focus, model.breath == nil, lunch == nil {
+        if model.preferences.taskEnabled, timer.phase == .ready, kind == .focus, model.breath == nil, absence == nil {
             TextField(rhythmText("¿Qué vas a hacer?", "What will you work on?"), text: $model.task)
                 .textFieldStyle(.plain).font(AtempoTheme.heading(18)).padding(.bottom, 4)
                 .overlay(alignment: .bottom) { Rectangle().fill(AtempoTheme.line).frame(height: 1) }
@@ -316,7 +341,7 @@ private struct TripScene: View {
         }
     }
     private var title: String {
-        if lunch != nil { return rhythmText("Buen provecho", "Enjoy your lunch") }
+        if let absence { return absence.reason.greeting }
         if kind != .focus { return kind == .longBreak ? rhythmText("Descanso largo", "Long break") : rhythmText("Descanso corto", "Short break") }
         if model.preferences.taskEnabled, !model.task.isEmpty { return model.task }
         let profile = timer.session == nil ? model.preferences.selectedProfile : timer.session?.profile
@@ -333,12 +358,12 @@ private struct TripScene: View {
         }.fixedSize()
     }
     private var clock: String {
-        if let lunch { return lunch.back.trip }
+        if let absence { return absence.back.trip }
         guard let left = model.remaining else { return model.timerLabel }
         return ceil(left + Double(pulled * 60)).clock
     }
     private var state: String {
-        if let lunch { return lunch.isOver(at: Date()) ? rhythmText("¿ya volviste?", "are you back?") : rhythmText("hora de volver", "back by then") }
+        if let absence { return absence.isOver(at: Date()) ? rhythmText("¿ya volviste?", "are you back?") : rhythmText("hora de volver", "back by then") }
         switch (timer.phase, kind) {
         case (.paused, _): return rhythmText("en pausa", "paused")
         case (.ready, .focus): return rhythmText("listo para salir", "ready to go")
@@ -350,7 +375,7 @@ private struct TripScene: View {
         }
     }
     private var spoken: String {
-        if let lunch { return rhythmText("Almuerzo hasta las \(lunch.back.trip)", "At lunch until \(lunch.back.trip)") }
+        if let absence { return absence.spoken }
         guard let left = model.remaining else {
             let minutes = timer.elapsed(at: model.monotonic).minutes
             return rhythmText("\(minutes) minutos de foco, sin límite", "\(minutes) minutes of focus, no limit")

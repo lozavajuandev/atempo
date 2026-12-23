@@ -7,7 +7,8 @@ final class PreferencesTests: XCTestCase {
         let data = Data("{\"timer\":{\"focus\":3000,\"shortBreak\":600,\"longBreak\":1200},\"idleMinutes\":9,\"soundEnabled\":true,\"trackingEnabled\":true,\"onboardingCompleted\":true,\"enabledBrowsers\":[\"com.apple.Safari\"],\"rules\":[]}".utf8)
         let settings = try JSONDecoder().decode(Preferences.self, from: data)
         XCTAssertEqual(settings.schemaVersion, 2)
-        XCTAssertEqual(settings.lunchMinutes, 60)
+        XCTAssertEqual(settings.lunchMinutes, 60); XCTAssertEqual(settings.afkMinutes, 15)
+        XCTAssertFalse(settings.work.enabled); XCTAssertNil(settings.workSkipped)
         XCTAssertEqual(settings.appearance, .system)
         XCTAssertTrue(settings.showInDock)
         XCTAssertEqual(settings.desktopWidget, .off)
@@ -56,7 +57,13 @@ final class PreferencesTests: XCTestCase {
         XCTAssertFalse(settings.trackingEnabled); XCTAssertEqual(settings.timer.focus, 1500)
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data("{\"schemaVersion\":99}".utf8)))
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data("{\"lunchMinutes\":0}".utf8)))
+        XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data("{\"afkMinutes\":0}".utf8)))
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: Data("{\"trackingEnabled\":\"yes\"}".utf8)))
+        var nights = Preferences(); nights.work = WorkSchedule(enabled: true, days: [2: WorkHours(start: 1320, end: 360)]); nights.workSkipped = Date(timeIntervalSince1970: 1_700_000_000)
+        let kept = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(nights))
+        XCTAssertEqual(kept.work, nights.work); XCTAssertEqual(kept.workSkipped, nights.workSkipped)
+        nights.work.days = [9: WorkHours()]
+        XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(nights)))
         var invalid = Preferences(); invalid.profiles = [FocusProfile(name: "")]
         XCTAssertThrowsError(try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(invalid)))
     }

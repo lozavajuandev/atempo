@@ -99,7 +99,7 @@ struct RestScene: View {
         var planned: TimeInterval = 0
         var round = 0, rounds = 0, count = 0
         var postpones = false
-        var lunch: LunchBreak?
+        var absence: Absence?
         /// A focus session waits for the person to come back.
         var paused = false
         /// What it still needs. Nil without a limit.
@@ -109,8 +109,8 @@ struct RestScene: View {
     private var shown: Shown {
         guard let stage = model.rest else { return held }
         let timer = model.timer
-        if let lunch = timer.lunch {
-            return Shown(stage: stage, start: lunch.start, planned: lunch.planned, lunch: lunch,
+        if let absence = timer.absence {
+            return Shown(stage: stage, start: absence.start, planned: absence.planned, absence: absence,
                          paused: timer.phase == .paused, remaining: model.remaining)
         }
         guard case .sample(let date) = stage else {
@@ -123,8 +123,8 @@ struct RestScene: View {
     }
     private func hold() { if model.rest != nil { held = shown } }
 
-    /// Lunch is over by the clock, but nobody has said they are back.
-    private var called: Bool { shown.stage == .lunch && shown.lunch?.isOver(at: max(Date(), model.now)) == true }
+    /// The time away is over by the clock, but nobody has said they are back.
+    private var called: Bool { shown.stage == .away && shown.absence?.isOver(at: max(Date(), model.now)) == true }
     private var ready: Bool { shown.stage == .ready || shown.stage == .back || called }
     private var sample: Bool { if case .sample = shown.stage { true } else { false } }
     private var kind: SessionKind { shown.kind }
@@ -159,9 +159,9 @@ struct RestScene: View {
             RestStone(x: RestWalk.stop, terrainSize: ground.size).frame(width: side, height: side * 1.4)
                 .position(x: ground.minX + ground.width * RestWalk.stop,
                           y: ground.minY + ground.height * AscentTrail.altitudeY(RestWalk.stop) - side * 0.4)
-            if let lunch = shown.lunch { fire(ground, since: lunch.start).opacity(ready ? 0 : 1).animation(.easeOut(duration: 1.2), value: ready).transition(.opacity) }
+            if let absence = shown.absence, absence.reason == .lunch { fire(ground, since: absence.start).opacity(ready ? 0 : 1).animation(.easeOut(duration: 1.2), value: ready).transition(.opacity) }
             walker(ground)
-        }.animation(.easeOut(duration: 1.2), value: shown.lunch == nil).accessibilityHidden(true).allowsHitTesting(false)
+        }.animation(.easeOut(duration: 1.2), value: shown.absence == nil).accessibilityHidden(true).allowsHitTesting(false)
     }
     private func fire(_ ground: CGRect, since start: Date) -> some View {
         let side = ground.width * RestWalk.scale, x = RestWalk.stop + Campfire.distance / 100 * RestWalk.scale
@@ -195,10 +195,10 @@ struct RestScene: View {
         ZStack(alignment: .leading) {
             if let breath = shown.breath { breathing(breath, height) }
             else if ready { goingOn(height) }
-            else if let lunch = shown.lunch { eating(lunch, height) }
+            else if let absence = shown.absence { away(absence, height) }
             else { resting(height) }
         }
-        .animation(.easeInOut(duration: 0.7), value: ready).animation(.easeInOut(duration: 0.7), value: shown.lunch == nil).animation(.easeInOut(duration: 0.7), value: shown.breath)
+        .animation(.easeInOut(duration: 0.7), value: ready).animation(.easeInOut(duration: 0.7), value: shown.absence == nil).animation(.easeInOut(duration: 0.7), value: shown.breath)
     }
     private func size(_ base: CGFloat, _ height: CGFloat) -> CGFloat { base * min(1.25, max(0.72, height / 980)) }
     private func text(_ base: CGFloat, _ height: CGFloat) -> Font { .system(size: base * min(1.25, max(1, height / 980))) }
@@ -225,8 +225,16 @@ struct RestScene: View {
                         quiet(rhythmText("5 min más de foco", "5 more minutes of focus")) { model.postponeRest(minutes: 5) }
                     }
                     quiet(rhythmText("Saltar el descanso", "Skip the break"), action: model.skipRest)
-                    quiet(rhythmText("Almorzar", "Lunch"), action: model.leaveForLunch)
-                        .help(rhythmText("Este descanso se convierte en tu almuerzo", "This break becomes your lunch"))
+                    if model.workIsOver {
+                        quiet("Check out") { model.checkOut() }
+                            .help(rhythmText("Tu horario de hoy ya terminó", "Your hours for today are over"))
+                    } else if model.leaving == .lunch {
+                        quiet(rhythmText("Almorzar", "Lunch")) { model.leave(.lunch) }
+                            .help(rhythmText("Este descanso se convierte en tu almuerzo", "This break becomes your lunch"))
+                    } else {
+                        quiet(Absence.Reason.afk.action) { model.leave(.afk) }
+                            .help(rhythmText("Este descanso dura hasta que vuelvas", "This break lasts until you’re back"))
+                    }
                     quiet(rhythmText("Ocultar", "Hide"), action: model.hideRest)
                         .help(rhythmText("El descanso sigue en la barra de menú", "The break goes on in the menu bar"))
                 }
@@ -236,8 +244,7 @@ struct RestScene: View {
 
     private func goingOn(_ height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(called ? rhythmText("El almuerzo terminó", "Lunch is over") : shown.stage == .back ? rhythmText("Ya estás de vuelta", "You’re back")
-                 : rhythmText("El descanso terminó", "Your break is over")).font(text(15, height)).foregroundStyle(AtempoTheme.muted)
+            Text(over).font(text(15, height)).foregroundStyle(AtempoTheme.muted)
             Text(called ? rhythmText("¿Ya volviste?", "Are you back?") : rhythmText("Cuando quieras, seguimos.", "Ready when you are.")).font(AtempoTheme.heading(size(58, height))).tracking(-1.2)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
                 .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
@@ -252,28 +259,28 @@ struct RestScene: View {
     }
 
     /// A time to be back instead of a countdown: nobody eats well against the clock.
-    private func eating(_ lunch: LunchBreak, _ height: CGFloat) -> some View {
+    private func away(_ absence: Absence, _ height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(rhythmText("Almuerzo", "Lunch")).font(text(15, height)).foregroundStyle(AtempoTheme.muted)
-            Text(rhythmText("Buen provecho.", "Enjoy your lunch.")).font(AtempoTheme.heading(size(58, height))).tracking(-1.2)
+            Text(absence.reason == .lunch ? rhythmText("Almuerzo", "Lunch") : "AFK").font(text(15, height)).foregroundStyle(AtempoTheme.muted)
+            Text(absence.reason.greeting + ".").font(AtempoTheme.heading(size(58, height))).tracking(-1.2)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
                 .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
             Text(shown.paused ? waiting : rhythmText("Nada empieza hasta que vuelvas.", "Nothing starts until you’re back."))
                 .font(text(18, height)).lineSpacing(4).foregroundStyle(AtempoTheme.muted)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
             HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text(lunch.back.trip).font(.system(size: size(92, height), weight: .light)).monospacedDigit().tracking(-2.5)
+                Text(absence.back.trip).font(.system(size: size(92, height), weight: .light)).monospacedDigit().tracking(-2.5)
                 Text(rhythmText("hora de volver", "back by then")).font(text(18, height)).foregroundStyle(AtempoTheme.muted)
             }.padding(.top, size(26, height)).accessibilityElement(children: .combine)
             HStack(spacing: 26) {
-                prominent(rhythmText("Ya volví", "I’m back"), action: model.comeBack)
+                prominent(rhythmText("Ya volví", "I’m back")) { model.comeBack() }
                 more
                 quiet(rhythmText("Ocultar", "Hide"), action: model.hideRest)
-                    .help(rhythmText("El almuerzo sigue en la barra de menú", "Lunch goes on in the menu bar"))
+                    .help(rhythmText("La hora de volver sigue en la barra de menú", "The time to be back stays in the menu bar"))
             }.padding(.top, size(20, height))
         }.buttonStyle(.plain).transition(.opacity)
     }
-    private var more: some View { quiet(rhythmText("15 min más", "15 more minutes")) { model.extendLunch(minutes: 15) } }
+    private var more: some View { quiet(rhythmText("15 min más", "15 more minutes")) { model.extendAbsence(minutes: 15) } }
     private var waiting: String {
         guard let left = shown.remaining else { return rhythmText("Tu sesión te espera donde la dejaste.", "Your session is waiting where you left it.") }
         let time = focusTime(max(1, Int(ceil(left / 60))))
@@ -326,6 +333,11 @@ struct RestScene: View {
             rhythmText("Estira las manos, el cuello y la espalda.", "Stretch your hands, neck and back.")
         ]
         return ideas[max(0, shown.count - 1) % ideas.count]
+    }
+    private var over: String {
+        if shown.stage == .back { return rhythmText("Ya estás de vuelta", "You’re back") }
+        guard called else { return rhythmText("El descanso terminó", "Your break is over") }
+        return shown.absence?.reason == .lunch ? rhythmText("El almuerzo terminó", "Lunch is over") : rhythmText("Se cumplió la hora", "Time’s up")
     }
     private var next: String {
         if shown.paused { return waiting }

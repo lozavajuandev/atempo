@@ -29,6 +29,7 @@ The [iPhone prototype](Mobile/README.md) keeps its timer history in local prefer
 - Start/end timestamps for foreground activity.
 - Pomodoro kind, configured duration, running segments, completion state, and recovery checkpoint.
 - User-created local focus profile names, timer presets, and the profile snapshot attached to a session. Deleting a preset preserves its historical session snapshots; history deletion removes those sessions.
+- On Mac, if you turn it on, your working hours and each workday: check in, check out, the start and end of lunch and time AFK, and when the Mac was last used that day. They are excluded from shared snapshots, widgets and the Sielio account.
 - Locally configured categories, exclusions, and preferences.
 - On Mac, the bundle identifier and name of each app you choose to block. They stay in this Mac’s settings and are excluded from history, exports, widgets and shared snapshots. Attempts to open a blocked app are not recorded.
 
@@ -50,6 +51,6 @@ Private windows cannot be reliably recognized through all three browser scriptin
 
 ## Retention and deletion
 
-History remains on your Mac until you delete it in Settings. Date-range deletion trims activity intervals to preserve time outside the range and removes timer sessions overlapping the range as a whole. Deletion ends the current timer and resets the four-session cycle. Filesystem backups and previously exported CSVs are outside the app's deletion controls. The local database relies on macOS file protections; it is not separately encrypted.
+History remains on your Mac until you delete it in Settings. Date-range deletion trims activity intervals to preserve time outside the range and removes timer sessions and workdays overlapping the range as a whole. Deletion ends the current timer and resets the four-session cycle. Filesystem backups and previously exported CSVs are outside the app's deletion controls. The local database relies on macOS file protections; it is not separately encrypted.
 
 Crash recovery resumes from the last persisted checkpoint, at most approximately 15 seconds old. An interrupted timer restores paused. No activity is inferred while the app is closed. Idle classification is a heuristic based on input inactivity: passive reading/video/calls may become idle after the configured threshold.

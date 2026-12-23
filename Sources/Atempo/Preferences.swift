@@ -73,12 +73,16 @@ struct Preferences: Codable {
     var timerConfiguration: TimerConfiguration { selectedProfile?.timer ?? timer }
     static let key = "Atempo.preferences.v1"
     init() {}
-    /// The length last chosen beside the lunch button.
+    /// The lengths last chosen beside the button to leave.
     var lunchMinutes = 60
+    var afkMinutes = 15
+    var work = WorkSchedule()
+    /// The start of the hours someone said they were not working, so nobody asks twice.
+    var workSkipped: Date?
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, timer, idleMinutes, soundEnabled, trackingEnabled, onboardingCompleted, enabledBrowsers, rules
         case profiles, selectedProfileID, showInDock, desktopWidget, appearance, dailyFocusMinutes, dailyFocusChanged
-        case guidedStart, taskEnabled, task, rest, lunchMinutes, blocking, sites
+        case guidedStart, taskEnabled, task, rest, lunchMinutes, afkMinutes, work, workSkipped, blocking, sites
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -101,6 +105,9 @@ struct Preferences: Codable {
         task = try values.decodeIfPresent(String.self, forKey: .task) ?? ""
         rest = try values.decodeIfPresent(RestPlan.self, forKey: .rest) ?? RestPlan()
         lunchMinutes = try values.decodeIfPresent(Int.self, forKey: .lunchMinutes) ?? 60
+        afkMinutes = try values.decodeIfPresent(Int.self, forKey: .afkMinutes) ?? 15
+        work = try values.decodeIfPresent(WorkSchedule.self, forKey: .work) ?? WorkSchedule()
+        workSkipped = try values.decodeIfPresent(Date.self, forKey: .workSkipped)
         blocking = try values.decodeIfPresent(BlockList.self, forKey: .blocking) ?? BlockList()
         sites = try values.decodeIfPresent(SiteBlockList.self, forKey: .sites) ?? SiteBlockList()
         guard sites.domains.allSatisfy({ SiteBlockList.domain($0) == $0 }) else {
@@ -111,7 +118,7 @@ struct Preferences: Codable {
         profiles = try values.decodeIfPresent([FocusProfile].self, forKey: .profiles) ?? []
         selectedProfileID = try values.decodeIfPresent(UUID.self, forKey: .selectedProfileID)
         guard DailyGoal.isValid(dailyFocusMinutes), timer.focus.isFinite, timer.focus >= 0, timer.shortBreak.isFinite, timer.shortBreak > 0,
-              timer.longBreak.isFinite, timer.longBreak > 0, TimerConfiguration.roundRange.contains(timer.rounds), rest.isValid, LunchBreak.range.contains(lunchMinutes), (1...30).contains(idleMinutes),
+              timer.longBreak.isFinite, timer.longBreak > 0, TimerConfiguration.roundRange.contains(timer.rounds), rest.isValid, Absence.range.contains(lunchMinutes), Absence.range.contains(afkMinutes), work.isValid, (1...30).contains(idleMinutes),
               profiles.allSatisfy(\.isValid), Set(profiles.map(\.id)).count == profiles.count,
               selectedProfileID == nil || selectedProfile != nil else {
             throw DecodingError.dataCorruptedError(forKey: .profiles, in: values, debugDescription: "Invalid focus profiles. Existing settings were not replaced.")

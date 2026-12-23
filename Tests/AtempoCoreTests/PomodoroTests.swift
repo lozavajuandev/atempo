@@ -41,18 +41,18 @@ final class PomodoroTests: XCTestCase {
         let config = TimerConfiguration(focus: 1500, shortBreak: 300, longBreak: 900, rounds: 3)
         var timer = PomodoroEngine()
         timer.start(configuration: config, at: start, monotonic: 0)
-        XCTAssertNil(timer.leave(for: 3600, at: start.addingTimeInterval(600), monotonic: 600))
+        XCTAssertNil(timer.leave(.lunch, for: 3600, at: start.addingTimeInterval(600), monotonic: 600))
         XCTAssertEqual(timer.phase, .paused)
-        XCTAssertEqual(timer.lunch?.back, start.addingTimeInterval(4200))
-        timer.leave(for: 60, at: start.addingTimeInterval(700), monotonic: 700)
-        XCTAssertEqual(timer.lunch?.planned, 3600, "Leaving twice changes nothing")
+        XCTAssertEqual(timer.absence?.back, start.addingTimeInterval(4200))
+        timer.leave(.lunch, for: 60, at: start.addingTimeInterval(700), monotonic: 700)
+        XCTAssertEqual(timer.absence?.planned, 3600, "Leaving twice changes nothing")
 
         // It survives a restart and follows the clock while the Mac sleeps.
         let data = try JSONEncoder().encode(timer.snapshot(at: start.addingTimeInterval(700), monotonic: 700))
         var restored = PomodoroEngine(snapshot: try JSONDecoder().decode(TimerSnapshot.self, from: data))
-        XCTAssertEqual(restored.lunch, timer.lunch)
-        XCTAssertEqual(restored.lunch?.isOver(at: start.addingTimeInterval(4199)), false)
-        XCTAssertEqual(restored.lunch?.isOver(at: start.addingTimeInterval(4200)), true)
+        XCTAssertEqual(restored.absence, timer.absence)
+        XCTAssertEqual(restored.absence?.isOver(at: start.addingTimeInterval(4199)), false)
+        XCTAssertEqual(restored.absence?.isOver(at: start.addingTimeInterval(4200)), true)
 
         XCTAssertNotNil(restored.comeBack(at: start.addingTimeInterval(4300), configuration: config))
         XCTAssertNil(restored.comeBack(at: start.addingTimeInterval(4301), configuration: config))
@@ -73,7 +73,7 @@ final class PomodoroTests: XCTestCase {
         }
         for (sessions, away, next, round) in [(1, 60.0, SessionKind.shortBreak, 1), (1, 300, .focus, 1), (1, 900, .focus, 0), (2, 300, .longBreak, 2), (2, 900, .focus, 0)] {
             var timer = afterFocus(sessions)
-            timer.leave(for: 3600, at: start, monotonic: 0)
+            timer.leave(.lunch, for: 3600, at: start, monotonic: 0)
             timer.comeBack(at: start.addingTimeInterval(away), configuration: config)
             XCTAssertEqual(timer.nextKind, next, "\(sessions) sessions, \(away) seconds")
             XCTAssertEqual(timer.round, round)
@@ -81,25 +81,62 @@ final class PomodoroTests: XCTestCase {
         // A break already under way becomes lunch.
         var timer = afterFocus(1)
         timer.start(configuration: config, at: start, monotonic: 0)
-        let cut = timer.leave(for: 1800, at: start.addingTimeInterval(20), monotonic: 20)
+        let cut = timer.leave(.lunch, for: 1800, at: start.addingTimeInterval(20), monotonic: 20)
         XCTAssertEqual(cut?.kind, .shortBreak)
         XCTAssertEqual(cut?.completed, false)
         XCTAssertEqual(timer.phase, .ready)
         // Starting focus from anywhere means the person is back.
         timer.start(kind: .focus, configuration: config, at: start.addingTimeInterval(30), monotonic: 30)
-        XCTAssertNil(timer.lunch)
+        XCTAssertNil(timer.absence)
     }
     func testMoreLunchCountsFromNowAndAForgottenOneEnds() {
         var timer = PomodoroEngine()
-        timer.extendLunch(by: 900, at: start)
-        XCTAssertNil(timer.lunch)
-        timer.leave(for: 1800, at: start, monotonic: 0)
-        timer.extendLunch(by: 900, at: start.addingTimeInterval(60))
-        XCTAssertEqual(timer.lunch?.planned, 2700)
-        timer.extendLunch(by: 900, at: start.addingTimeInterval(3600))
-        XCTAssertEqual(timer.lunch?.back, start.addingTimeInterval(4500), "Late already, so it counts from now")
-        XCTAssertEqual(timer.lunch?.isForgotten(at: start.addingTimeInterval(4 * 3600 - 1)), false)
-        XCTAssertEqual(timer.lunch?.isForgotten(at: start.addingTimeInterval(4 * 3600)), true)
+        timer.extendAbsence(by: 900, at: start)
+        XCTAssertNil(timer.absence)
+        timer.leave(.lunch, for: 1800, at: start, monotonic: 0)
+        timer.extendAbsence(by: 900, at: start.addingTimeInterval(60))
+        XCTAssertEqual(timer.absence?.planned, 2700)
+        timer.extendAbsence(by: 900, at: start.addingTimeInterval(3600))
+        XCTAssertEqual(timer.absence?.back, start.addingTimeInterval(4500), "Late already, so it counts from now")
+        XCTAssertEqual(timer.absence?.isForgotten(at: start.addingTimeInterval(4 * 3600 - 1)), false)
+        XCTAssertEqual(timer.absence?.isForgotten(at: start.addingTimeInterval(4 * 3600)), true)
+    }
+    func testLunchHappensOnceADay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Bogota"))
+        let noon = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 12)))
+        func after(_ reason: Absence.Reason, minutes: Double) -> PomodoroEngine {
+            var timer = PomodoroEngine()
+            timer.leave(reason, for: 3600, at: noon, monotonic: 0)
+            XCTAssertFalse(timer.hadLunch(on: noon, calendar: calendar), "Still eating")
+            timer.comeBack(at: noon.addingTimeInterval(minutes * 60), configuration: config)
+            return timer
+        }
+        XCTAssertFalse(after(.afk, minutes: 60).hadLunch(on: noon, calendar: calendar))
+        XCTAssertFalse(after(.lunch, minutes: 9).hadLunch(on: noon, calendar: calendar), "A wrong click is not lunch")
+        XCTAssertTrue(after(.lunch, minutes: 10).hadLunch(on: noon, calendar: calendar))
+
+        // It survives a restart and other absences, until the next day.
+        var timer = after(.lunch, minutes: 45)
+        timer.leave(.afk, for: 900, at: noon.addingTimeInterval(7200), monotonic: 0)
+        let data = try JSONEncoder().encode(timer.snapshot(at: noon.addingTimeInterval(7200), monotonic: 0))
+        var restored = PomodoroEngine(snapshot: try JSONDecoder().decode(TimerSnapshot.self, from: data))
+        XCTAssertEqual(restored.absence?.reason, .afk)
+        restored.comeBack(at: noon.addingTimeInterval(8000), configuration: config)
+        XCTAssertTrue(restored.hadLunch(on: noon.addingTimeInterval(12 * 3600 - 1), calendar: calendar))
+        XCTAssertFalse(restored.hadLunch(on: noon.addingTimeInterval(12 * 3600), calendar: calendar))
+
+        // Starting focus without saying so also ends lunch.
+        var hurried = PomodoroEngine()
+        hurried.leave(.lunch, for: 3600, at: noon, monotonic: 0)
+        hurried.start(configuration: config, at: noon.addingTimeInterval(1800), monotonic: 1800)
+        XCTAssertTrue(hurried.hadLunch(on: noon, calendar: calendar))
+    }
+    func testALunchSavedBeforeOtherAbsencesIsStillLunch() throws {
+        let data = Data("{\"completedFocusCount\":2,\"nextKind\":\"focus\",\"lunch\":{\"start\":0,\"planned\":2700}}".utf8)
+        let timer = PomodoroEngine(snapshot: try JSONDecoder().decode(TimerSnapshot.self, from: data))
+        XCTAssertEqual(timer.absence, Absence(.lunch, start: Date(timeIntervalSinceReferenceDate: 0), planned: 2700))
+        XCTAssertNil(timer.lastLunch)
     }
     func testLongBreakEveryFourCompletedFocusSessions() {
         var timer = PomodoroEngine()

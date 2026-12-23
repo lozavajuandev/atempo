@@ -6,6 +6,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 
 ### Changed
 
+- 2026-12-22 — Lunch is offered once a day on Mac. After it, the same button, the break screen and ⌘⇧L offer **Go AFK** until the next day, for 5 to 60 minutes. It holds the session like lunch does and asks when the time passes, without the fire. Before lunch, AFK is in the menu beside the button, so stepping out does not use up the day’s lunch. Coming back within ten minutes does not count as lunch. Only the start of the latest lunch is kept, on this Mac.
+
 - 2026-12-22 — The menu bar panel is now the walker’s trip. The mountain fills its width and the trail replaces the progress bar: footprints behind him, or plain marks when app time is not recorded, and the way ahead in dots. The flag past the summit shows the time you arrive. Pull it to add five minutes at a time, or to choose the length before starting. Point at the trail to see the time of day at any point, with pauses left out. Click the walker to pause: he sits on a stone and the flag drops, then he gets up and goes on. **+5 min** does the same as the flag. The panel is now in Spanish and English, and it stops drawing when closed.
 
 - The hiker has a new look everywhere he appears, on Mac, iPhone and the widget: one plain silhouette with a brimmed hat, a pole and a bright pack, the same color as his footprints and the flag. His feet land heel first and stay planted, his knees bend with the slope and he plants the pole with each stride. He is also larger beside the timer.
@@ -21,6 +23,8 @@ All notable changes are recorded here. Dates use YYYY-MM-DD.
 - Renamed the Mac, widget and iPhone interfaces to Sielio Focus. Existing preferences, activity history, app groups and bundle identifiers keep their original keys.
 
 ### Added
+
+- 2026-12-23 — Set your working hours for each day of the week on Mac and check in and out. Turn it on under **Settings → Workday**. When your hours start, a small panel at the top of the display asks if you are starting. When they end, it asks if you are done, or gives you 30 more minutes. It never interrupts focus, and a break offers **Check out** once your hours are over. Said late, it can use the time that was set. The menu panel and Today show how long you have worked, without lunch or time AFK. **Reports** lists every workday, where you can correct times or add one, and **Export CSV** includes them. If you forget to check out, the day ends when the Mac was last used, marked as a guess until you review it. Checking out also ends the session in progress. Workdays stay on this Mac. ⌘⇧I checks in and out.
 
 - 2026-12-22 — Create a Sielio account or sign in from the foot of the sidebar on Mac, for now with Google. It is the same account as in Calendar, optional, and carries only a name and an email. Manage it or sign out under Settings → Data. What was called “Sielio account” is now **Add up my devices**: it keeps its own private key, its saved copies and its server, and the account never sees it.
 

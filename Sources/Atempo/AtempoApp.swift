@@ -50,9 +50,14 @@ import AppKit
                     if model.timer.phase == .paused { model.resume() } else { model.pause() }
                 }.keyboardShortcut("p", modifiers: [.command, .shift])
                 .disabled(model.timer.phase == .ready)
-                Button(model.timer.lunch == nil ? rhythmText("Me voy a almorzar", "Going to Lunch") : rhythmText("Ya volví del almuerzo", "Back from Lunch")) {
-                    if model.timer.lunch == nil { model.leaveForLunch() } else { model.comeBack() }
+                Button(model.timer.absence == nil ? model.leaving.action : rhythmText("Ya volví", "I’m Back")) {
+                    if model.timer.absence == nil { model.leave(model.leaving) } else { model.comeBack() }
                 }.keyboardShortcut("l", modifiers: [.command, .shift])
+                if model.preferences.work.enabled {
+                    Button(model.work.current == nil ? "Check In" : "Check Out") {
+                        if model.work.current == nil { model.checkIn() } else { model.checkOut() }
+                    }.keyboardShortcut("i", modifiers: [.command, .shift])
+                }
             }
         }
         #if !ATEMPO_DEV
@@ -62,11 +67,11 @@ import AppKit
         } label: {
             HStack(spacing: 5) {
                 Image(nsImage: AtempoMark.menuImage).renderingMode(.template)
-                if let lunch = model.timer.lunch {
-                    Image(systemName: "fork.knife")
-                    Text(lunch.back.trip).monospacedDigit()
+                if let absence = model.timer.absence {
+                    Image(systemName: absence.reason.symbol)
+                    Text(absence.back.trip).monospacedDigit()
                 } else if model.timer.phase != .ready { Text(model.timerLabel).monospacedDigit() }
-            }.accessibilityLabel(model.timer.lunch.map { rhythmText("Sielio Focus, almuerzo hasta las \($0.back.trip)", "Sielio Focus, at lunch until \($0.back.trip)") }
+            }.accessibilityLabel(model.timer.absence.map { "Sielio Focus, \($0.spoken)" }
                 ?? "Sielio Focus, \(model.timer.phase == .ready ? "ready" : model.menuLabel)")
         }
         .menuBarExtraStyle(.window)
