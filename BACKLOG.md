@@ -62,7 +62,7 @@
 - [x] Deployed to `focus-sync.sielio.workers.dev`. The contract and the Swift client’s account tests passed against the public address, and it is now the default server in both apps.
 - [x] Security review on 2026-12-23, by the agent in charge and by a second one that saw neither its notes nor its findings. No way was found to read, change or delete someone else’s time, and there are no secrets in the repository. It led to counting IPv6 networks, a ceiling of 1,700 copies that never stops the devices already in, weekly expiry, a cap on what the app reads, the hardened runtime on local builds and honest keychain messages.
 - [x] 150 tests passed, and the contract on both servers. The limits, the ceiling, the expiry, the cap on answers and the keychain messages have tests that failed before the change. On a local copy: a database with 80 accounts and 120 copies kept everything after the migration and the version in use kept working with it, 520 new devices racing for 200 places got exactly 200, and 1,700 copies of the largest size take 447 of the 500 MB. Tried the keychain code between two builds in a temporary keychain, a slow answer against the time limit, and the preview against a library that tries to load itself: it entered the old build and not the new one.
-- [ ] Deploy the reviewed server with `npm run deploy`, which applies the migration first.
+- [x] Deployed the reviewed server on 2026-12-23, migration first. The contract passed against the public address and left no accounts or copies behind.
 - [ ] Before announcing it: the paid Cloudflare plan with a spending limit, an address of our own, and a decision on key rotation and recovery.
 
 ## Session lengths — 2026-12-22
