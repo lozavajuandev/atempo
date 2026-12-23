@@ -3,9 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 app="$1"
 identity="${ATEMPO_SIGN_IDENTITY:--}"
-args=(--force --sign "$identity")
+# A local build needs the hardened runtime too. Without it any program can load its own code into the app.
+args=(--force --sign "$identity" --options runtime)
 if [[ "$identity" != "-" ]]; then
-    args+=(--options runtime --timestamp)
+    args+=(--timestamp)
     if [[ ! "${ATEMPO_TEAM_ID:-}" =~ ^[A-Z0-9]{10}$ ]]; then
         echo 'Set ATEMPO_TEAM_ID to the signing team for the shared timer.' >&2
         exit 1

@@ -106,4 +106,4 @@ Para probarlo, abre Terminal en la carpeta del proyecto con macOS 14 o posterior
 - [RESEARCH.md](RESEARCH.md), [ROADMAP.md](ROADMAP.md): Spanish competitive research and proposed improvement plan; future features are not implemented yet.
 - [BACKLOG.md](BACKLOG.md), [CHANGELOG.md](CHANGELOG.md): work status and release notes.
 
-Manual release checks are intentionally tracked separately from automated evidence. Mac tracking remains local by default. There is no hosted sync service, AI classification or imported Apple Screen Time history.
+Manual release checks are intentionally tracked separately from automated evidence. Mac tracking remains local by default. There is no AI classification or imported Apple Screen Time history.

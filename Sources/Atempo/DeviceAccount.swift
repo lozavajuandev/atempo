@@ -3,7 +3,7 @@ import Foundation
 import AtempoCore
 
 enum AccountError: LocalizedError {
-    case address, key, denied, invalid, unavailable, limit, rejected, vault, busy
+    case address, key, denied, invalid, unavailable, limit, rejected, vault, leftover, busy
     var errorDescription: String? {
         switch self {
         case .address: return rhythmText("Usa una dirección HTTPS o una dirección local de desarrollo.", "Use an HTTPS server address or a local development address.")
@@ -15,19 +15,37 @@ enum AccountError: LocalizedError {
         case .busy: return rhythmText("El servidor está ocupado. Se intentará de nuevo en unos minutos.", "The server is busy. It will try again in a few minutes.")
         case .rejected: return rhythmText("El servidor no pudo completar la petición. Inténtalo de nuevo.", "The server couldn’t complete the request. Please try again.")
         case .vault: return rhythmText("No se pudo usar el llavero. Vuelve a entrar.", "Couldn’t use the keychain. Please sign in again.")
+        case .leftover: return rhythmText("No se pudo borrar lo que quedó en tu llavero. Quita «Sielio Focus account» en Acceso a Llaveros.", "Couldn’t erase what was left in your keychain. Delete “Sielio Focus account” in Keychain Access.")
         }
     }
 }
 
-final class NoRedirect: NSObject, URLSessionDataDelegate {
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
-                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-        completionHandler(response.expectedContentLength > 7 * 1024 * 1024 ? .cancel : .allow)
-    }
-
+private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(nil)
+    }
+}
+
+/// A server is someone else’s computer. It cannot send a request elsewhere, hold it for long or fill the memory.
+extension URLSession {
+    static let guarded: URLSession = {
+        let settings = URLSessionConfiguration.ephemeral
+        settings.timeoutIntervalForResource = 120
+        return URLSession(configuration: settings, delegate: NoRedirect(), delegateQueue: nil)
+    }()
+
+    /// `data(for:)` keeps whatever arrives and never asks the session’s delegate.
+    func answer(to request: URLRequest, upTo limit: Int) async throws -> (Data, URLResponse) {
+        let (bytes, response) = try await bytes(for: request)
+        defer { bytes.task.cancel() }
+        guard response.expectedContentLength <= limit else { throw URLError(.dataLengthExceedsMaximum) }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < limit else { throw URLError(.dataLengthExceedsMaximum) }
+            data.append(byte)
+        }
+        return (data, response)
     }
 }
 
@@ -38,7 +56,6 @@ struct DeviceAccount {
     let device: String
     private let token: String
     private let encryption: SymmetricKey
-    private static let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
 
     static func newKey() -> String {
         SymmetricKey(size: .bits256).withUnsafeBytes { Data($0).base64EncodedString() }
@@ -73,7 +90,9 @@ struct DeviceAccount {
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
         let response: (Data, URLResponse)
-        do { response = try await Self.session.data(for: request) }
+        // Twelve copies of the largest size any server takes.
+        do { response = try await URLSession.guarded.answer(to: request, upTo: 7 * 1024 * 1024) }
+        catch URLError.dataLengthExceedsMaximum { throw AccountError.invalid }
         catch { throw AccountError.unavailable }
         switch (response.1 as? HTTPURLResponse)?.statusCode {
         case 200, 201, 204: return response.0

@@ -54,9 +54,11 @@ import AtempoCore
         let previous = current
         current = Task {
             await previous?.value
+            let before = message
             do {
                 try await operation()
-                message = nil
+                // An earlier problem is over. Something this one had to say stays.
+                if message == before { message = nil }
             } catch { message = error.localizedDescription }
             finish()
         }
@@ -109,10 +111,11 @@ import AtempoCore
         guard enabled != automatic else { return }
         if remembers {
             do {
-                if enabled, let credentials { try credentials.save() } else { AccountCredentials.clear() }
+                if enabled, let credentials { try credentials.save() } else { try AccountCredentials.clear() }
             } catch {
                 message = error.localizedDescription
-                return
+                // Turning it off never depends on the keychain.
+                if enabled { return }
             }
             UserDefaults.standard.set(enabled, forKey: Self.automaticKey)
         }
@@ -127,12 +130,12 @@ import AtempoCore
     }
 
     func disconnect() {
+        message = nil
         setAutomatic(false)
         account = nil
         credentials = nil
         snapshots = [:]
         refreshed = nil
-        message = nil
     }
 
     #if ATEMPO_DEV
@@ -213,6 +216,9 @@ struct AccountSection: View {
         }.modifier(AccountButtons())
         // Most people never need this. It keeps self-hosting possible.
         DisclosureGroup(rhythmText("Usar otro servidor", "Use another server")) {
+            Text(rhythmText("Crea una clave distinta para cada servidor. Quien lo administra no puede leer tu tiempo, pero sí borrar lo que compartas con esa clave.",
+                            "Create a different key for each server. Whoever runs it can’t read your time, but can erase what you share with that key."))
+                .font(.callout).foregroundStyle(.secondary)
             TextField(rhythmText("Servidor", "Sync server"), text: $address)
                 .autocorrectionDisabled()
                 #if os(iOS)

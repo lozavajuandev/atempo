@@ -99,6 +99,32 @@ final class SielioAccountTests: XCTestCase {
         XCTAssertEqual(session.message, SielioError.unfinished.localizedDescription)
     }
 
+    @MainActor func testSaysWhenTheSessionStaysInTheKeychain() async throws {
+        FakeKeychain.install(for: self)
+        let session = SielioSession(remembers: true, service: fake()), leftover = AccountError.leftover.localizedDescription
+        Fake.person = marta
+        try await enter(session)
+        XCTAssertEqual(FakeKeychain.items["sielio"], Data(Fake.token.utf8))
+        await session.signOut()
+        XCTAssertTrue(FakeKeychain.items.isEmpty)
+        XCTAssertNil(session.message)
+
+        try await enter(session)
+        FakeKeychain.refuses = true
+        await session.signOut()
+        XCTAssertNil(session.person, "Signing out here never depends on the keychain")
+        XCTAssertEqual(Fake.seen.last?.path, "DELETE /v1/session")
+        XCTAssertEqual(session.message, leftover)
+
+        var page: URL?
+        session.signIn { page = $0 }
+        try await settle { page != nil }
+        _ = try await finish(XCTUnwrap(page))
+        try await settle { !session.waiting }
+        XCTAssertNil(session.person)
+        XCTAssertEqual(session.message, leftover, "Trying again would not help")
+    }
+
     // MARK: A browser and a service
 
     @MainActor private func enter(_ session: SielioSession) async throws {

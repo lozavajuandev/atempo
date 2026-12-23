@@ -24,7 +24,7 @@ enum SielioError: LocalizedError {
 struct SielioService {
     static let home = URL(string: "https://sielio-account.sielio.workers.dev")!
     var address = home
-    var http = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
+    var http = URLSession.guarded
 
     func entrance(state: String, verifier: String, back: String) -> URL {
         var page = URLComponents(url: address.appendingPathComponent("entrar"), resolvingAgainstBaseURL: false)!
@@ -60,7 +60,7 @@ struct SielioService {
         request.httpShouldHandleCookies = false
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
-        guard let (data, response) = try? await http.data(for: request) else { throw SielioError.unavailable }
+        guard let (data, response) = try? await http.answer(to: request, upTo: 64 * 1024) else { throw SielioError.unavailable }
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200, 204: return data
         case 401: throw SielioError.closed
@@ -206,7 +206,7 @@ final class SielioDoor {
             } catch {
                 // Someone cancelled, or a newer attempt took its place.
                 guard !Task.isCancelled else { return }
-                message = (error as? SielioError ?? .unfinished).localizedDescription
+                message = (error is SielioError || error is AccountError ? error : SielioError.unfinished).localizedDescription
             }
             waiting = false
         }
@@ -266,8 +266,9 @@ final class SielioDoor {
 
     private func forget() {
         token = nil
-        if remembers { Vault.sielio.clear() }
         keep(nil)
+        guard remembers else { return }
+        do { try Vault.sielio.clear() } catch { message = error.localizedDescription }
     }
 
     /// The name may have changed on the web, or this session may be closed there. Offline, nothing changes.
