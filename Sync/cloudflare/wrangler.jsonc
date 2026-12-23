@@ -10,7 +10,10 @@
   "observability": { "enabled": false },
   "triggers": { "crons": ["17 4 * * *"] },
   "d1_databases": [{ "binding": "DB", "database_name": "focus-sync", "database_id": "eada58a3-dd25-485f-952a-269f2d8701e3" }],
-  // Counted per Cloudflare location. The address is used for this and never stored.
+  // The free plan refuses every write past 500 MB. This many copies of 256 KiB always fit, so when someone fills
+  // the server only new devices have to wait. A paid database holds 10 GB: raise it there.
+  "vars": { "MAX_COPIES": 1700 },
+  // Counted per Cloudflare location and network. The address is used for this and never stored.
   "ratelimits": [
     { "name": "PER_ADDRESS", "namespace_id": "8743", "simple": { "limit": 120, "period": 60 } },
     { "name": "NEW_ACCOUNTS", "namespace_id": "8744", "simple": { "limit": 10, "period": 60 } }

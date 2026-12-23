@@ -101,6 +101,8 @@ def serve(database, port):
                 device TEXT, payload TEXT NOT NULL, PRIMARY KEY(account, device)
             );
         """)
+    # Every device of an account can arrive at once. By default only five can wait and macOS refuses the rest.
+    ThreadingHTTPServer.request_queue_size = 32
     server = ThreadingHTTPServer(("127.0.0.1", port), Relay)
     server.database = database
     print(server.server_port, flush=True)
